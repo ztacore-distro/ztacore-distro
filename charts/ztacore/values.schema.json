@@ -1,0 +1,316 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ZTA Core Distro Values",
+  "type": "object",
+  "properties": {
+    "global": {
+      "type": "object",
+      "properties": {
+        "classification": {
+          "type": "string",
+          "enum": ["CUI", "SECRET", "TS"],
+          "default": "CUI",
+          "description": "Classification level for resources"
+        },
+        "trustDomain": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\\.mil$",
+          "default": "example.mil",
+          "description": "SPIFFE trust domain (must end in .mil for DoD)"
+        },
+        "ironBank": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable Iron Bank hardened mode"
+        },
+        "stigProfile": {
+          "type": "string",
+          "enum": ["k8s-v1r12", "container-v1r8"],
+          "default": "k8s-v1r12",
+          "description": "STIG profile to enforce"
+        },
+        "imageRegistry": {
+          "type": "string",
+          "default": "registry1.dso.mil/ironbank",
+          "description": "Container image registry"
+        },
+        "imagePullSecrets": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Image pull secrets for private registries"
+        },
+        "defaultResources": {
+          "type": "object",
+          "properties": {
+            "limits": {
+              "type": "object",
+              "properties": {
+                "cpu": { "type": "string" },
+                "memory": { "type": "string" }
+              }
+            },
+            "requests": {
+              "type": "object",
+              "properties": {
+                "cpu": { "type": "string" },
+                "memory": { "type": "string" }
+              }
+            }
+          }
+        },
+        "podSecurityStandard": {
+          "type": "string",
+          "enum": ["restricted", "baseline", "privileged"],
+          "default": "restricted"
+        }
+      },
+      "required": ["classification", "trustDomain"]
+    },
+    "spire": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "namespace": { "type": "string", "default": "spire" },
+        "server": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "replicas": { "type": "integer", "minimum": 1, "maximum": 5, "default": 2 },
+            "ha": { "type": "boolean", "default": true },
+            "dataStorage": { "type": "string", "enum": ["sql", "memory"], "default": "sql" },
+            "logLevel": { "type": "string", "enum": ["DEBUG", "INFO", "WARN", "ERROR"], "default": "INFO" },
+            "caKeyType": { "type": "string", "enum": ["EC_P256", "EC_P384", "RSA_2048", "RSA_4096"], "default": "EC_P384" },
+            "caTTL": { "type": "string", "pattern": "^\\d+[dh]$", "default": "365d" },
+            "upstreamAuthority": {
+              "type": "object",
+              "properties": {
+                "type": { "type": "string", "enum": ["X509", "JWT"], "default": "X509" }
+              }
+            },
+            "database": {
+              "type": "object",
+              "properties": {
+                "type": { "type": "string", "enum": ["postgres", "sqlite"], "default": "postgres" },
+                "host": { "type": "string" },
+                "port": { "type": "integer", "default": 5432 },
+                "name": { "type": "string", "default": "spire" },
+                "username": { "type": "string", "default": "spire" }
+              }
+            }
+          }
+        },
+        "agent": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "logLevel": { "type": "string", "enum": ["DEBUG", "INFO", "WARN", "ERROR"], "default": "INFO" },
+            "nodeAttestor": { "type": "string", "enum": ["kubernetes_psat", "kubernetes_sat"], "default": "kubernetes_psat" },
+            "workloadAttestor": { "type": "string", "enum": ["kubernetes"], "default": "kubernetes" }
+          }
+        },
+        "controllerManager": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "replicas": { "type": "integer", "minimum": 1, "maximum": 3, "default": 2 }
+          }
+        }
+      }
+    },
+    "cilium": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "namespace": { "type": "string", "default": "kube-system" },
+        "encryption": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "type": { "type": "string", "enum": ["wireguard", "ipsec"], "default": "wireguard" },
+            "nodeEncryption": { "type": "boolean", "default": true }
+          }
+        },
+        "hubble": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "relay": { "type": "object", "properties": { "enabled": { "type": "boolean", "default": true } } },
+            "ui": { "type": "object", "properties": { "enabled": { "type": "boolean", "default": false } } },
+            "metrics": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "networkPolicy": {
+          "type": "object",
+          "properties": {
+            "enforcementMode": { "type": "string", "enum": ["Always", "Never"], "default": "Always" },
+            "defaultAction": { "type": "string", "enum": ["Deny", "Allow"], "default": "Deny" }
+          }
+        },
+        "bpf": {
+          "type": "object",
+          "properties": {
+            "masquerade": { "type": "boolean", "default": true },
+            "hostRouting": { "type": "boolean", "default": true },
+            "enableIPv4": { "type": "boolean", "default": true },
+            "enableIPv6": { "type": "boolean", "default": false }
+          }
+        },
+        "identity": {
+          "type": "object",
+          "properties": {
+            "allocationMode": { "type": "string", "enum": ["crd", "kvstore"], "default": "crd" }
+          }
+        }
+      }
+    },
+    "gatekeeper": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "namespace": { "type": "string", "default": "gatekeeper-system" },
+        "auditInterval": { "type": "integer", "minimum": 10, "default": 60 },
+        "constraintViolationLimit": { "type": "integer", "minimum": 10, "default": 50 },
+        "auditFromCache": { "type": "boolean", "default": false },
+        "disablingDefaultConstraints": { "type": "boolean", "default": false },
+        "enableExternalData": { "type": "boolean", "default": false }
+      }
+    },
+    "externalSecrets": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "namespace": { "type": "string", "default": "external-secrets-system" },
+        "vault": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "server": { "type": "string", "format": "uri" },
+            "auth": {
+              "type": "object",
+              "properties": {
+                "kubernetes": {
+                  "type": "object",
+                  "properties": {
+                    "mountPath": { "type": "string", "default": "kubernetes" },
+                    "role": { "type": "string", "default": "external-secrets" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "certManager": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "namespace": { "type": "string", "default": "cert-manager" },
+        "installCRDs": { "type": "boolean", "default": true }
+      }
+    },
+    "operators": {
+      "type": "object",
+      "properties": {
+        "classificationLabeler": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "namespace": { "type": "string", "default": "ztacore-system" },
+            "image": {
+              "type": "object",
+              "properties": {
+                "repository": { "type": "string" },
+                "tag": { "type": "string" },
+                "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"], "default": "IfNotPresent" }
+              }
+            },
+            "webhook": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "port": { "type": "integer", "default": 9443 },
+                "certManager": { "type": "boolean", "default": true }
+              }
+            }
+          }
+        },
+        "spireTrustBundleSync": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "namespace": { "type": "string", "default": "ztacore-system" },
+            "image": {
+              "type": "object",
+              "properties": {
+                "repository": { "type": "string" },
+                "tag": { "type": "string" },
+                "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"], "default": "IfNotPresent" }
+              }
+            },
+            "syncInterval": { "type": "string", "pattern": "^\\d+[smh]$", "default": "5m" }
+          }
+        },
+        "policyEvidenceCollector": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "namespace": { "type": "string", "default": "ztacore-system" },
+            "image": {
+              "type": "object",
+              "properties": {
+                "repository": { "type": "string" },
+                "tag": { "type": "string" },
+                "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"], "default": "IfNotPresent" }
+              }
+            },
+            "collectionInterval": { "type": "string", "pattern": "^\\d+[smh]$", "default": "1h" },
+            "outputConfigMap": { "type": "string", "default": "policy-evidence" }
+          }
+        }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "prometheus": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "serviceMonitor": { "type": "boolean", "default": false }
+          }
+        },
+        "grafana": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "dashboards": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    },
+    "test": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "workloads": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    }
+  },
+  "required": ["global", "spire", "cilium", "gatekeeper", "externalSecrets", "certManager", "operators"]
+}

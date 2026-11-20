@@ -1,0 +1,42 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Base ZTA Core Distro configuration
+# This base is extended by environment-specific overlays
+
+resources:
+  - ../../../charts/ztacore
+
+namespace: ztacore
+
+commonLabels:
+  app.kubernetes.io/managed-by: kustomize
+  app.kubernetes.io/part-of: ztacore-distro
+
+# Images are overridden in environment overlays
+images: []
+
+# ConfigMap for global settings
+configMapGenerator:
+  - name: ztacore-global-config
+    behavior: merge
+    literals:
+      - TRUST_DOMAIN=example.mil
+      - CLASSIFICATION=CUI
+      - STIG_PROFILE=k8s-v1r12
+
+# Patches for common settings
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: ztacore
+        labels:
+          classification: CUI
+    target:
+      kind: Namespace
+      name: ztacore
+
+# Replacements for dynamic values
+replacements: []

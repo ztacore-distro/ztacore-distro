@@ -1,0 +1,305 @@
+# ZTA Core Distro - Default Values
+# DoD IL4/IL5 Hardened Configuration
+# All values can be overridden via Kustomize overlays or --set
+
+# Global settings applied to all components
+global:
+  # Classification level: CUI, SECRET, TS
+  # Used by classification-labeler operator and policies
+  classification: "CUI"
+
+  # SPIFFE trust domain for workload identity
+  # Format: organization.mil or program.env.mil
+  trustDomain: "example.mil"
+
+  # Enable Iron Bank hardened mode
+  # - Uses Iron Bank registry (registry1.dso.mil/ironbank)
+  # - Enforces STIG-compliant security contexts
+  # - Pins all images to SHA digests
+  ironBank: false
+
+  # STIG profile to enforce: k8s-v1r12, container-v1r8
+  stigProfile: "k8s-v1r12"
+
+  # Image registry override (used when ironBank: true)
+  imageRegistry: "registry1.dso.mil/ironbank"
+
+  # Image pull secrets for private registries
+  imagePullSecrets: []
+
+  # Default resource limits for all workloads
+  defaultResources:
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+
+  # Pod security standards (restricted, baseline, privileged)
+  podSecurityStandard: "restricted"
+
+# SPIRE - Workload Identity
+spire:
+  enabled: true
+  namespace: spire
+
+  # Server configuration
+  server:
+    enabled: true
+    replicas: 2
+    ha: true
+    dataStorage: "sql"  # sql, memory
+    logLevel: "INFO"
+    # CA configuration
+    caKeyType: "EC_P384"  # FIPS-approved: EC_P256, EC_P384, RSA_2048, RSA_4096
+    caTTL: "365d"
+    # Upstream authority for federation
+    upstreamAuthority:
+      type: "X509"  # X509, JWT
+    # Database (for HA mode)
+    database:
+      type: "postgres"
+      host: ""
+      port: 5432
+      name: "spire"
+      username: "spire"
+      # Password from secret: spire-server-db-password
+    # Resource limits
+    resources:
+      limits:
+        cpu: "1000m"
+        memory: "1Gi"
+      requests:
+        cpu: "250m"
+        memory: "256Mi"
+
+  # Agent configuration
+  agent:
+    enabled: true
+    logLevel: "INFO"
+    nodeAttestor: "kubernetes_psat"
+    workloadAttestor: "kubernetes"
+    # Resource limits
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+
+  # Controller Manager (for trust domain federation)
+  controllerManager:
+    enabled: true
+    replicas: 2
+
+# Cilium - Network Security & Observability
+cilium:
+  enabled: true
+  namespace: kube-system
+
+  # Encryption (WireGuard)
+  encryption:
+    enabled: true
+    type: "wireguard"  # wireguard, ipsec
+    nodeEncryption: true
+
+  # Hubble observability
+  hubble:
+    enabled: true
+    relay:
+      enabled: true
+    ui:
+      enabled: false
+    metrics:
+      enabled:
+        - dns
+        - drop
+        - tcp
+        - flow
+        - port-distribution
+        - icmp
+        - http
+        - httpV2:exemplars=true
+    flowLogs:
+      enabled: true
+    tls:
+      enabled: true
+
+  # Network Policy enforcement
+  networkPolicy:
+    enforcementMode: "Always"  # Always, Never
+    defaultAction: "Deny"
+
+  # BPF settings
+  bpf:
+    masquerade: true
+    hostRouting: true
+    enableIPv4: true
+    enableIPv6: false
+
+  # Identity allocation
+  identity:
+    allocationMode: "crd"
+
+  # Resource limits
+  resources:
+    limits:
+      cpu: "2000m"
+      memory: "2Gi"
+    requests:
+      cpu: "500m"
+      memory: "512Mi"
+
+# OPA Gatekeeper - Admission Control
+gatekeeper:
+  enabled: true
+  namespace: gatekeeper-system
+
+  # Audit configuration
+  auditInterval: 60
+  constraintViolationLimit: 50
+  auditFromCache: false
+
+  # Disable default constraints (we provide our own)
+  disablingDefaultConstraints: false
+
+  # Mutation (not used - we use validating only)
+  enableExternalData: false
+
+  # Resource limits
+  resources:
+    controller:
+      limits:
+        cpu: "1000m"
+        memory: "1Gi"
+      requests:
+        cpu: "250m"
+        memory: "256Mi"
+    audit:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+
+# External Secrets Operator - Secret Management
+externalSecrets:
+  enabled: true
+  namespace: external-secrets-system
+
+  # Vault provider (Iron Bank standard)
+  vault:
+    enabled: true
+    server: "https://vault.example.mil"
+    auth:
+      kubernetes:
+        mountPath: "kubernetes"
+        role: "external-secrets"
+    # Certificate from secret: vault-ca-cert
+
+  # Resource limits
+  resources:
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+
+# Cert-Manager - Certificate Management
+certManager:
+  enabled: true
+  namespace: cert-manager
+
+  # Install CRDs
+  installCRDs: true
+
+  # Resource limits
+  resources:
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+
+# Custom Operators
+operators:
+  # Classification Labeler - Auto-labels resources by classification
+  classificationLabeler:
+    enabled: true
+    namespace: ztacore-system
+    image:
+      repository: "ghcr.io/ztacore-distro/classification-labeler"
+      tag: "latest"
+      pullPolicy: IfNotPresent
+    resources:
+      limits:
+        cpu: "250m"
+        memory: "256Mi"
+      requests:
+        cpu: "50m"
+        memory: "64Mi"
+    # Webhook configuration
+    webhook:
+      enabled: true
+      port: 9443
+      certManager: true
+
+  # SPIRE Trust Bundle Sync - Cross-cluster federation
+  spireTrustBundleSync:
+    enabled: true
+    namespace: ztacore-system
+    image:
+      repository: "ghcr.io/ztacore-distro/spire-trust-bundle-sync"
+      tag: "latest"
+      pullPolicy: IfNotPresent
+    resources:
+      limits:
+        cpu: "250m"
+        memory: "256Mi"
+      requests:
+        cpu: "50m"
+        memory: "64Mi"
+    # Sync interval
+    syncInterval: "5m"
+
+  # Policy Evidence Collector - OSCAL generation
+  policyEvidenceCollector:
+    enabled: true
+    namespace: ztacore-system
+    image:
+      repository: "ghcr.io/ztacore-distro/policy-evidence-collector"
+      tag: "latest"
+      pullPolicy: IfNotPresent
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+    # Collection interval
+    collectionInterval: "1h"
+    # Output ConfigMap name
+    outputConfigMap: "policy-evidence"
+
+# Monitoring (optional - integrates with Platform One stack)
+monitoring:
+  enabled: false
+  prometheus:
+    enabled: false
+    serviceMonitor: false
+  grafana:
+    enabled: false
+    dashboards: false
+
+# Testing configuration
+test:
+  enabled: false
+  # Test workloads for validation
+  workloads:
+    enabled: false

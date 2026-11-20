@@ -1,0 +1,87 @@
+# Staging Environment Values
+# Pre-production environment with full HA
+
+global:
+  classification: "CUI"
+  trustDomain: "staging.example.mil"
+  ironBank: false
+  stigProfile: "k8s-v1r12"
+
+spire:
+  enabled: true
+  server:
+    replicas: 2
+    ha: true
+    dataStorage: "sql"
+    resources:
+      limits:
+        cpu: "1000m"
+        memory: "1Gi"
+      requests:
+        cpu: "250m"
+        memory: "256Mi"
+  agent:
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+
+cilium:
+  enabled: true
+  encryption:
+    enabled: true
+    type: "wireguard"
+  hubble:
+    enabled: true
+    metrics:
+      enabled:
+        - dns
+        - drop
+        - tcp
+        - flow
+        - port-distribution
+        - icmp
+        - http
+        - httpV2:exemplars=true
+  networkPolicy:
+    enforcementMode: "Always"
+
+gatekeeper:
+  enabled: true
+  auditInterval: 60
+  constraintViolationLimit: 50
+
+externalSecrets:
+  enabled: true
+  vault:
+    enabled: true
+    server: "https://vault.staging.example.mil"
+    auth:
+      kubernetes:
+        mountPath: "kubernetes"
+        role: "external-secrets-staging"
+
+certManager:
+  enabled: true
+
+operators:
+  classificationLabeler:
+    enabled: true
+  spireTrustBundleSync:
+    enabled: true
+    syncInterval: "5m"
+  policyEvidenceCollector:
+    enabled: true
+    collectionInterval: "1h"
+
+monitoring:
+  enabled: true
+  prometheus:
+    enabled: true
+    serviceMonitor: true
+  grafana:
+    enabled: true
+    dashboards: true

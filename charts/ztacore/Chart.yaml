@@ -1,0 +1,62 @@
+apiVersion: v2
+name: ztacore
+description: ZTA Core Distro - DoD IL4/IL5 Zero Trust Distribution (SPIFFE/SPIRE + OPA/Cedar + Cilium)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - zero-trust
+  - spiffe
+  - spire
+  - cilium
+  - opa
+  - cedar
+  - gatekeeper
+  - dod
+  - il4
+  - il5
+  - compliance
+  - stig
+  - oscal
+maintainers:
+  - name: ZTA Core Distro Maintainers
+    email: maintainers@ztacore.io
+    url: https://github.com/ztacore-distro
+sources:
+  - https://github.com/ztacore-distro/ztacore-distro
+home: https://ztacore.io
+icon: https://raw.githubusercontent.com/ztacore-distro/art/main/logo.png
+annotations:
+  "artifacthub.io/category": "security"
+  "artifacthub.io/license": "Apache-2.0"
+  "artifacthub.io/operator": "false"
+  "artifacthub.io/prerelease": "true"
+  "artifacthub.io/changes": |
+    - kind: added
+      description: Initial release of ZTA Core Distro
+dependencies:
+  - name: spire
+    version: "0.13.0"
+    repository: "https://spiffe.github.io/helm-charts/"
+    condition: spire.enabled
+    alias: spire
+  - name: cilium
+    version: "1.20.5"
+    repository: "https://helm.cilium.io/"
+    condition: cilium.enabled
+    alias: cilium
+  - name: gatekeeper
+    version: "3.23.1"
+    repository: "https://open-policy-agent.github.io/gatekeeper/charts"
+    condition: gatekeeper.enabled
+    alias: gatekeeper
+  - name: external-secrets
+    version: "2.15.0"
+    repository: "https://charts.external-secrets.io"
+    condition: externalSecrets.enabled
+    alias: externalSecrets
+  - name: cert-manager
+    version: "v1.21.3"
+    repository: "https://charts.jetstack.io"
+    condition: certManager.enabled
+    alias: certManager

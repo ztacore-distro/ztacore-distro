@@ -1,0 +1,116 @@
+ZTA Core Distro has been installed!
+
+=============================================================================
+COMPONENTS DEPLOYED
+=============================================================================
+
+{{- if .Values.spire.enabled }}
+✓ SPIRE (Workload Identity)
+  Namespace: {{ .Values.spire.namespace }}
+  Trust Domain: {{ .Values.global.trustDomain }}
+  Server Replicas: {{ .Values.spire.server.replicas }}
+  HA Mode: {{ .Values.spire.server.ha }}
+{{- end }}
+
+{{- if .Values.cilium.enabled }}
+✓ Cilium (Network Security & Observability)
+  Namespace: {{ .Values.cilium.namespace }}
+  Encryption: {{ .Values.cilium.encryption.type | default "wireguard" }}
+  Hubble: {{ .Values.cilium.hubble.enabled }}
+  Network Policy Enforcement: {{ .Values.cilium.networkPolicy.enforcementMode }}
+{{- end }}
+
+{{- if .Values.gatekeeper.enabled }}
+✓ OPA Gatekeeper (Admission Control)
+  Namespace: {{ .Values.gatekeeper.namespace }}
+  Audit Interval: {{ .Values.gatekeeper.auditInterval }}s
+  Default Constraints: {{ not .Values.gatekeeper.disablingDefaultConstraints }}
+{{- end }}
+
+{{- if .Values.externalSecrets.enabled }}
+✓ External Secrets Operator (Secret Management)
+  Namespace: {{ .Values.externalSecrets.namespace }}
+  Vault Enabled: {{ .Values.externalSecrets.vault.enabled }}
+{{- end }}
+
+{{- if .Values.certManager.enabled }}
+✓ Cert-Manager (Certificate Management)
+  Namespace: {{ .Values.certManager.namespace }}
+  CRDs Installed: {{ .Values.certManager.installCRDs }}
+{{- end }}
+
+{{- if .Values.operators.classificationLabeler.enabled }}
+✓ Classification Labeler Operator
+  Namespace: {{ .Values.operators.classificationLabeler.namespace }}
+  Webhook: {{ .Values.operators.classificationLabeler.webhook.enabled }}
+{{- end }}
+
+{{- if .Values.operators.spireTrustBundleSync.enabled }}
+✓ SPIRE Trust Bundle Sync Operator
+  Namespace: {{ .Values.operators.spireTrustBundleSync.namespace }}
+  Sync Interval: {{ .Values.operators.spireTrustBundleSync.syncInterval }}
+{{- end }}
+
+{{- if .Values.operators.policyEvidenceCollector.enabled }}
+✓ Policy Evidence Collector Operator
+  Namespace: {{ .Values.operators.policyEvidenceCollector.namespace }}
+  Collection Interval: {{ .Values.operators.policyEvidenceCollector.collectionInterval }}
+  Output ConfigMap: {{ .Values.operators.policyEvidenceCollector.outputConfigMap }}
+{{- end }}
+
+=============================================================================
+NEXT STEPS
+=============================================================================
+
+1. Verify SPIRE workload registration:
+   kubectl exec -n {{ .Values.spire.namespace }} spire-server-0 -- \\
+     spire-server entry show -socketPath /run/spire/sockets/server.sock
+
+2. Check Cilium status:
+   cilium status --wait
+
+3. Verify Gatekeeper constraints:
+   kubectl get constrainttemplates,constraints -A
+
+4. Deploy workloads with SPIFFE identity:
+   # Add SPIFFE CSI driver volume to your pods
+   # See: https://github.com/spiffe/spire/tree/main/charts/spire
+
+5. Configure Classification Labels:
+   kubectl label namespace <namespace> classification={{ .Values.global.classification }}
+
+6. Generate Policy Evidence (OSCAL):
+   kubectl get configmap {{ .Values.operators.policyEvidenceCollector.outputConfigMap }} -n {{ .Values.operators.policyEvidenceCollector.namespace }} -o jsonpath='{.data.component-definition\.json}'
+
+=============================================================================
+COMPLIANCE
+=============================================================================
+
+This deployment targets DoD IL4/IL5 compliance:
+- STIG Kubernetes v1r12
+- STIG Container v1r8
+- NIST 800-53 Rev 5 Control Mappings
+- OSCAL Component Definitions
+
+Run compliance scan:
+  make scan
+
+Generate evidence:
+  make evidence
+
+=============================================================================
+DOCUMENTATION
+=============================================================================
+
+- Architecture: https://github.com/ztacore-distro/ztacore-distro/tree/main/docs/architecture
+- Operations: https://github.com/ztacore-distro/ztacore-distro/tree/main/docs/operations
+- Compliance: https://github.com/ztacore-distro/ztacore-distro/tree/main/docs/compliance
+
+=============================================================================
+SUPPORT
+=============================================================================
+
+- Issues: https://github.com/ztacore-distro/ztacore-distro/issues
+- Discussions: https://github.com/ztacore-distro/ztacore-distro/discussions
+- Slack: #ztacore on CNCF Slack
+- Email: support@ztacore.io

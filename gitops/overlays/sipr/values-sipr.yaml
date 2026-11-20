@@ -1,0 +1,134 @@
+# SIPR Environment Values
+# Secret Internet Protocol Router Network
+# Classification: SECRET
+
+global:
+  classification: "SECRET"
+  trustDomain: "sipr.example.mil"
+  ironBank: true
+  stigProfile: "k8s-v1r12"
+  imageRegistry: "registry1.dso.mil/ironbank"
+  imagePullSecrets:
+    - ironbank-credentials
+  podSecurityStandard: "restricted"
+
+spire:
+  enabled: true
+  server:
+    replicas: 3
+    ha: true
+    dataStorage: "sql"
+    caKeyType: "EC_P384"
+    caTTL: "365d"
+    upstreamAuthority:
+      type: "X509"
+    resources:
+      limits:
+        cpu: "2000m"
+        memory: "2Gi"
+      requests:
+        cpu: "500m"
+        memory: "512Mi"
+  agent:
+    resources:
+      limits:
+        cpu: "1000m"
+        memory: "1Gi"
+      requests:
+        cpu: "250m"
+        memory: "256Mi"
+  controllerManager:
+    replicas: 3
+
+cilium:
+  enabled: true
+  encryption:
+    enabled: true
+    type: "wireguard"
+    nodeEncryption: true
+  hubble:
+    enabled: true
+    relay:
+      enabled: true
+    metrics:
+      enabled:
+        - dns
+        - drop
+        - tcp
+        - flow
+        - port-distribution
+        - icmp
+        - http
+        - httpV2:exemplars=true
+    flowLogs:
+      enabled: true
+    tls:
+      enabled: true
+  networkPolicy:
+    enforcementMode: "Always"
+    defaultAction: "Deny"
+  bpf:
+    masquerade: true
+    hostRouting: true
+  identity:
+    allocationMode: "crd"
+
+gatekeeper:
+  enabled: true
+  auditInterval: 30
+  constraintViolationLimit: 50
+  disablingDefaultConstraints: false
+
+externalSecrets:
+  enabled: true
+  vault:
+    enabled: true
+    server: "https://vault.sipr.example.mil"
+    auth:
+      kubernetes:
+        mountPath: "kubernetes"
+        role: "external-secrets-sipr"
+
+certManager:
+  enabled: true
+  installCRDs: true
+
+operators:
+  classificationLabeler:
+    enabled: true
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+  spireTrustBundleSync:
+    enabled: true
+    syncInterval: "5m"
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+  policyEvidenceCollector:
+    enabled: true
+    collectionInterval: "30m"
+    resources:
+      limits:
+        cpu: "1000m"
+        memory: "1Gi"
+      requests:
+        cpu: "250m"
+        memory: "256Mi"
+
+monitoring:
+  enabled: true
+  prometheus:
+    enabled: true
+    serviceMonitor: true
+  grafana:
+    enabled: true
+    dashboards: true

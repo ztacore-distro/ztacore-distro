@@ -1,0 +1,18 @@
+dependencies:
+- name: spire
+  repository: https://spiffe.github.io/helm-charts/
+  version: 0.13.0
+- name: cilium
+  repository: https://helm.cilium.io/
+  version: 1.20.5
+- name: gatekeeper
+  repository: https://open-policy-agent.github.io/gatekeeper/charts
+  version: 3.23.1
+- name: external-secrets
+  repository: https://charts.external-secrets.io
+  version: 2.15.0
+- name: cert-manager
+  repository: https://charts.jetstack.io
+  version: v1.21.3
+digest: sha256:499f53adfa0ca25706fde6759627dd8a5bccb13048c0b2c2efed3537f4421ac5
+generated: "2026-11-20T14:09:09.19668565+05:00"

@@ -1,0 +1,77 @@
+# Development Environment Values
+# Overrides for local development (kind, k3d, minikube)
+
+global:
+  classification: "CUI"
+  trustDomain: "dev.example.mil"
+  ironBank: false
+  stigProfile: "k8s-v1r12"
+
+spire:
+  enabled: true
+  server:
+    replicas: 1
+    ha: false
+    dataStorage: "memory"
+    resources:
+      limits:
+        cpu: "500m"
+        memory: "512Mi"
+      requests:
+        cpu: "100m"
+        memory: "128Mi"
+  agent:
+    resources:
+      limits:
+        cpu: "250m"
+        memory: "256Mi"
+      requests:
+        cpu: "50m"
+        memory: "64Mi"
+
+cilium:
+  enabled: true
+  encryption:
+    enabled: false  # Disable WireGuard for dev
+  hubble:
+    enabled: true
+    metrics:
+      enabled:
+        - dns
+        - drop
+        - tcp
+        - flow
+        - port-distribution
+        - icmp
+        - http
+  networkPolicy:
+    enforcementMode: "Always"
+
+gatekeeper:
+  enabled: true
+  auditInterval: 30
+  constraintViolationLimit: 20
+
+externalSecrets:
+  enabled: false  # Use local secrets in dev
+
+certManager:
+  enabled: true
+  installCRDs: true
+
+operators:
+  classificationLabeler:
+    enabled: true
+  spireTrustBundleSync:
+    enabled: false  # Single cluster in dev
+  policyEvidenceCollector:
+    enabled: true
+    collectionInterval: "15m"
+
+monitoring:
+  enabled: false
+
+test:
+  enabled: true
+  workloads:
+    enabled: true

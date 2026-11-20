@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# NIPR Environment Overlay
+# Non-classified Internet Protocol Router Network
+
+bases:
+  - ../base
+
+namespace: ztacore-nipr
+
+commonLabels:
+  environment: nipr
+  network: nipr
+
+configMapGenerator:
+  - name: ztacore-global-config
+    behavior: merge
+    literals:
+      - TRUST_DOMAIN=nipr.example.mil
+      - CLASSIFICATION=CUI
+      - STIG_PROFILE=k8s-v1r12
+
+patches:
+  - patch: |-
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: ztacore-nipr
+        labels:
+          classification: CUI
+          environment: nipr
+          network: nipr
+    target:
+      kind: Namespace
+      name: ztacore
+
+# NIPR-specific: Lower classification, internet-facing
+patchesJson6902: []
