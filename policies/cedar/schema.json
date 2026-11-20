@@ -1,0 +1,72 @@
+{
+  "identity": {
+    "name": "ZTA Core Distro Cedar Policy Schema",
+    "version": "1.0.0",
+    "description": "Cedar schema for DoD ZTA runtime ABAC policies"
+  },
+  "entityTypes": {
+    "Workload": {
+      "shape": {
+        "type": "Record",
+        "attributes": {
+          "spiffeID": { "type": "String" },
+          "namespace": { "type": "String" },
+          "classification": { "type": "String" },
+          "trustDomain": { "type": "String" }
+        }
+      }
+    },
+    "Resource": {
+      "shape": {
+        "type": "Record",
+        "attributes": {
+          "type": { "type": "String" },
+          "classification": { "type": "String" },
+          "owner": { "type": "String" }
+        }
+      }
+    },
+    "Action": {
+      "shape": {
+        "type": "Record",
+        "attributes": {
+          "name": { "type": "String" }
+        }
+      }
+    }
+  },
+  "actions": {
+    "Read": {
+      "type": "unrestricted"
+    },
+    "Write": {
+      "type": "unrestricted"
+    },
+    "Admin": {
+      "type": "unrestricted"
+    },
+    "Deploy": {
+      "type": "unrestricted"
+    },
+    "Evidence": {
+      "type": "unrestricted"
+    }
+  },
+  "roles": {
+    "admin": {
+      "privileges": {
+        "Action": ["Read", "Write", "Admin", "Deploy", "Evidence"]
+      }
+    },
+    "developer": {
+      "privileges": {
+        "Action": ["Read", "Deploy"]
+      }
+    },
+    "auditor": {
+      "privileges": {
+        "Action": ["Read", "Evidence"]
+      }
+    }
+  }
+}
