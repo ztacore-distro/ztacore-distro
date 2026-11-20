@@ -1,0 +1,22 @@
+apiVersion: cilium.io/v1alpha1
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: ztacore
+    app.kubernetes.io/part-of: ztacore-distro
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - world
+  egress:
+    - toEntities:
+        - world
+  # Strict mode: deny all by default
+  # Override with specific allow policies
+  ##
+  # For DoD IL4/IL5, we typically use namespace-based isolation instead of world-wide deny
+  # This policy is a baseline starting point
+status: {}

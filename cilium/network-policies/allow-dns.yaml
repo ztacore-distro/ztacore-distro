@@ -1,0 +1,31 @@
+apiVersion: cilium.io/v1alpha1
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: ztacore
+    app.kubernetes.io/part-of: ztacore-distro
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: 53
+              protocol: UDP
+          rules:
+            - http: "http://kube-dns:53"
+      # Allow DNS
+  egress:
+    - toEndpoints:
+        - fqnRegex: "kube-dns.*"
+          namespaceSelector: {}
+      toPorts:
+        - ports:
+            - port: 53
+              protocol: UDP
+      rules:
+        - http: "http://kube-dns:53"
+status: {}

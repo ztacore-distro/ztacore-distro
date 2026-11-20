@@ -1,0 +1,63 @@
+apiVersion: cilium.io/v1alpha1
+kind: Cilium
+metadata:
+  name: cilium
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/part-of: ztacore-distro
+spec:
+  # IPv4 enabled (DoD environments often have IPv4-only)
+  ipam:
+    mode: "cluster-pool"
+  # Encryption with WireGuard
+  encryption:
+    enabled: true
+    type: "wireguard"
+    nodeEncryption: true
+  # Hubble observability
+  hubble:
+    enabled: true
+    relay:
+      enabled: true
+    ui:
+      enabled: false
+    metrics:
+      enabled:
+        - dns
+        - drop
+        - tcp
+        - flow
+        - port-distribution
+        - icmp
+        - http
+        - httpV2:exemplars=true
+    flowLogs:
+      enabled: true
+    tls:
+      enabled: true
+  # BPF settings
+  bpf:
+    masquerade: true
+    hostRouting: true
+    enableIPv4: true
+    enableIPv6: false
+  # Identity
+  identity:
+    allocationMode: "crd"
+  # K8s
+  k8s:
+    # Enable CNI
+    enableK8sNetworkPolicy: true
+    # CNI chaining
+    cni:
+      chainingMode: "portmap"
+  # Resources
+  resources:
+    limits:
+      cpu: "2000m"
+      memory: "2Gi"
+    requests:
+      cpu: "500m"
+      memory: "512Mi"
+status: {}

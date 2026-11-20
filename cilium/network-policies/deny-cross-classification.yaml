@@ -1,0 +1,25 @@
+apiVersion: cilium.io/v1alpha1
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: deny-cross-classification
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: ztacore
+    app.kubernetes.io/part-of: ztacore-distro
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - fqnRegex: ".*"
+          namespaceSelector: {}
+      toPorts: []
+      # Classification label-based deny
+      # Enforcement via CiliumNetworkPolicy with namespace label selectors
+      # This policy is a placeholder; real implementation uses CiliumNetworkPolicy
+      # with namespaceSelector matchLabels: classification
+  egress:
+    - toEndpoints:
+        - fqnRegex: ".*"
+          namespaceSelector: {}
+      toPorts: []
+status: {}
