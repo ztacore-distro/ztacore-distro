@@ -1,0 +1,101 @@
+apiVersion: templates.gatekeeper.sh/v1beta1
+kind: ConstraintTemplate
+metadata:
+  name: noprivileged.ztacore.io
+  labels:
+    app.kubernetes.io/name: ztacore
+    app.kubernetes.io/part-of: ztacore-distro
+spec:
+  crd:
+    spec:
+      names:
+        kind: Pod
+      validation:
+        # Schema for the constraint
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                containers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      securityContext:
+                        type: object
+                        properties:
+                          privileged:
+                            type: boolean
+                hostPathVolumes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      path:
+                        type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package ztacore.noprivileged
+
+        import future.keywords.in
+
+        # Validates that pods do not run privileged containers
+        validate contains {
+          "apiVersion": input.apiVersion,
+          "kind": input.kind,
+          "name": input.metadata.name,
+          "violation": [msg]
+        } if {
+          container := input.spec.containers[_]
+          container.securityContext.privileged == true
+          msg := {
+            "id": "ZDUP-001",
+            "type": "K8sDS001",
+            "details": {
+              "comment": "Container is privileged and should not be privileged",
+              "field": "spec.containers[].securityContext.privileged"
+            }
+          }
+        }
+
+        # Validates that pods do not use hostPath volumes
+        validate contains {
+          "apiVersion": input.apiVersion,
+          "kind": input.kind,
+          "name": input.metadata.name,
+          "violation": [msg]
+        } if {
+          hostPathVolume := input.spec.volumes[_]
+          hostPathVolume.hostPath != ""
+          msg := {
+            "id": "ZDUP-002",
+            "type": "K8sDS002",
+            "details": {
+              "comment": "HostPath volumes are not allowed in DoD ZTA environments",
+              "field": "spec.volumes[].hostPath"
+            }
+          }
+        }
+
+        # Validates that pods do not use hostNetwork
+        validate contains {
+          "apiVersion": input.apiVersion,
+          "kind": input.kind,
+          "name": input.metadata.name,
+          "violation": [msg]
+        } if {
+          input.spec.hostNetwork == true
+          msg := {
+            "id": "ZDUP-003",
+            "type": "K8sDS003",
+            "details": {
+              "comment": "hostNetwork is not allowed in DoD ZTA environments",
+              "field": "spec.hostNetwork"
+            }
+          }
+        }
