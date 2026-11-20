@@ -1,0 +1,42 @@
+apiVersion: spiffe.io/v1alpha1
+kind: TrustDomain
+metadata:
+  name: nipr.example.mil
+  namespace: ztacore-system
+  labels:
+    app.kubernetes.io/name: spire
+    app.kubernetes.io/part-of: ztacore-distro
+spec:
+  trustDomain: nipr.example.mil
+  # NIPR: Non-classified Internet Protocol Router Network
+  # Classification: CUI
+
+---
+apiVersion: spiffe.io/v1alpha1
+kind: TrustDomain
+metadata:
+  name: sipr.example.mil
+  namespace: ztacore-system
+  labels:
+    app.kubernetes.io/name: spire
+    app.kubernetes.io/part-of: ztacore-distro
+spec:
+  trustDomain: sipr.example.mil
+  # SIPR: Secret Internet Protocol Router Network
+  # Classification: SECRET
+
+---
+apiVersion: spiffe.io/v1alpha1
+kind: FederationRelationship
+metadata:
+  name: nipr-sipr-federation
+  namespace: ztacore-system
+  labels:
+    app.kubernetes.io/name: spire
+    app.kubernetes.io/part-of: ztacore-distro
+spec:
+  sourceTrustDomain: nipr.example.mil
+  targetTrustDomain: sipr.example.mil
+  # Bidirectional trust federation
+  # Cross-classification boundary requires CDS approval
+status: {}
