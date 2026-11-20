@@ -1,0 +1,8 @@
+go 1.22
+
+use (
+    ./operators/classification-labeler
+    ./operators/spire-trust-bundle-sync
+    ./operators/policy-evidence-collector
+    ./cli/ztactl
+)

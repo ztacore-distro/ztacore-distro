@@ -1,0 +1,112 @@
+# Yamllint configuration for Kubernetes/Helm/Go projects
+# See: https://yamllint.readthedocs.io/en/stable/configuration.html
+
+extends: default
+
+rules:
+  # Line length - allow longer for complex K8s manifests
+  line-length:
+    max: 160
+    level: warning
+
+  # Indentation - 2 spaces for K8s/Helm
+  indentation:
+    spaces: 2
+    indent-sequences: true
+    level: error
+
+  # Trailing spaces
+  trailing-spaces:
+    level: error
+
+  # Empty lines
+  empty-lines:
+    max: 2
+    max-start: 0
+    max-end: 1
+    level: warning
+
+  # Document start (---)
+  document-start:
+    present: true
+    level: warning
+
+  # Document end (...)
+  document-end:
+    present: false
+    level: warning
+
+  # Key ordering (not enforced for K8s)
+  key-ordering:
+    level: off
+
+  # Key duplicates
+  key-duplicates:
+    level: error
+
+  # Quotes
+  quotes:
+    required: only-when-needed
+    level: warning
+
+  # Braces
+  braces:
+    min-spaces-inside: 0
+    max-spaces-inside: 0
+    level: warning
+
+  # Brackets
+  brackets:
+    min-spaces-inside: 0
+    max-spaces-inside: 0
+    level: warning
+
+  # Colons
+  colons:
+    max-spaces-before: 0
+    max-spaces-after: 1
+    level: warning
+
+  # Comments
+  comments:
+    level: warning
+    min-spaces-from-content: 1
+
+  # Truthy values
+  truthy:
+    allowed-values: ["true", "false", "yes", "no", "on", "off"]
+    level: warning
+
+  # Octal values
+  octal-values:
+    forbidden: false
+    level: warning
+
+  # New line at end of file
+  new-line-at-end-of-file:
+    level: warning
+
+  # New lines
+  new-lines:
+    type: unix
+    level: warning
+
+# Ignore paths
+ignore:
+  - node_modules/
+  - dist/
+  - bin/
+  - vendor/
+  - .git/
+  - .github/
+  - charts/ztacore/charts/
+  - operators/*/vendor/
+  - "*.lock"
+  - "*.sum"
+
+# File patterns
+file-patterns:
+  - "*.yaml"
+  - "*.yml"
+  - "*.yaml.tmpl"
+  - "*.yml.tmpl"

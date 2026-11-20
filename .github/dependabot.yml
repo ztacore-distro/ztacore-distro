@@ -1,0 +1,132 @@
+version: 2
+updates:
+  # Go dependencies
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:00"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "go"
+    groups:
+      golangci-lint:
+        patterns:
+          - "github.com/golangci/golangci-lint*"
+      kubernetes:
+        patterns:
+          - "k8s.io/*"
+          - "sigs.k8s.io/*"
+      spi:
+        patterns:
+          - "github.com/spiffe/*"
+          - "github.com/spire/*"
+      opa:
+        patterns:
+          - "github.com/open-policy-agent/*"
+      cedar:
+        patterns:
+          - "github.com/cedar-policy/*"
+      cilium:
+        patterns:
+          - "github.com/cilium/*"
+
+  # Go dependencies for each operator
+  - package-ecosystem: "gomod"
+    directory: "/operators/classification-labeler"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "02:30"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "go"
+      - "operator:classification-labeler"
+
+  - package-ecosystem: "gomod"
+    directory: "/operators/spire-trust-bundle-sync"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "03:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "go"
+      - "operator:spire-trust-bundle-sync"
+
+  - package-ecosystem: "gomod"
+    directory: "/operators/policy-evidence-collector"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "03:30"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "go"
+      - "operator:policy-evidence-collector"
+
+  - package-ecosystem: "gomod"
+    directory: "/cli/ztactl"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "go"
+      - "cli"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:30"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+
+  # Docker base images
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "02:00"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "docker"
+
+  # Helm chart dependencies
+  - package-ecosystem: "helm"
+    directory: "/charts/ztacore"
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "03:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "helm"
+
+  # Python dependencies (for compliance tooling)
+  - package-ecosystem: "pip"
+    directory: "/compliance"
+    schedule:
+      interval: "monthly"
+      day: "first monday"
+      time: "02:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "python"
+      - "compliance"

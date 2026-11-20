@@ -1,0 +1,330 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+env:
+  GO_VERSION: '1.22'
+  GORELEASER_VERSION: 'v2.3.0'
+  COSIGN_VERSION: 'v2.2.0'
+  SYFT_VERSION: 'v0.17.0'
+  HELM_VERSION: 'v3.14.0'
+  GHCR_REGISTRY: 'ghcr.io'
+  PROJECT_NAME: 'ztacore-distro'
+
+jobs:
+  goreleaser:
+    name: Build & Release Binaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Install goreleaser
+        run: |
+          curl -sSfL https://github.com/goreleaser/goreleaser/releases/download/${{ env.GORELEASER_VERSION }}/goreleaser_Linux_x86_64.tar.gz | tar -xz -C $(go env GOPATH)/bin
+
+      - name: Run goreleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: ${{ env.GORELEASER_VERSION }}
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  helm-release:
+    name: Package & Publish Helm Chart
+    runs-on: ubuntu-latest
+    needs: goreleaser
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Update Helm dependencies
+        run: helm dependency update charts/ztacore
+
+      - name: Package Helm chart
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          helm package charts/ztacore --version ${VERSION} --app-version ${VERSION} -d dist
+
+      - name: Push to GHCR (Helm OCI)
+        run: |
+          echo ${{ secrets.GITHUB_TOKEN }} | helm registry login ${{ env.GHCR_REGISTRY }} -u ${{ github.actor }} --password-stdin
+          VERSION=${GITHUB_REF#refs/tags/v}
+          helm push dist/ztacore-${VERSION}.tgz oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}
+
+      - name: Sign Helm chart with cosign
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          cosign sign --yes oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}
+
+      - name: Generate SBOM for Helm chart
+        run: |
+          curl -sSfL https://github.com/anchore/syft/releases/download/${{ env.SYFT_VERSION }}/syft_${{ env.SYFT_VERSION }}_linux_amd64.tar.gz | tar -xz -C $(go env GOPATH)/bin
+          VERSION=${GITHUB_REF#refs/tags/v}
+          syft oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}} -o spdx-json > dist/ztacore-${VERSION}.sbom.spdx.json
+          syft oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}} -o cyclonedx-json > dist/ztacore-${VERSION}.sbom.cyclonedx.json
+
+      - name: Sign SBOMs
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          cosign sign-blob --yes dist/ztacore-${VERSION}.sbom.spdx.json
+          cosign sign-blob --yes dist/ztacore-${VERSION}.sbom.cyclonedx.json
+
+      - name: Upload Helm artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: helm-artifacts
+          path: dist/*.tgz
+          retention-days: 90
+
+  container-release:
+    name: Build & Push Container Images
+    runs-on: ubuntu-latest
+    needs: goreleaser
+    strategy:
+      matrix:
+        component:
+          - classification-labeler
+          - spire-trust-bundle-sync
+          - policy-evidence-collector
+          - ztactl
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.GHCR_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${{ matrix.component }}
+          tags: |
+            type=ref,event=tag
+            type=sha,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./${{ matrix.component == 'ztactl' && 'cli/ztactl' || 'operators/' + matrix.component }}/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          platforms: linux/amd64,linux/arm64
+          sbom: true
+          provenance: true
+
+      - name: Sign image with cosign
+        run: |
+          cosign sign --yes ${{ steps.meta.outputs.tags }}
+
+      - name: Generate SBOM
+        run: |
+          curl -sSfL https://github.com/anchore/syft/releases/download/${{ env.SYFT_VERSION }}/syft_${{ env.SYFT_VERSION }}_linux_amd64.tar.gz | tar -xz -C $(go env GOPATH)/bin
+          syft ${{ steps.meta.outputs.tags }} -o spdx-json > dist/${{ matrix.component }}.sbom.spdx.json
+          syft ${{ steps.meta.outputs.tags }} -o cyclonedx-json > dist/${{ matrix.component }}.sbom.cyclonedx.json
+
+      - name: Sign SBOMs
+        run: |
+          cosign sign-blob --yes dist/${{ matrix.component }}.sbom.spdx.json
+          cosign sign-blob --yes dist/${{ matrix.component }}.sbom.cyclonedx.json
+
+  ironbank-prepare:
+    name: Prepare Iron Bank Submission
+    runs-on: ubuntu-latest
+    needs: [helm-release, container-release]
+    if: github.repository == 'ztacore-distro/ztacore-distro'  # Only on upstream
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Iron Bank package
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          mkdir -p dist/ironbank
+          
+          # Copy Helm chart with Iron Bank values
+          cp charts/ztacore/values-ironbank.yaml dist/ironbank/
+          cp dist/ztacore-${VERSION}.tgz dist/ironbank/
+          
+          # Copy SBOMs
+          cp dist/*.sbom.*.json dist/ironbank/
+          
+          # Copy cosign signatures
+          cp dist/*.sig dist/ironbank/ 2>/dev/null || true
+          
+          # Generate submission manifest
+          cat > dist/ironbank/submission.yaml <<EOF
+          version: ${VERSION}
+          chart: ztacore-${VERSION}.tgz
+          values: values-ironbank.yaml
+          sboms:
+            - ztacore-${VERSION}.sbom.spdx.json
+            - ztacore-${VERSION}.sbom.cyclonedx.json
+            - classification-labeler.sbom.spdx.json
+            - classification-labeler.sbom.cyclonedx.json
+            - spire-trust-bundle-sync.sbom.spdx.json
+            - spire-trust-bundle-sync.sbom.cyclonedx.json
+            - policy-evidence-collector.sbom.spdx.json
+            - policy-evidence-collector.sbom.cyclonedx.json
+            - ztactl.sbom.spdx.json
+            - ztactl.sbom.cyclonedx.json
+          images:
+            - classification-labeler:${VERSION}
+            - spire-trust-bundle-sync:${VERSION}
+            - policy-evidence-collector:${VERSION}
+            - ztactl:${VERSION}
+          attestations:
+            - slsa-provenance
+            - cosign-signatures
+          compliance:
+            stig-kubernetes: v1r12
+            stig-container: v1r8
+            nist-800-53: rev5
+          EOF
+          
+          echo "Iron Bank package prepared in dist/ironbank/"
+
+      - name: Upload Iron Bank package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ironbank-package
+          path: dist/ironbank/
+          retention-days: 365
+
+  github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [goreleaser, helm-release, container-release, ironbank-prepare]
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/
+          merge-multiple: true
+
+      - name: Create release notes
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          cat > dist/release-notes.md <<EOF
+          # ZTA Core Distro ${VERSION}
+          
+          ## Overview
+          Production-hardened Zero Trust distribution for DoD IL4/IL5.
+          
+          ## Components
+          - **SPIFFE/SPIRE**: Workload identity and mTLS
+          - **Cilium**: Microsegmentation, encryption, observability
+          - **OPA Gatekeeper**: Admission control (Rego policies)
+          - **Cedar**: Runtime ABAC authorization
+          - **Operators**: Classification labeling, Trust bundle sync, Policy evidence collection
+          
+          ## Compliance
+          - STIG Kubernetes v1r12
+          - STIG Container v1r8
+          - NIST 800-53 Rev 5 control mappings
+          - OSCAL component definitions included
+          
+          ## Installation
+          \`\`\`bash
+          helm repo add ztacore oci://ghcr.io/ztacore-distro
+          helm install ztacore ztacore/ztacore --version ${VERSION} -n ztacore --create-namespace
+          \`\`\`
+          
+          ## Verification
+          All images and charts signed with cosign. Verify with:
+          \`\`\`bash
+          cosign verify --certificate-oidc-issuer https://token.actions.githubusercontent.com \\
+            --certificate-identity-regexp "https://github.com/ztacore-distro/.github/workflows/.*" \\
+            ghcr.io/ztacore-distro/ztacore:${VERSION}
+          \`\`\`
+          
+          ## Artifacts
+          - Binaries: Linux/amd64, Linux/arm64
+          - Helm Chart: OCI registry (GHCR)
+          - SBOMs: SPDX + CycloneDX for all components
+          - Iron Bank Package: Ready for submission
+          
+          ## Changelog
+          See [CHANGELOG.md](CHANGELOG.md)
+          EOF
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref }}
+          name: "ZTA Core Distro ${{ github.ref_name }}"
+          body_path: dist/release-notes.md
+          files: |
+            dist/*.tar.gz
+            dist/*.tgz
+            dist/*.sbom.*.json
+            dist/*.sig
+            dist/ironbank/
+          draft: false
+          prerelease: ${{ contains(github.ref_name, 'rc') || contains(github.ref_name, 'alpha') || contains(github.ref_name, 'beta') }}
+          generate_release_notes: false
+
+  update-version:
+    name: Update VERSION File
+    runs-on: ubuntu-latest
+    needs: github-release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update VERSION
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo ${VERSION} > VERSION
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add VERSION
+          git commit -m "chore: update VERSION to ${VERSION}"
+          git push

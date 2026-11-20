@@ -1,0 +1,254 @@
+# ZTA Core Distro Makefile
+# Provides targets for demo, build, test, lint, scan, release, evidence, clean
+
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+# Version info
+VERSION ?= $(shell cat VERSION 2>/dev/null || echo "0.0.0-dev")
+GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+BUILD_DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+# Go settings
+GO_VERSION := 1.22
+GOOS := $(shell go env GOOS)
+GOARCH := $(shell go env GOARCH)
+GO_BUILD_FLAGS := -ldflags="-s -w -X main.version=$(VERSION) -X main.commit=$(GIT_COMMIT) -X main.date=$(BUILD_DATE)"
+
+# Directories
+ROOT_DIR := $(shell pwd)
+OPERATORS_DIR := $(ROOT_DIR)/operators
+CLI_DIR := $(ROOT_DIR)/cli/ztactl
+CHARTS_DIR := $(ROOT_DIR)/charts/ztacore
+DEMO_DIR := $(ROOT_DIR)/demo
+COMPLIANCE_DIR := $(ROOT_DIR)/compliance
+
+# Tool versions
+GOLANGCI_LINT_VERSION := v1.59.0
+HADOLINT_VERSION := v2.12.0
+KUBESCORE_VERSION := v1.17.0
+TRIVY_VERSION := v0.50.0
+CHECKOV_VERSION := 3.2.151
+KIND_VERSION := v0.24.0
+HELM_VERSION := v3.14.0
+GORELEASER_VERSION := v2.3.0
+COSIGN_VERSION := v2.2.0
+SYFT_VERSION := v0.17.0
+
+# Image registries
+GHCR_REGISTRY := ghcr.io
+IRONBANK_REGISTRY := registry1.dso.mil/ironbank
+PROJECT_NAME := ztacore-distro
+
+# Colors for output
+RED := \033[0;31m
+GREEN := \033[0;32m
+YELLOW := \033[1;33m
+BLUE := \033[0;34m
+NC := \033[0m # No Color
+
+.PHONY: help
+help: ## Show this help message
+	@echo "$(BLUE)ZTA Core Distro - DoD IL4/IL5 Zero Trust Distribution$(NC)"
+	@echo ""
+	@echo "$(GREEN)Available targets:$(NC)"
+	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  $(YELLOW)%-20s$(NC) %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@echo ""
+	@echo "$(BLUE)Version:$(NC) $(VERSION) | $(BLUE)Commit:$(NC) $(GIT_COMMIT) | $(BLUE)Date:$(NC) $(BUILD_DATE)"
+
+.PHONY: demo
+demo: ## Run 5-minute local demo on kind (kind cluster + full stack)
+	@echo "$(BLUE)=== ZTA Core Distro Demo ===$(NC)"
+	@$(MAKE) -C $(DEMO_DIR) demo
+
+.PHONY: build
+build: build-operators build-cli build-chart ## Build all components (operators, CLI, Helm chart)
+
+.PHONY: build-operators
+build-operators: ## Build all operators
+	@echo "$(BLUE)Building operators...$(NC)"
+	@for dir in $(OPERATORS_DIR)/*/; do \
+		if [ -f "$$dir/go.mod" ]; then \
+			echo "  Building $$(basename $$dir)..."; \
+			(cd $$dir && go build -ldflags="$(GO_BUILD_FLAGS)" -o bin/manager ./cmd/manager); \
+		fi; \
+	done
+
+.PHONY: build-cli
+build-cli: ## Build ztactl CLI
+	@echo "$(BLUE)Building CLI...$(NC)"
+	@cd $(CLI_DIR) && go build -ldflags="$(GO_BUILD_FLAGS)" -o $(ROOT_DIR)/bin/ztactl .
+
+.PHONY: build-chart
+build-chart: ## Package Helm chart
+	@echo "$(BLUE)Packaging Helm chart...$(NC)"
+	@helm dependency update $(CHARTS_DIR)
+	@helm package $(CHARTS_DIR) -d $(ROOT_DIR)/dist
+
+.PHONY: test
+test: test-unit test-integration test-conformance ## Run all tests
+
+.PHONY: test-unit
+test-unit: ## Run unit tests
+	@echo "$(BLUE)Running unit tests...$(NC)"
+	@go test -v ./operators/... ./cli/... -count=1
+
+.PHONY: test-integration
+test-integration: ## Run integration tests (requires kind cluster)
+	@echo "$(BLUE)Running integration tests...$(NC)"
+	@if command -v ginkgo >/dev/null 2>&1; then \
+		ginkgo -v ./tests/integration/...; \
+	else \
+		echo "$(YELLOW)ginkgo not installed, skipping integration tests$(NC)"; \
+	fi
+
+.PHONY: test-conformance
+test-conformance: ## Run policy conformance tests
+	@echo "$(BLUE)Running policy conformance tests...$(NC)"
+	@if command -v opa >/dev/null 2>&1; then \
+		opa test $(ROOT_DIR)/policies/rego/ -v; \
+	else \
+		echo "$(YELLOW)opa not installed, skipping Rego tests$(NC)"; \
+	fi
+	@if command -v cedar >/dev/null 2>&1; then \
+		cedar test $(ROOT_DIR)/policies/cedar/; \
+	else \
+		echo "$(YELLOW)cedar not installed, skipping Cedar tests$(NC)"; \
+	fi
+
+.PHONY: lint
+lint: lint-go lint-docker lint-markdown lint-yaml ## Run all linters
+
+.PHONY: lint-go
+lint-go: ## Run golangci-lint
+	@echo "$(BLUE)Running golangci-lint...$(NC)"
+	@golangci-lint run --timeout=5m ./...
+
+.PHONY: lint-docker
+lint-docker: ## Run hadolint on Dockerfiles
+	@echo "$(BLUE)Running hadolint...$(NC)"
+	@find . -name "Dockerfile*" -type f | xargs -r hadolint
+
+.PHONY: lint-markdown
+lint-markdown: ## Run markdownlint
+	@echo "$(BLUE)Running markdownlint...$(NC)"
+	@markdownlint "**/*.md" --ignore node_modules --ignore dist
+
+.PHONY: lint-yaml
+lint-yaml: ## Run yamllint
+	@echo "$(BLUE)Running yamllint...$(NC)"
+	@yamllint -c .yamllint.yaml .
+
+.PHONY: scan
+scan: scan-trivy scan-checkov scan-kube-score ## Run all security scans
+
+.PHONY: scan-trivy
+scan-trivy: ## Run Trivy filesystem and image scans
+	@echo "$(BLUE)Running Trivy scans...$(NC)"
+	@trivy fs --severity HIGH,CRITICAL --exit-code 1 .
+	@if [ -n "$(IMAGES)" ]; then \
+		for img in $(IMAGES); do \
+			trivy image --severity HIGH,CRITICAL --exit-code 1 $$img; \
+		done; \
+	fi
+
+.PHONY: scan-checkov
+scan-checkov: ## Run Checkov policy scans
+	@echo "$(BLUE)Running Checkov...$(NC)"
+	@checkov -d . --framework kubernetes,helm,dockerfile --quiet --compact
+
+.PHONY: scan-kube-score
+scan-kube-score: ## Run kube-score on rendered manifests
+	@echo "$(BLUE)Running kube-score...$(NC)"
+	@helm template test-release $(CHARTS_DIR) --namespace ztacore | kube-score score -
+
+.PHONY: release
+release: ## Create release (requires tag push, use goreleaser)
+	@echo "$(BLUE)Creating release...$(NC)"
+	@goreleaser release --clean
+
+.PHONY: release-snapshot
+release-snapshot: ## Create snapshot release (no push)
+	@echo "$(BLUE)Creating snapshot release...$(NC)"
+	@goreleaser release --snapshot --clean
+
+.PHONY: evidence
+evidence: ## Generate policy evidence (OSCAL component definition)
+	@echo "$(BLUE)Generating policy evidence...$(NC)"
+	@if [ -f "$(OPERATORS_DIR)/policy-evidence-collector/bin/manager" ]; then \
+		$(OPERATORS_DIR)/policy-evidence-collector/bin/manager --output $(ROOT_DIR)/dist/evidence; \
+	else \
+		echo "$(YELLOW)Policy evidence collector not built, run 'make build-operators' first$(NC)"; \
+	fi
+
+.PHONY: clean
+clean: ## Clean build artifacts
+	@echo "$(BLUE)Cleaning...$(NC)"
+	@rm -rf $(ROOT_DIR)/bin $(ROOT_DIR)/dist
+	@for dir in $(OPERATORS_DIR)/*/; do \
+		rm -rf $$dir/bin; \
+	done
+	@rm -rf $(CLI_DIR)/bin
+	@go clean -cache -modcache -testcache
+
+.PHONY: deps
+deps: ## Download Go dependencies
+	@echo "$(BLUE)Downloading dependencies...$(NC)"
+	@go mod download
+	@for dir in $(OPERATORS_DIR)/*/; do \
+		if [ -f "$$dir/go.mod" ]; then \
+			(cd $$dir && go mod download); \
+		fi; \
+	done
+	@if [ -f "$(CLI_DIR)/go.mod" ]; then \
+		(cd $(CLI_DIR) && go mod download); \
+	fi
+
+.PHONY: generate
+generate: ## Generate code (CRDs, deepcopy, etc.)
+	@echo "$(BLUE)Generating code...$(NC)"
+	@for dir in $(OPERATORS_DIR)/*/; do \
+		if [ -f "$$dir/go.mod" ]; then \
+			(cd $$dir && go generate ./...); \
+		fi; \
+	done
+
+.PHONY: verify
+verify: lint test scan ## Run full verification pipeline
+
+.PHONY: install-tools
+install-tools: ## Install development tools
+	@echo "$(BLUE)Installing development tools...$(NC)"
+	@go install github.com/golangci/golangci-lint/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+	@go install github.com/hadolint/hadolint@$(HADOLINT_VERSION)
+	@go install github.com/zegl/kube-score/cmd/kube-score@$(KUBESCORE_VERSION)
+	@go install sigs.k8s.io/controller-tools/cmd/controller-gen@latest
+	@go install github.com/goreleaser/goreleaser@$(GORELEASER_VERSION)
+	@go install github.com/sigstore/cosign/v2/cmd/cosign@$(COSIGN_VERSION)
+	@go install github.com/anchore/syft/cmd/syft@$(SYFT_VERSION)
+	@curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b $$(go env GOPATH)/bin $(TRIVY_VERSION)
+	@pip3 install checkov==$(CHECKOV_VERSION) yamllint markdownlint-cli
+
+.PHONY: kind-create
+kind-create: ## Create kind cluster for testing
+	@echo "$(BLUE)Creating kind cluster...$(NC)"
+	@kind create cluster --config $(DEMO_DIR)/kind-config.yaml --name ztacore-demo
+
+.PHONY: kind-delete
+kind-delete: ## Delete kind cluster
+	@echo "$(BLUE)Deleting kind cluster...$(NC)"
+	@kind delete cluster --name ztacore-demo
+
+.PHONY: helm-deps
+helm-deps: ## Update Helm chart dependencies
+	@echo "$(BLUE)Updating Helm dependencies...$(NC)"
+	@helm dependency update $(CHARTS_DIR)
+
+.PHONY: helm-lint
+helm-lint: ## Lint Helm chart
+	@echo "$(BLUE)Linting Helm chart...$(NC)"
+	@helm lint $(CHARTS_DIR)
+
+.PHONY: helm-template
+helm-template: ## Render Helm chart templates
+	@helm template test-release $(CHARTS_DIR) --namespace ztacore

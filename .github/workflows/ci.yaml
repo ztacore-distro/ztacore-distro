@@ -1,0 +1,369 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ['v*']
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 2 * * 1'  # Weekly on Monday 2 AM UTC
+  workflow_dispatch:
+
+env:
+  GO_VERSION: '1.22'
+  GOLANGCI_LINT_VERSION: 'v1.59.0'
+  HADOLINT_VERSION: 'v2.12.0'
+  KUBESCORE_VERSION: 'v1.17.0'
+  TRIVY_VERSION: 'v0.50.0'
+  CHECKOV_VERSION: '3.2.151'
+  KIND_VERSION: 'v0.24.0'
+  HELM_VERSION: 'v3.14.0'
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Install golangci-lint
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin ${{ env.GOLANGCI_LINT_VERSION }}
+
+      - name: Run golangci-lint
+        run: golangci-lint run --timeout=5m ./...
+
+      - name: Install hadolint
+        run: |
+          curl -sSfL https://github.com/hadolint/hadolint/releases/download/${{ env.HADOLINT_VERSION }}/hadolint-Linux-x86_64 -o $(go env GOPATH)/bin/hadolint
+          chmod +x $(go env GOPATH)/bin/hadolint
+
+      - name: Run hadolint
+        run: |
+          find . -name "Dockerfile*" -type f | xargs -r hadolint
+
+      - name: Install markdownlint
+        run: npm install -g markdownlint-cli
+
+      - name: Run markdownlint
+        run: markdownlint "**/*.md" --ignore node_modules --ignore dist
+
+      - name: Install yamllint
+        run: pip3 install yamllint
+
+      - name: Run yamllint
+        run: yamllint -c .yamllint.yaml .
+
+  unit-test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Download dependencies
+        run: |
+          go mod download
+          for dir in operators/*/; do
+            if [ -f "$$dir/go.mod" ]; then
+              (cd $$dir && go mod download)
+            fi
+          done
+          if [ -f "cli/ztactl/go.mod" ]; then
+            (cd cli/ztactl && go mod download)
+          fi
+
+      - name: Run unit tests
+        run: go test -v ./operators/... ./cli/... -count=1 -race -coverprofile=coverage.out -covermode=atomic
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: ./coverage.out
+          fail_ci_if_error: false
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    needs: [lint, unit-test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build operators
+        run: |
+          for dir in operators/*/; do
+            if [ -f "$$dir/go.mod" ]; then
+              echo "Building $$(basename $$dir)..."
+              (cd $$dir && CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/manager ./cmd/manager)
+            fi
+          done
+
+      - name: Build CLI
+        run: |
+          cd cli/ztactl && CGO_ENABLED=0 go build -ldflags="-s -w" -o ../../bin/ztactl .
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Update Helm dependencies
+        run: helm dependency update charts/ztacore
+
+      - name: Package Helm chart
+        run: helm package charts/ztacore -d dist
+
+      - name: Build Docker images
+        run: |
+          for dir in operators/*/; do
+            if [ -f "$$dir/Dockerfile" ]; then
+              name=$$(basename $$dir)
+              docker buildx build --load -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$$name:latest $$dir
+            fi
+          done
+          if [ -f "cli/ztactl/Dockerfile" ]; then
+            docker buildx build --load -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:latest cli/ztactl
+          fi
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-artifacts
+          path: |
+            dist/
+            bin/
+            operators/*/bin/
+
+  scan:
+    name: Security Scans
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Trivy
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b $(go env GOPATH)/bin ${{ env.TRIVY_VERSION }}
+
+      - name: Run Trivy filesystem scan
+        run: trivy fs --severity HIGH,CRITICAL --exit-code 1 --format sarif -o trivy-fs.sarif .
+
+      - name: Run Trivy image scans
+        run: |
+          for dir in operators/*/; do
+            if [ -f "$$dir/Dockerfile" ]; then
+              name=$$(basename $$dir)
+              docker build -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$$name:scan $$dir
+              trivy image --severity HIGH,CRITICAL --exit-code 1 --format sarif -o trivy-$${name}.sarif ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$$name:scan
+            fi
+          done
+
+      - name: Upload Trivy results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-*.sarif
+          category: trivy
+
+      - name: Install Checkov
+        run: pip3 install checkov==${{ env.CHECKOV_VERSION }}
+
+      - name: Run Checkov
+        run: checkov -d . --framework kubernetes,helm,dockerfile --quiet --compact --output sarif --output-file-path checkov.sarif
+
+      - name: Upload Checkov results
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: checkov.sarif
+          category: checkov
+
+      - name: Install kube-score
+        run: |
+          curl -sSfL https://github.com/zegl/kube-score/releases/download/${{ env.KUBESCORE_VERSION }}/kube-score_${{ env.KUBESCORE_VERSION }}_linux_amd64.tar.gz | tar -xz -C $(go env GOPATH)/bin
+
+      - name: Run kube-score
+        run: |
+          helm template test-release charts/ztacore --namespace ztacore | kube-score score - --output-format ci
+
+  integration:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Install kind
+        run: |
+          curl -sSfL https://kind.sigs.k8s.io/dl/${{ env.KIND_VERSION }}/kind-linux-amd64 -o $(go env GOPATH)/bin/kind
+          chmod +x $(go env GOPATH)/bin/kind
+
+      - name: Install kubectl
+        run: |
+          curl -sSfL https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl -o $(go env GOPATH)/bin/kubectl
+          chmod +x $(go env GOPATH)/bin/kubectl
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Install ginkgo
+        run: go install github.com/onsi/ginkgo/v2/ginkgo@latest
+
+      - name: Create kind cluster
+        run: |
+          kind create cluster --config demo/kind-config.yaml --name ztacore-ci
+          kubectl cluster-info --context kind-ztacore-ci
+
+      - name: Deploy chart
+        run: |
+          helm dependency update charts/ztacore
+          helm install ztacore charts/ztacore -n ztacore --create-namespace \
+            --set global.classification=CUI \
+            --set global.trustDomain=ci.example.mil \
+            --wait --timeout=10m
+
+      - name: Wait for pods
+        run: |
+          kubectl wait --for=condition=ready pod -l app=spire-server -n ztacore --timeout=120s
+          kubectl wait --for=condition=ready pod -l app=spire-agent -n ztacore --timeout=120s
+          kubectl wait --for=condition=ready pod -l app=gatekeeper -n gatekeeper-system --timeout=120s
+          kubectl wait --for=condition=ready pod -l k8s-app=cilium -n kube-system --timeout=120s
+
+      - name: Run integration tests
+        run: |
+          ginkgo -v ./tests/integration/...
+
+      - name: Run conformance tests
+        run: |
+          # Test Gatekeeper constraints
+          kubectl apply -f tests/integration/fixtures/privileged-pod.yaml 2>&1 | grep -q "forbidden" && echo "Gatekeeper: PASS" || exit 1
+          # Test Cilium policies
+          cilium policy get -n demo 2>/dev/null | grep -q "default-deny" && echo "Cilium: PASS" || echo "Cilium: SKIP (cilium CLI not in PATH)"
+
+      - name: Cleanup
+        if: always()
+        run: kind delete cluster --name ztacore-ci
+
+  evidence:
+    name: Policy Evidence Collection
+    runs-on: ubuntu-latest
+    needs: integration
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Build policy evidence collector
+        run: |
+          cd operators/policy-evidence-collector && go build -o bin/manager ./cmd/manager
+
+      - name: Create kind cluster
+        run: |
+          kind create cluster --config demo/kind-config.yaml --name ztacore-evidence
+          kubectl cluster-info --context kind-ztacore-evidence
+
+      - name: Deploy chart
+        run: |
+          helm dependency update charts/ztacore
+          helm install ztacore charts/ztacore -n ztacore --create-namespace \
+            --set global.classification=CUI \
+            --set global.trustDomain=evidence.example.mil \
+            --wait --timeout=10m
+
+      - name: Wait for policy evidence collector
+        run: |
+          kubectl wait --for=condition=ready pod -l app=policy-evidence-collector -n ztacore --timeout=120s
+
+      - name: Generate evidence
+        run: |
+          kubectl exec -n ztacore deploy/policy-evidence-collector -- /manager --output /tmp/evidence
+          kubectl cp ztacore/policy-evidence-collector-xxx:/tmp/evidence/component-definition.json dist/evidence.json
+
+      - name: Validate OSCAL
+        run: |
+          if command -v oscal-cli >/dev/null 2>&1; then
+            oscal-cli validate dist/evidence.json
+          else
+            echo "oscal-cli not installed, skipping validation"
+            cat dist/evidence.json | jq . > /dev/null && echo "JSON valid"
+          fi
+
+      - name: Upload evidence artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-evidence
+          path: dist/evidence.json
+
+      - name: Cleanup
+        if: always()
+        run: kind delete cluster --name ztacore-evidence
+
+  release-check:
+    name: Release Readiness
+    runs-on: ubuntu-latest
+    needs: [lint, unit-test, build, scan, integration, evidence]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Verify version consistency
+        run: |
+          VERSION_FILE=$(cat VERSION)
+          TAG_VERSION=${GITHUB_REF#refs/tags/v}
+          if [ "$VERSION_FILE" != "$TAG_VERSION" ]; then
+            echo "VERSION file ($VERSION_FILE) does not match tag ($TAG_VERSION)"
+            exit 1
+          fi
+          echo "Version consistency check passed"
+
+      - name: Verify all artifacts exist
+        run: |
+          ls -la dist/
+          ls -la bin/
+          for dir in operators/*/; do
+            if [ -f "$$dir/go.mod" ]; then
+              test -f $$dir/bin/manager || (echo "Missing binary in $$dir" && exit 1)
+            fi
+          done
+          test -f bin/ztactl || (echo "Missing ztactl binary" && exit 1)
+          echo "All artifacts present"

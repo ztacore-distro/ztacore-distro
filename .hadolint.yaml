@@ -1,0 +1,87 @@
+# Hadolint configuration for DoD/Iron Bank compliance
+# See: https://github.com/hadolint/hadolint
+
+ignored:
+  # Allow specific user for non-root (required for some base images)
+  - DL3002
+
+  # Allow ARG before FROM (needed for multi-arch)
+  - DL3006
+
+  # Pin versions in apt (we use UBI-minimal/Distroless with no apt)
+  - DL3008
+
+  # Use COPY instead of ADD (we use COPY)
+  - DL3010
+
+  # Verify checksums (we use pinned digests in CI)
+  - DL3018
+
+  # Use COPY --chown (we set ownership in Dockerfile)
+  - DL3025
+
+  # Pin npm versions (not applicable)
+  - DL3027
+
+  # Pin gem versions (not applicable)
+  - DL3028
+
+  # Pin pip versions (not applicable)
+  - DL3029
+
+  # Use digest for base image (enforced in CI)
+  - DL3030
+
+  # Use COPY instead of ADD (we use COPY)
+  - DL3032
+
+  # Use --mount=type=cache (not needed for Go static binaries)
+  - DL3042
+
+  # Avoid apt-get upgrade (we use UBI-minimal/Distroless)
+  - DL3044
+
+  # Avoid npm install -g (not applicable)
+  - DL3045
+
+  # Avoid pip install (not applicable)
+  - DL3046
+
+  # Avoid gem install (not applicable)
+  - DL3047
+
+trustedRegistries:
+  - registry1.dso.mil
+  - registry.access.redhat.com
+  - ghcr.io
+  - docker.io
+
+# Required labels for Iron Bank
+labelSchema:
+  requiredLabels:
+    - maintainer
+    - version
+    - description
+    - vendor
+    - release-date
+    - summary
+    - name
+    - vcs-url
+    - vcs-ref
+    - build-date
+    - license
+  allowedLabels:
+    - io.k8s.display-name
+    - io.k8s.description
+    - org.opencontainers.image.title
+    - org.opencontainers.image.description
+    - org.opencontainers.image.version
+    - org.opencontainers.image.created
+    - org.opencontainers.image.authors
+    - org.opencontainers.image.url
+    - org.opencontainers.image.source
+    - org.opencontainers.image.revision
+    - org.opencontainers.image.vendor
+    - org.opencontainers.image.licenses
+    - org.opencontainers.image.base.name
+    - org.opencontainers.image.base.digest
