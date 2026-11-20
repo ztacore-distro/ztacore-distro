@@ -1,0 +1,27 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ztacore-demo
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        apiVersion: kubeadm.k8s.io/v1beta3
+        kind: ClusterConfiguration
+        metadata:
+          name: config
+        apiServer:
+          extraArgs:
+            "service-account-signing-key-file": "/etc/kubernetes/pki/sa.key"
+            "service-account-issuer": "kubernetes.default.svc"
+            "service-account-jwks-uri": "https://kubernetes.default.svc/openid/v1/jwks"
+    extraMounts:
+      - hostPath: /var/run/docker.sock
+        containerPath: /var/run/docker.sock
+  - role: worker
+    extraMounts:
+      - hostPath: /var/run/docker.sock
+        containerPath: /var/run/docker.sock
+networking:
+  ipFamily: ipv4
+  serviceSubnet: 10.96.0.0/12
+  podSubnet: 10.244.0.0/16
