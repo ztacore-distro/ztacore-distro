@@ -1,0 +1,32 @@
+package controller
+
+import (
+	"testing"
+
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/classification-labeler/api/v1alpha1"
+)
+
+func TestClassificationPolicy_Apply(t *testing.T) {
+	policy := &v1alpha1.ClassificationPolicy{
+		Spec: v1alpha1.ClassificationPolicySpec{
+			DefaultClassification: "CUI",
+			NamespaceSelectors: []metav1.LabelSelector{
+				{MatchLabels: map[string]string{"classification": "SECRET"}},
+			},
+		},
+	}
+
+	ns := &corev1.Namespace{
+		ObjectMeta: metav1.ObjectMeta{
+			Name: "test-ns",
+			Labels: map[string]string{"classification": "SECRET"},
+		},
+	}
+
+	result := applyClassification(policy, ns)
+	if result != "SECRET" {
+		t.Errorf("expected classification SECRET, got %s", result)
+	}
+}
