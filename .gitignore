@@ -38,6 +38,10 @@ Thumbs.db
 # GolangCI config backups
 *.bck.yml
 
+# Generated sales assets — published as GitHub Release artifacts instead
+sales/rendered/*.pdf
+sales/rendered/*.pptx
+
 # Go
 vendor/
 
