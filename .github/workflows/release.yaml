@@ -359,17 +359,19 @@ jobs:
     runs-on: ubuntu-latest
     needs: [goreleaser, helm-release, container-release, ironbank-prepare]
     steps:
-      - name: Download build artifacts
+      # download-artifact's `pattern` accepts a single glob, not a list. Merge
+      # all job artifacts into dist so the release globs can select file types
+      # directly; the Iron Bank archive is self-contained and duplicate flat
+      # files are identical copies of the top-level chart and SBOMs.
+      - name: Download all artifacts
         uses: actions/download-artifact@v4
         with:
-          # download-artifact accepts comma-separated patterns; newline-separated
-          # patterns are treated as one literal pattern and match nothing.
-          pattern: goreleaser-archives,helm-artifacts,container-sbom-*,ironbank-archive
           path: dist/
           merge-multiple: true
 
       - name: Create release notes
         run: |
+          mkdir -p dist
           VERSION=${RELEASE_VERSION#v}
           cat > dist/release-notes.md <<EOF
           # ZTA Core Distro ${VERSION}
