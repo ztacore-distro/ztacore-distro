@@ -97,6 +97,13 @@ Maintainers/TSC members must disclose:
 
 All contributions licensed under Apache 2.0 (see LICENSE). New dependencies must be Apache 2.0, MIT, BSD-3, or compatible. GPL/AGPL dependencies prohibited for DoD compliance.
 
+## Release Cadence and Versioning
+
+- Releases follow Semantic Versioning (MAJOR.MINOR.PATCH).
+- Minor releases (X.0) ship new policy capabilities and operators.
+- Patch releases (X.Y.Z) ship fixes and documentation.
+- Release cadence: every 6 weeks, plus critical security fixes outside the cadence.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md) for vulnerability disclosure process.
