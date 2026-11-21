@@ -44,7 +44,9 @@ spec:
           image: "{{ $op.image.repository }}:{{ $op.image.tag }}"
           imagePullPolicy: {{ $op.image.pullPolicy }}
           args:
-            - --leader-elect
+            # These operators are deployed as single replicas. Enabling leader
+            # election would require leases RBAC in every operator namespace;
+            # without it the managers never become ready or reconcile resources.
             - --metrics-bind-address=:8080
             - --health-probe-bind-address=:8081
             {{- with .extraArgs }}

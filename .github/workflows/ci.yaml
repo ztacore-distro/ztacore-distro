@@ -414,21 +414,21 @@ jobs:
       - name: Generate evidence
         run: |
           mkdir -p dist
-          COLLECTOR_POD="$(kubectl get pods -n ztacore-system -l app=policy-evidence-collector -o jsonpath='{.items[0].metadata.name}')"
-          # The running controller reconciles the default PolicyEvidenceCollector
-          # CR and writes OSCAL evidence to /var/lib/evidence. Wait for that file
-          # instead of starting a second manager, which would block forever and
-          # conflict on the metrics/health ports.
+          # The controller reconciles the default PolicyEvidenceCollector CR,
+          # writes OSCAL evidence into the output ConfigMap, and records the
+          # result in status. Read the ConfigMap rather than execing a second
+          # manager (which would block) or copying from a tar-less UBI image.
           for _ in $(seq 1 30); do
-            if kubectl exec -n ztacore-system "${COLLECTOR_POD}" -- \
-              test -f /var/lib/evidence/component-definition.json 2>/dev/null; then
+            phase="$(kubectl get policyevidencecollector default -n ztacore \
+              -o jsonpath='{.status.phase}' 2>/dev/null || true)"
+            if [ "$phase" = "Succeeded" ]; then
               break
             fi
             sleep 5
           done
-          # kubectl cp needs tar in the container; UBI micro does not ship it.
-          kubectl exec -n ztacore-system "${COLLECTOR_POD}" -- \
-            cat /var/lib/evidence/component-definition.json > dist/evidence.json
+          kubectl get configmap policy-evidence -n ztacore \
+            -o jsonpath='{.data.evidence\.json}' > dist/evidence.json
+          test -s dist/evidence.json
 
       - name: Validate OSCAL
         run: |
