@@ -1,0 +1,88 @@
+name: Evidence Pilot
+description: Register a new evidence pilot in the Evidence Pilots board
+title: "PILOT: [Program] — [Environment / Classification]"
+labels: ["evidence-pilot", "pilot"]
+body:
+  - type: input
+    id: program
+    attributes:
+      label: Program / Organization
+      placeholder: "e.g. PEO Digital — Program Alpha"
+    validations:
+      required: true
+  - type: dropdown
+    id: classification
+    attributes:
+      label: Target Classification
+      options:
+        - IL2
+        - IL4
+        - IL5
+        - IL6
+    validations:
+      required: true
+  - type: input
+    id: se
+    attributes:
+      label: Solutions Engineer / Pilot Lead (GitHub handle)
+      placeholder: "@username"
+    validations:
+      required: true
+  - type: input
+    id: customer-engineer
+    attributes:
+      label: Customer Engineer (name, email)
+    validations:
+      required: true
+  - type: input
+    id: ao-contact
+    attributes:
+      label: AO / ISSO Contact (name, email)
+    validations:
+      required: true
+  - type: input
+    id: pilot-start
+    attributes:
+      label: Pilot Start Date
+      placeholder: "2026-12-01"
+    validations:
+      required: true
+  - type: input
+    id: pilot-end
+    attributes:
+      label: Pilot End Date
+      placeholder: "2027-01-15"
+    validations:
+      required: true
+  - type: textarea
+    id: success-criteria
+    attributes:
+      label: Success Criteria
+      placeholder: "e.g. OSCAL evidence package accepted by AO; 80% STIG findings auto-remediated"
+    validations:
+      required: true
+  - type: dropdown
+    id: contract-vehicle
+    attributes:
+      label: Contract Vehicle
+      options:
+        - GSA MAS
+        - OTA / NSTXL
+        - SBIR Phase I
+        - SBIR Phase II
+        - Direct / Other
+        - TBD
+    validations:
+      required: true
+  - type: input
+    id: phase2-arr
+    attributes:
+      label: Expected Phase 2 ARR (USD)
+      placeholder: "400000"
+    validations:
+      required: true
+  - type: textarea
+    id: ao-feedback
+    attributes:
+      label: AO Feedback / Evidence Gaps
+      placeholder: "Known gaps or objections to resolve during the pilot"

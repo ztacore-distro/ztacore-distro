@@ -1,0 +1,83 @@
+name: Partner Onboarding
+description: Register a new partner in the Partner Pipeline board
+title: "PARTNER: [Partner Name] — [Tier] onboarding"
+labels: ["partner", "onboarding"]
+body:
+  - type: input
+    id: partner-name
+    attributes:
+      label: Partner Legal Name
+      placeholder: "e.g. Acme Federal Systems, Inc."
+    validations:
+      required: true
+  - type: dropdown
+    id: partner-type
+    attributes:
+      label: Partner Type
+      options:
+        - Prime Integrator
+        - OEM
+        - MSP / MSSP
+        - Cloud Service Provider
+        - Systems Integrator
+        - Distributor
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Partner Tier
+      options:
+        - Strategic OEM
+        - Registered
+        - Certified
+        - Authorized Reseller
+    validations:
+      required: true
+  - type: dropdown
+    id: region
+    attributes:
+      label: Region / Focus
+      options:
+        - DoD
+        - Federal Civilian
+        - Intel
+        - Cloud
+        - International
+    validations:
+      required: true
+  - type: input
+    id: primary-contact
+    attributes:
+      label: Primary Contact (name, email)
+    validations:
+      required: true
+  - type: input
+    id: target-arr
+    attributes:
+      label: Annual Target ARR (USD)
+      placeholder: "250000"
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Target Use Case
+      placeholder: "Program, mission, or opportunity this partner will pursue"
+    validations:
+      required: true
+  - type: textarea
+    id: next-action
+    attributes:
+      label: Next Action / Owner / Due Date
+      placeholder: "Schedule technical briefing — @owner — 2026-12-15"
+    validations:
+      required: true
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: Prerequisite Checks
+      options:
+        - label: NDA or mutual confidentiality agreement in place
+        - label: No conflict-of-interest flags identified
+        - label: Partner agreement template reviewed

@@ -1,6 +1,6 @@
 # GitHub Projects Setup — P0 Sprints & Partner Pipeline
 
-**Version:** 1.2  
+**Version:** 1.3  
 **Purpose:** Ready-to-import project board configurations for GitHub Projects (v2)
 
 ---
@@ -19,7 +19,15 @@
 
 `GITHUB_PROJECTS_CREATE.sh` is idempotent (projects, fields, and project items are skipped if present). It caches field listings per project to reduce GraphQL calls — useful because GitHub enforces a GraphQL rate limit, so avoid repeated runs in a short window.
 
-**Still manual:** views (Kanban/Roadmap/filters), grouping/sorting configuration, and workflow automations — configure in the UI or via GraphQL per the specs below.
+- Created **13 views** with the filters, grouping and sorting described below, via `GITHUB_PROJECT_VIEWS.py` (also idempotent):
+  - P0 Market Readiness: Sprint Board, Gap Area Roadmap, Sprint Timeline, Blocker Tracker, My Work
+  - Partner Pipeline: Pipeline Board, Partner Dashboard, Tier 1 Strategic OEMs, Onboarding Tracker, Revenue Forecast
+  - Evidence Pilots: Pilot Calendar, Conversion Funnel, SE Workload
+- Verified all 119 P0 items are on the P0 board with `Status = Todo`.
+- Native project workflows are enabled (Item added to project, Item closed, PR linked, PR merged, sub-issue auto-add, auto-close issue). Added `.github/workflows/project-automation.yml` for the missing `assigned -> In Progress` (plus reopen/unassign) transitions.
+- Added `.github/ISSUE_TEMPLATE/partner-onboarding.yml` and `evidence-pilot.yml` for the partner/pilot boards.
+
+**Still manual:** optional Slack sprint reminder (needs a webhook secret), and populating Partner Pipeline / Evidence Pilots with real partner and pilot records. The default `View 1` table on each board can be renamed or removed in the UI.
 
 ---
 
@@ -333,46 +341,28 @@ template: custom
 
 ---
 
-## Automation Rules (GitHub Actions + Project API)
+## Automation Rules (native workflows + GitHub Actions)
 
-### Auto-Move on Status Change
-```yaml
-# .github/workflows/project-automation.yml
-name: Project Automation
-on:
-  issues:
-    types: [opened, edited, closed, reopened]
-  pull_request:
-    types: [opened, closed, merged]
+### Native Projects v2 workflows (enabled on all three boards)
+- **Item added to project** → `Status = Todo` (verified: all 119 P0 items landed as Todo)
+- **Item closed** → `Status = Done`
+- **Pull request merged** → `Status = Done`
+- **Pull request linked to issue** → status transition
+- **Auto-add sub-issues to project**, **Auto-close issue**
 
-jobs:
-  update-project:
-    runs-on: ubuntu-latest
-    permissions:
-      issues: read
-      projects: write
-    steps:
-      - name: Move to "In Progress" when assigned
-        if: github.event.action == 'assigned'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            // Move issue to "In Progress" column in P0 Market Readiness project
-      
-      - name: Move to "In Review" when PR linked
-        if: github.event.action == 'opened' && github.event.pull_request
-        uses: actions/github-script@v7
-        with:
-          script: |
-            // Find linked issues, move to "In Review"
-      
-      - name: Move to "Done" when closed
-        if: github.event.action == 'closed'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            // Move to "Done" column
-```
+### Custom Actions workflow — `.github/workflows/project-automation.yml`
+Implemented with `actions/github-script@v7` and the Projects v2 REST API. Triggers on P0 issue events and maps them to the project's Status option IDs:
+
+| Issue event | Status |
+|-------------|--------|
+| `opened`, `reopened`, `unassigned` | Todo |
+| `assigned` | In Progress |
+| `closed` | Done |
+
+Constants (project #1, field `447959544`, options `f75ad846` / `47fc9ee4` / `98236657`) were read from `gh api orgs/ztacore-distro/projectsV2/1/fields`. The workflow uses `${{ secrets.ZTA_PROJECT_TOKEN || github.token }}` — add a fine-grained PAT with `Projects: write` as `ZTA_PROJECT_TOKEN` if the default token is denied by org policy.
+
+### Optional: Sprint Reminder
+The Slack weekly reminder below needs a `SLACK_WEBHOOK_URL` secret and is not enabled by default.
 
 ### Sprint Reminder (Weekly)
 ```yaml
@@ -415,23 +405,22 @@ jobs:
 - Create all fields listed above for each project
 
 ### 3. Create Views
-- Each project: + New View → select type (Board, Table, Roadmap)
-- Configure grouping, sorting, filtering per specs above
+- Already applied via `python3 engineering/GITHUB_PROJECT_VIEWS.py` (idempotent; skip existing view names).
+- To adjust manually: project → + New View → Board/Table/Roadmap → configure grouping, sorting and filtering per specs above.
 
-### 4. Add Issue Templates
-```bash
-mkdir -p .github/ISSUE_TEMPLATE
-# Copy templates from this doc to:
-# .github/ISSUE_TEMPLATE/p0-task.yml
-# .github/ISSUE_TEMPLATE/blocker.yml
-# .github/ISSUE_TEMPLATE/partner-onboarding.yml
-# .github/ISSUE_TEMPLATE/evidence-pilot.yml
+### 4. Issue Templates (all present)
+```text
+.github/ISSUE_TEMPLATE/p0-task.yml
+.github/ISSUE_TEMPLATE/blocker.yml
+.github/ISSUE_TEMPLATE/partner-onboarding.yml
+.github/ISSUE_TEMPLATE/evidence-pilot.yml
 ```
 
-### 5. Enable Automation
-- Add workflow files to `.github/workflows/`
-- Configure Slack webhook for notifications
-- Set up Project API token for GitHub Actions
+### 5. Automation
+- Native Projects v2 workflows are enabled by default on each board.
+- `.github/workflows/project-automation.yml` is committed and adds `assigned -> In Progress` handling.
+- Optional: add a `SLACK_WEBHOOK_URL` secret to enable the weekly sprint reminder.
+- Optional: add `ZTA_PROJECT_TOKEN` (fine-grained PAT, `Projects: write`) if the default Actions token cannot update Projects v2.
 
 ### 6. Populate Initial Data
 ```bash
