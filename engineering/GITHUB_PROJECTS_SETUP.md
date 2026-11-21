@@ -359,7 +359,7 @@ Implemented with `actions/github-script@v7` and the Projects v2 REST API. Trigge
 | `assigned` | In Progress |
 | `closed` | Done |
 
-Constants (project #1, field `447959544`, options `f75ad846` / `47fc9ee4` / `98236657`) were read from `gh api orgs/ztacore-distro/projectsV2/1/fields`. The workflow uses `${{ secrets.ZTA_PROJECT_TOKEN || github.token }}` — add a fine-grained PAT with `Projects: write` as `ZTA_PROJECT_TOKEN` if the default token is denied by org policy.
+Constants (project #1, field `447959544`, options `f75ad846` / `47fc9ee4` / `98236657`) were read from `gh api orgs/ztacore-distro/projectsV2/1/fields`. The job declares `repository-projects: write` (the valid Actions permission key; `projects: write` is rejected at workflow parse time) and uses `${{ secrets.ZTA_PROJECT_TOKEN || github.token }}` — add a fine-grained PAT with `Projects: write` as `ZTA_PROJECT_TOKEN` if the default token is denied by org policy.
 
 ### Optional: Sprint Reminder
 The Slack weekly reminder below needs a `SLACK_WEBHOOK_URL` secret and is not enabled by default.

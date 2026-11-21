@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
   issues: read
-  projects: write
+  repository-projects: write
 
 jobs:
   sync-status:
@@ -24,9 +24,9 @@ jobs:
       - name: Update project item Status
         uses: actions/github-script@v7
         with:
-          # GITHUB_TOKEN works when the repository's workflow permissions allow
-          # projects: write. If the org restricts Projects v2 access, add a
-          # fine-grained PAT with "Projects: write" as secret ZTA_PROJECT_TOKEN.
+          # Projects v2 APIs do not accept the default GITHUB_TOKEN in every org.
+          # Add a fine-grained PAT with "Projects: write" as ZTA_PROJECT_TOKEN;
+          # the fallback lets the workflow still parse and log a clear result.
           github-token: ${{ secrets.ZTA_PROJECT_TOKEN || github.token }}
           script: |
             const org = 'ztacore-distro';
