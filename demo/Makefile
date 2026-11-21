@@ -32,12 +32,15 @@ setup: ## Create kind cluster and deploy ZTA Core Distro
 	@echo ""
 	@echo "Installing ZTA Core Distro Helm chart..."
 	@helm dependency update $(CHART_DIR)
+	@for ns in cert-manager external-secrets-system; do \
+		kubectl get namespace $$ns >/dev/null 2>&1 || kubectl create namespace $$ns; \
+	done
 	@helm install ztacore $(CHART_DIR) -n ztacore --create-namespace \
 		--values $(VALUES_FILE) \
 		--set global.classification=CUI \
 		--set global.trustDomain=demo.mil \
 		--set operators.spireTrustBundleSync.enabled=false \
-		--wait --timeout=300s
+		--wait --timeout=900s
 	@echo ""
 	@echo "Waiting for SPIRE components..."
 	@kubectl wait --for=condition=ready pod -l app=spire-server -n ztacore --timeout=120s || true

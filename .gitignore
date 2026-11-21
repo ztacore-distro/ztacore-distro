@@ -1,0 +1,68 @@
+# Binaries
+bin/
+dist/
+*/ztactl
+*.exe
+*.out
+*.test
+*.prof
+
+# Helm
+charts/*/charts/*.tgz
+charts/*/charts/*
+charts/*/tmp/*
+charts/*/Chart.lock
+
+# Temporary files
+/tmp/
+*.tmp
+*.log
+
+# Environment files
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Kubernetes
+*.yaml.bak
+
+# Go
+vendor/
+
+# Coverage
+coverage.out
+*.cover
+*.coverprofile
+
+# Evidence
+*.sbom.*
+*.sbom.*.json
+*.sbom.*.cyclonedx.json
+
+# Secrets
+*.pem
+*.key
+secrets/
+config/secrets/
+
+# Docs build
+site/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+*_override.tf
+*.tfvars
+*.tfvars.json

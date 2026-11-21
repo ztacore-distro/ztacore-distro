@@ -1,8 +1,8 @@
-go 1.22
+go 1.26.0
 
 use (
-    ./operators/classification-labeler
-    ./operators/spire-trust-bundle-sync
-    ./operators/policy-evidence-collector
-    ./cli/ztactl
+	./cli/ztactl
+	./operators/classification-labeler
+	./operators/policy-evidence-collector
+	./operators/spire-trust-bundle-sync
 )

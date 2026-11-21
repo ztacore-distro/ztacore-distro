@@ -27,16 +27,20 @@ COMPONENTS DEPLOYED
   Default Constraints: {{ not .Values.gatekeeper.disablingDefaultConstraints }}
 {{- end }}
 
-{{- if .Values.externalSecrets.enabled }}
+{{- with (index .Values "external-secrets") }}
+{{- if .enabled }}
 ✓ External Secrets Operator (Secret Management)
-  Namespace: {{ .Values.externalSecrets.namespace }}
-  Vault Enabled: {{ .Values.externalSecrets.vault.enabled }}
+  Namespace: {{ .namespace }}
+  Vault Enabled: {{ .vault.enabled }}
+{{- end }}
 {{- end }}
 
-{{- if .Values.certManager.enabled }}
+{{- with (index .Values "cert-manager") }}
+{{- if .enabled }}
 ✓ Cert-Manager (Certificate Management)
-  Namespace: {{ .Values.certManager.namespace }}
-  CRDs Installed: {{ .Values.certManager.installCRDs }}
+  Namespace: {{ .namespace }}
+  CRDs Installed: {{ .installCRDs }}
+{{- end }}
 {{- end }}
 
 {{- if .Values.operators.classificationLabeler.enabled }}

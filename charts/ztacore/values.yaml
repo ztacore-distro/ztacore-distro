@@ -186,7 +186,7 @@ gatekeeper:
         memory: "128Mi"
 
 # External Secrets Operator - Secret Management
-externalSecrets:
+external-secrets:
   enabled: true
   namespace: external-secrets-system
 
@@ -210,7 +210,7 @@ externalSecrets:
       memory: "128Mi"
 
 # Cert-Manager - Certificate Management
-certManager:
+cert-manager:
   enabled: true
   namespace: cert-manager
 

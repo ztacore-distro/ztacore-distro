@@ -54,7 +54,7 @@ gatekeeper:
   auditInterval: 60
   constraintViolationLimit: 50
 
-externalSecrets:
+external-secrets:
   enabled: true
   vault:
     enabled: true
@@ -64,7 +64,7 @@ externalSecrets:
         mountPath: "kubernetes"
         role: "external-secrets-staging"
 
-certManager:
+cert-manager:
   enabled: true
 
 operators:

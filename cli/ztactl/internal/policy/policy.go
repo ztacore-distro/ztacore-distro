@@ -1,9 +1,5 @@
 package policy
 
-import (
-	"fmt"
-)
-
 // GenerateEvidence generates OSCAL policy evidence
 func GenerateEvidence() (string, error) {
 	return `{"component":{"type":"software","title":"ZTA Core Distro"}}`, nil

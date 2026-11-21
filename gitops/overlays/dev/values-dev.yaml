@@ -52,10 +52,10 @@ gatekeeper:
   auditInterval: 30
   constraintViolationLimit: 20
 
-externalSecrets:
+external-secrets:
   enabled: false  # Use local secrets in dev
 
-certManager:
+cert-manager:
   enabled: true
   installCRDs: true
 

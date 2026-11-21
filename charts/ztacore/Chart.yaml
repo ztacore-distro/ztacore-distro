@@ -2,8 +2,8 @@ apiVersion: v2
 name: ztacore
 description: ZTA Core Distro - DoD IL4/IL5 Zero Trust Distribution (SPIFFE/SPIRE + OPA/Cedar + Cilium)
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.1.0-dev
+appVersion: "0.1.0-dev"
 keywords:
   - zero-trust
   - spiffe
@@ -53,10 +53,10 @@ dependencies:
   - name: external-secrets
     version: "2.15.0"
     repository: "https://charts.external-secrets.io"
-    condition: externalSecrets.enabled
-    alias: externalSecrets
+    condition: external-secrets.enabled
+    alias: external-secrets
   - name: cert-manager
     version: "v1.21.3"
     repository: "https://charts.jetstack.io"
-    condition: certManager.enabled
-    alias: certManager
+    condition: cert-manager.enabled
+    alias: cert-manager

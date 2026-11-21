@@ -10,10 +10,10 @@ GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 BUILD_DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 # Go settings
-GO_VERSION := 1.22
+GO_VERSION := 1.26.0
 GOOS := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
-GO_BUILD_FLAGS := -ldflags="-s -w -X main.version=$(VERSION) -X main.commit=$(GIT_COMMIT) -X main.date=$(BUILD_DATE)"
+GO_BUILD_LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(GIT_COMMIT) -X main.date=$(BUILD_DATE)
 
 # Directories
 ROOT_DIR := $(shell pwd)
@@ -70,14 +70,14 @@ build-operators: ## Build all operators
 	@for dir in $(OPERATORS_DIR)/*/; do \
 		if [ -f "$$dir/go.mod" ]; then \
 			echo "  Building $$(basename $$dir)..."; \
-			(cd $$dir && go build -ldflags="$(GO_BUILD_FLAGS)" -o bin/manager ./cmd/manager); \
+			(cd $$dir && go build -ldflags="$(GO_BUILD_LDFLAGS)" -o bin/manager ./cmd/manager); \
 		fi; \
 	done
 
 .PHONY: build-cli
 build-cli: ## Build ztactl CLI
 	@echo "$(BLUE)Building CLI...$(NC)"
-	@cd $(CLI_DIR) && go build -ldflags="$(GO_BUILD_FLAGS)" -o $(ROOT_DIR)/bin/ztactl .
+	@cd $(CLI_DIR)/cmd/ztactl && go build -ldflags="$(GO_BUILD_LDFLAGS)" -o $(ROOT_DIR)/bin/ztactl .
 
 .PHONY: build-chart
 build-chart: ## Package Helm chart
@@ -91,7 +91,14 @@ test: test-unit test-integration test-conformance ## Run all tests
 .PHONY: test-unit
 test-unit: ## Run unit tests
 	@echo "$(BLUE)Running unit tests...$(NC)"
-	@go test -v ./operators/... ./cli/... -count=1
+	@for dir in $(OPERATORS_DIR)/*/; do \
+		if [ -f "$$dir/go.mod" ]; then \
+			echo "  Testing $$(basename $$dir)..."; \
+			(cd $$dir && go test -v ./... -count=1); \
+		fi; \
+	done
+	@echo "  Testing cli/ztactl..."
+	@cd $(CLI_DIR) && go test -v ./... -count=1
 
 .PHONY: test-integration
 test-integration: ## Run integration tests (requires kind cluster)

@@ -79,7 +79,7 @@ gatekeeper:
   constraintViolationLimit: 50
   disablingDefaultConstraints: false
 
-externalSecrets:
+external-secrets:
   enabled: true
   vault:
     enabled: true
@@ -89,7 +89,7 @@ externalSecrets:
         mountPath: "kubernetes"
         role: "external-secrets-sipr"
 
-certManager:
+cert-manager:
   enabled: true
   installCRDs: true
 

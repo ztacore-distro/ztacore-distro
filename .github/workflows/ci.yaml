@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 env:
-  GO_VERSION: '1.22'
+  GO_VERSION: '1.26.0'
   GOLANGCI_LINT_VERSION: 'v1.59.0'
   HADOLINT_VERSION: 'v2.12.0'
   KUBESCORE_VERSION: 'v1.17.0'
