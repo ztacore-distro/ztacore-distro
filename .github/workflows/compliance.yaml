@@ -42,6 +42,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # This job has no setup-go step, so $(go env GOPATH)/bin is not on PATH.
+      # Tools installed below must be visible to the scan script in later steps.
+      - name: Add Go bin to PATH
+        run: echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
       - name: Install Trivy
         run: |
           curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b $(go env GOPATH)/bin ${{ env.TRIVY_VERSION }}
