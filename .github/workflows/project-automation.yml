@@ -1,0 +1,89 @@
+name: Project Automation
+
+# Keeps the P0 Market Readiness board's Status field in sync with issue lifecycle.
+# GitHub's built-in project workflows already handle "Item added to project" (Todo),
+# "Item closed" (Done), "Pull request merged" (Done) and sub-issue auto-add.
+# This workflow adds the missing "assigned -> In Progress" transition and makes
+# reopen/unassign deterministic.
+
+on:
+  issues:
+    types: [opened, assigned, unassigned, closed, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  projects: write
+
+jobs:
+  sync-status:
+    name: Sync issue status to P0 board
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update project item Status
+        uses: actions/github-script@v7
+        with:
+          # GITHUB_TOKEN works when the repository's workflow permissions allow
+          # projects: write. If the org restricts Projects v2 access, add a
+          # fine-grained PAT with "Projects: write" as secret ZTA_PROJECT_TOKEN.
+          github-token: ${{ secrets.ZTA_PROJECT_TOKEN || github.token }}
+          script: |
+            const org = 'ztacore-distro';
+            const projectNumber = 1;
+
+            // IDs from: gh api orgs/ztacore-distro/projectsV2/1/fields
+            const statusFieldId = 447959544;
+            const statusOptions = {
+              'Todo': 'f75ad846',
+              'In Progress': '47fc9ee4',
+              'Done': '98236657',
+            };
+
+            const action = context.payload.action;
+            const issue = context.payload.issue;
+
+            if (!issue) {
+              core.info('Not an issue event; skipping.');
+              return;
+            }
+            if (!issue.labels.some(label => label.name === 'p0')) {
+              core.info(`Issue #${issue.number} is not a P0 task; skipping.`);
+              return;
+            }
+
+            const targetByAction = {
+              opened: 'Todo',
+              reopened: 'Todo',
+              unassigned: 'Todo',
+              assigned: 'In Progress',
+              closed: 'Done',
+            };
+            const target = targetByAction[action];
+            if (!target) {
+              core.info(`No status rule for action '${action}'; skipping.`);
+              return;
+            }
+
+            const items = await github.paginate(
+              'GET /orgs/{org}/projectsV2/{project_number}/items',
+              { org, project_number: projectNumber, per_page: 100 }
+            );
+            const item = items.find(i =>
+              i.content_type === 'Issue' && i.content && i.content.number === issue.number
+            );
+            if (!item) {
+              core.info(`Issue #${issue.number} is not on the board yet; native workflow will add it.`);
+              return;
+            }
+
+            await github.request(
+              'PATCH /orgs/{org}/projectsV2/{project_number}/items/{item_id}',
+              {
+                org,
+                project_number: projectNumber,
+                item_id: item.id,
+                fields: [{ id: statusFieldId, value: statusOptions[target] }],
+              }
+            );
+            core.info(`Issue #${issue.number}: Status -> ${target}`);
