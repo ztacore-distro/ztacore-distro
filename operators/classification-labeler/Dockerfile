@@ -13,7 +13,7 @@ COPY . .
 # Build
 RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o manager ./cmd/manager
 
-FROM registry.access.redhat.com/ubi9/ubi-minimal:9.4@sha256:c0e70387664f30cd9cf2795b547e4a9a51002c44a4a86aa9335ab030134bf392
+FROM registry.access.redhat.com/ubi9/ubi-micro:latest@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
 
 WORKDIR /tmp
 
@@ -25,6 +25,5 @@ USER 1001
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=5s CMD curl -f http://localhost:8080/healthz || exit 1
 
 ENTRYPOINT ["/manager"]

@@ -293,6 +293,19 @@ jobs:
           kind create cluster --config demo/kind-config.yaml --name ztacore-ci
           kubectl cluster-info --context kind-ztacore-ci
 
+      # Operator images are built in the Build job but not pushed to GHCR.
+      # Load them into kind under the refs the chart uses so --wait can succeed.
+      - name: Load operator images into kind
+        run: |
+          for dir in operators/*/; do
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename "$dir")
+              image="${GHCR_REGISTRY}/${PROJECT_NAME}/${name}:latest"
+              docker build -t "$image" "$dir"
+              kind load docker-image --name ztacore-ci "$image"
+            fi
+          done
+
       - name: Deploy chart
         run: |
           helm dependency update charts/ztacore
