@@ -20,7 +20,7 @@ env:
   GO_VERSION: '1.26.0'
   GORELEASER_VERSION: 'v2.3.0'
   COSIGN_VERSION: 'v2.2.0'
-  SYFT_VERSION: 'v0.17.0'
+  SYFT_VERSION: 'v1.57.2'
   HELM_VERSION: 'v3.14.0'
   GHCR_REGISTRY: 'ghcr.io'
   PROJECT_NAME: 'ztacore-distro'
@@ -122,8 +122,8 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=${RELEASE_VERSION#v}
-          # Scan the packaged chart directly; syft v0.17 predates reliable
-          # Helm OCI artifact support and the tgz is the exact pushed artifact.
+          # Scan the packaged chart directly; the tgz is the exact artifact
+          # that was pushed to the OCI registry.
           CHART="dist/ztacore-${VERSION}.tgz"
           syft "${CHART}" -o spdx-json > dist/ztacore-${VERSION}.sbom.spdx.json
           syft "${CHART}" -o cyclonedx-json > dist/ztacore-${VERSION}.sbom.cyclonedx.json
