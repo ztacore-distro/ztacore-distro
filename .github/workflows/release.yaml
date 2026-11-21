@@ -92,8 +92,8 @@ jobs:
         run: |
           curl -sSfL https://github.com/anchore/syft/releases/download/${{ env.SYFT_VERSION }}/syft_${{ env.SYFT_VERSION }}_linux_amd64.tar.gz | tar -xz -C $(go env GOPATH)/bin
           VERSION=${GITHUB_REF#refs/tags/v}
-          syft oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}} -o spdx-json > dist/ztacore-${VERSION}.sbom.spdx.json
-          syft oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}} -o cyclonedx-json > dist/ztacore-${VERSION}.sbom.cyclonedx.json
+          syft oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION} -o spdx-json > dist/ztacore-${VERSION}.sbom.spdx.json
+          syft oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION} -o cyclonedx-json > dist/ztacore-${VERSION}.sbom.cyclonedx.json
 
       - name: Sign SBOMs
         run: |
@@ -147,7 +147,7 @@ jobs:
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./${{ matrix.component == 'ztactl' && 'cli/ztactl' || 'operators/' + matrix.component }}/Dockerfile
+          file: ./${{ matrix.component == 'ztactl' && 'cli/ztactl' || format('operators/{0}', matrix.component) }}/Dockerfile
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
