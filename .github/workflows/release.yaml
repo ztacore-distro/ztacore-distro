@@ -56,6 +56,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # GoReleaser is configured with release.disable, so its archives only
+      # exist in this job. Upload them for the final GitHub Release job.
+      - name: Upload binary archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: goreleaser-archives
+          path: |
+            dist/*.tar.gz
+            dist/checksums.txt
+          if-no-files-found: error
+          retention-days: 90
+
   helm-release:
     name: Package & Publish Helm Chart
     runs-on: ubuntu-latest
@@ -336,11 +348,24 @@ jobs:
     runs-on: ubuntu-latest
     needs: [goreleaser, helm-release, container-release, ironbank-prepare]
     steps:
-      - name: Download all artifacts
+      - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
+          pattern: |
+            goreleaser-archives
+            helm-artifacts
+            container-sbom-*
           path: dist/
           merge-multiple: true
+
+      # Keep the Iron Bank submission package in its own directory so the
+      # release glob can attach it as a coherent set instead of flattening its
+      # files into dist and colliding with the same SBOM names above.
+      - name: Download Iron Bank package
+        uses: actions/download-artifact@v4
+        with:
+          name: ironbank-package
+          path: dist/ironbank/
 
       - name: Create release notes
         run: |
@@ -404,6 +429,7 @@ jobs:
           body_path: dist/release-notes.md
           files: |
             dist/*.tar.gz
+            dist/checksums.txt
             dist/*.tgz
             dist/*.sbom.*.json
             dist/*.sig
