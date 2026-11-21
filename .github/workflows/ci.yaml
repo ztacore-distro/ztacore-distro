@@ -92,7 +92,10 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: go test -v ./operators/... ./cli/... -count=1 -race -coverprofile=coverage.out -covermode=atomic
+        run: |
+          for dir in cli/ztactl operators/classification-labeler operators/policy-evidence-collector operators/spire-trust-bundle-sync; do
+            (cd "$dir" && go test ./... -count=1 -race)
+          done
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
