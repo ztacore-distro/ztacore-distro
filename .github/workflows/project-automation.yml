@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Update project item Status
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           # Projects v2 APIs do not accept the default GITHUB_TOKEN in every org.
           # Add a fine-grained PAT with "Projects: write" as ZTA_PROJECT_TOKEN;
