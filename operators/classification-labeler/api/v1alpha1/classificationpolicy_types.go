@@ -18,6 +18,7 @@ package v1alpha1
 import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 // Scheme is the scheme used to register the types in this package.
@@ -25,8 +26,16 @@ var Scheme = runtime.NewScheme()
 
 // AddToScheme registers the types in the scheme.
 func AddToScheme(scheme *runtime.Scheme) error {
+	scheme.AddKnownTypes(GroupVersion, &ClassificationPolicy{}, &ClassificationPolicyList{})
+	metav1.AddToGroupVersion(scheme, GroupVersion)
 	return nil
 }
+
+// GroupVersion is the API version for this package
+var GroupVersion = schema.GroupVersion{Group: "ztacore.io", Version: "v1alpha1"}
+
+// ClassificationPolicyFinalizer is the finalizer name for ClassificationPolicy
+const ClassificationPolicyFinalizer = "ztacore.io/classificationpolicy-finalizer"
 
 // ClassificationPolicySpec defines the desired classification configuration
 // +kubebuilder:object:root=true
