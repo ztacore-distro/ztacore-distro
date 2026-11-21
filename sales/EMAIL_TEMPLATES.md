@@ -4,6 +4,8 @@
 **Purpose:** Standardized outreach sequences for each persona and motion  
 **Tool:** Load into Outreach.io, Salesloft, Apollo, or Gmail templates
 
+> **Claim-status notice:** Customer names, deployment counts, partner LOIs, and certification/submission status in these templates are illustrative until verified. Replace every bracketed placeholder and confirm each named reference before sending.
+
 ---
 
 ## Template Library Index
@@ -83,7 +85,7 @@ Our Evidence Pilot is a free, 2-week engagement where we:
 
 Outcome: AO-ready evidence package in 2 weeks, not 18 months.
 
-We're currently piloting with 3 DoD programs and 2 Prime contractors. [Program] would be an ideal candidate given your [classification level / cross-domain / scale] requirements.
+We are offering Evidence Pilots to DoD programs and Prime partners; [CONFIRM: any active pilots before sending]. [Program] would be an ideal candidate given your [classification level / cross-domain / scale] requirements.
 
 Can we schedule a 20-min call to walk through the pilot charter and success criteria?
 
@@ -115,7 +117,7 @@ Technical highlights:
 • Cilium 1.20.5 eBPF mTLS (WireGuard, no sidecars, 40% lower latency)
 • Cedar runtime ABAC (human-readable, 60% less code than Rego for ABAC)
 • PolicyEvidenceCollector operator → OSCAL 1.1.3 → NIST 800-53 → POA&M automatically
-• FIPS 140-3 validated images (BoringCrypto Go + aws-lc-rs Rust) — IL5 ready
+• FIPS 140-3 validation path (BoringCrypto Go + aws-lc-rs Rust) — target IL5 support
 • Air-gap bundles via oras + cosign signatures
 
 We run free 2-week Evidence Pilots: deploy on your cluster, onboard your app, generate OSCAL evidence. No commitment.
@@ -186,7 +188,7 @@ We offer a Strategic OEM partnership:
 • $50K/yr co-marketing fund
 • You own the customer relationship, ATO, and PMO
 
-Current OEM evaluations: [Prime A], [Prime B] — both for mission platform integration.
+Target OEM evaluations: [Prime A], [Prime B] — [CONFIRM: status and scope].
 
 Open to a 30-min discussion on embedding architecture and commercial terms?
 
@@ -220,7 +222,7 @@ We're building a joint go-to-market motion with select Primes:
 
 This is not a reseller deal — it's a strategic OEM embed. Your engineers focus on mission logic; we handle the ZTA undifferentiated heavy lifting.
 
-Current discussions: [Prime A] (ATLAS/OMS integration), [Prime B] (cATO practice accelerator).
+Target discussions: [Prime A] (ATLAS/OMS integration), [Prime B] (cATO practice accelerator) — [CONFIRM: status].
 
 Can we schedule a 30-min call to explore the joint value prop for [target programs]?
 
@@ -280,7 +282,7 @@ Business Development, ZTA Core Distro
 ```
 Hi [Name],
 
-[Agency] is pursuing FedRAMP High for [System]. The DoD has already validated the components — why rebuild?
+[Agency] is pursuing FedRAMP High for [System]. These CNCF-native components are widely deployed — why rebuild?
 
 ZTA Core Distro is the DoD-hardened Zero Trust distribution (SPIRE + Cedar + Cilium + OSCAL) now packaging a FedRAMP High add-on:
 • NIST 800-53 Rev 5 control mappings (directly applicable to FedRAMP)
@@ -289,7 +291,7 @@ ZTA Core Distro is the DoD-hardened Zero Trust distribution (SPIRE + Cedar + Cil
 • Continuous POA&M for ConMon
 • FedRAMP parameter values pre-configured
 
-We're piloting with [VA / HHS / Treasury / Energy] for FedRAMP High authorization.
+We are targeting [VA / HHS / Treasury / Energy] for FedRAMP High authorization [CONFIRM: active pilots].
 
 Open to a briefing on the FedRAMP package and timeline?
 
@@ -553,7 +555,7 @@ The DoD must adopt Zero Trust by 2027 (hard deadline, $1.5B+ annual budget). No 
 ZTA Core Distro is the Apache 2.0, CNCF Sandbox-applicant distribution delivering:
 • SPIRE/SPIFFE identity + Cilium eBPF mTLS + Cedar runtime ABAC + OSCAL evidence automation
 • Only distro with Cedar + OSCAL + Classification + Cross-Domain federation
-• Production in 3+ DoD programs; 2 Prime OEM evaluations; Iron Bank submission in progress
+• [CONFIRM: deployments and OEM LOIs]; Iron Bank submission package prepared
 • Open Core model: Community (free) → Professional ($75K/cluster) → Mission Critical ($400K/env)
 • GTM: Free Evidence Pilot (2 weeks) → 60%+ conversion → 125% NRR
 

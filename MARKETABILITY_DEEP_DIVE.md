@@ -754,7 +754,7 @@ Cost: $2,500 / level (waived for Strategic partners)
 ```
 Q4 2026 (Now - Dec)
 ├── ✅ Iron Bank submission package complete
-├── ✅ CNCF Sandbox application submitted
+├── ✅ CNCF Sandbox application package prepared
 ├── ✅ CLA + Corp formation (Delaware C-Corp)
 ├── ✅ Pre-seed funding ($500K–$1M) — close by Dec 31
 ├── 🔄 FIPS 140-3 engineering sprint (12 weeks)

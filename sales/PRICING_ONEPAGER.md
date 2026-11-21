@@ -4,6 +4,8 @@
 **Classification:** Sales Confidential  
 **Effective:** Q1 2027 (GA)
 
+> **Claim-status notice:** Certification, submission, and support commitments below are planned unless explicitly stated otherwise. Confirm status before sending externally.
+
 ---
 
 ## At a Glance
@@ -11,7 +13,7 @@
 | Edition | Target | Pricing Model | Key Differentiator |
 |---------|--------|---------------|-------------------|
 | **Community** | Dev, PoC, Non-prod, Learning | **Free (Apache 2.0)** | Full distro, no feature limits |
-| **Professional** | Production IL4, cATO path | **$75K/cluster/yr** | FIPS-ready, air-gap, Cedar LSP, Iron Bank sync |
+| **Professional** | Production IL4, cATO path | **$75K/cluster/yr** | FIPS 140-3 path planned, air-gap tooling, Cedar LSP, Iron Bank sync |
 | **Mission Critical** | Production IL5, SCIF, 24/7 | **$400K/env/yr** | Cleared support, co-located deployment, ATO services |
 
 > **Volume Discounts:** 10% (11-25 clusters), 20% (26-50), 25% (50+)

@@ -1,8 +1,8 @@
-# CNCF Sandbox Application — ZTA Core Distro (Final Submission)
+# CNCF Sandbox Application — ZTA Core Distro (Draft)
 
 **Version:** 1.0 (Submission Ready)  
 **Date:** 2026-11-21  
-**Status:** Ready for CNCF Portal Submission
+**Status:** Draft prepared; not yet submitted to the CNCF portal. Replace bracketed placeholders before submission.
 
 ---
 

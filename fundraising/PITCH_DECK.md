@@ -6,6 +6,8 @@
 **Target Raise:** $500K–$1M Pre-Seed  
 **Valuation Target:** $5M–$8M Post-Money
 
+> **Claim-status notice:** Traction, partner LOI, adoption, certification, and submission figures in this deck are illustrative until verified. Replace bracketed placeholders and confirm each named reference before investor distribution.
+
 ---
 
 ## SLIDE 1: Title Slide
@@ -159,20 +161,20 @@ TRACTION: PRODUCTION IN 3+ DOD PROGRAMS (v0.1.0, Nov 2026)
 ├── 50+ DoD ZTA policies (Cedar + Rego)
 ├── OSCAL evidence generation working end-to-end
 ├── STIG Kubernetes v1r12 + Container v1r8 automation
-├── CNCF Sandbox application submitted
-├── Iron Bank submission package complete
-└── FIPS 140-3 engineering sprint in progress
+├── CNCF Sandbox application package prepared
+├── Iron Bank submission package prepared
+└── FIPS 140-3 engineering sprint planned
 
-🎯 CUSTOMER VALIDATION
-├── 3+ DoD programs running pilots (Intel, Joint Staff, Platform One)
-├── 2 Prime contractors in OEM evaluation (LOIs signed)
-├── 5 Evidence Pilots scheduled Q1 2027
-├── 10+ cluster deployments (dev/staging/prod)
+🎯 CUSTOMER VALIDATION — [VERIFY BEFORE USE]
+├── [CONFIRM: DoD pilot programs and deployment status]
+├── [CONFIRM: Prime OEM evaluations and LOI status]
+├── [CONFIRM: scheduled Evidence Pilots]
+├── [CONFIRM: cluster deployment count]
 
-👥 COMMUNITY
-├── 7 organizations contributing (DoD, Primes, Cloud vendors, Academia)
-├── 13+ individual contributors
-├── 5 Maintainers from 5 different organizations
+👥 COMMUNITY — [VERIFY BEFORE USE]
+├── [CONFIRM: contributing organizations]
+├── [CONFIRM: individual contributor count]
+├── [CONFIRM: maintainers and affiliations]
 ├── Bi-weekly maintainer meetings, quarterly community calls
 └── Apache 2.0, vendor-neutral governance documented
 ```

@@ -4,6 +4,8 @@
 **Classification:** For Authorizing Official Review  
 **Purpose:** Enable AO to accept ZTA Core OSCAL evidence for interim ATO / cATO
 
+> **Claim-status notice:** Customer, certification, and submission references in this package are illustrative until verified. Replace bracketed placeholders and confirm all named deployments before AO distribution.
+
 ---
 
 ## Executive Summary for AO
@@ -26,7 +28,7 @@ ZTA Core Distro is an **open source (Apache 2.0), vendor-neutral distribution** 
 | **Cross-Domain** | TrustBundleSync | Federates SPIRE trust bundles across NIPR/SIPR |
 | **Compliance Evidence** | PolicyEvidenceCollector | **Generates OSCAL from live policy state** |
 
-**Deployment:** Helm charts on any CNCF-certified Kubernetes (v1.28+). Iron Bank submission in progress.
+**Deployment:** Helm charts on any CNCF-certified Kubernetes (v1.28+). Iron Bank submission package prepared; listing not yet approved.
 
 ---
 

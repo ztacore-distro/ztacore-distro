@@ -4,6 +4,8 @@
 **Format:** Markdown (render to PDF via `pandoc` or GitHub)  
 **Usage:** Print double-sided, leave-behind, email attachment, event handout
 
+> **Claim-status notice:** Customer names, deployment counts, partner LOIs, and certification/submission status in this document are illustrative until verified. Replace every bracketed placeholder and confirm each named reference before external use.
+
 ---
 
 ## ONE-PAGER 1: Executive Summary (For AOs, PMs, Senior Leaders)
@@ -45,13 +47,13 @@
 │  ✅ Only distro with Cedar runtime ABAC + OSCAL evidence automation       │
 │  ✅ Only distro with classification labeling + cross-domain federation    │
 │  ✅ Apache 2.0, vendor-neutral, CNCF Sandbox trajectory                  │
-│  ✅ STIG-hardened, Iron Bank submission in progress, FIPS 140-3 ready    │
+│  ✅ STIG-hardened; Iron Bank package prepared; FIPS 140-3 in progress    │
 │  ✅ cATO-ready: continuous OSCAL → POA&M pipeline                        │
 │                                                                             │
-│  📈 PROVEN IN PRODUCTION                                                   │
-│  ────────────────────                                                     │
-│  • 3+ DoD programs (Intel, Joint Staff, Platform One)                    │
-│  • 2 Prime contractors in OEM evaluation                                  │
+│  📈 VALIDATION TARGETS — VERIFY BEFORE USE                                │
+│  ────────────────────────────────────                                     │
+│  • [CONFIRM: DoD deployments and status]                                  │
+│  • [CONFIRM: Prime OEM evaluations]                                       │
 │  • 50+ DoD ZTA policies (Cedar + Rego)                                    │
 │  • OSCAL evidence generation working end-to-end                          │
 │                                                                             │

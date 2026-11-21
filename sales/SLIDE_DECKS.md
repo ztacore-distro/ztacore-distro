@@ -4,6 +4,8 @@
 **Format:** Markdown outline (render to slides via Marp, reveal.js, or PowerPoint)  
 **Usage:** Customer presentations, conferences, AO briefings, partner meetings
 
+> **Claim-status notice:** Customer names, deployment counts, partner LOIs, and certification/submission status in this document are illustrative until verified. Replace every bracketed placeholder and confirm each named reference before external use.
+
 ---
 
 ## Deck Library Index
@@ -105,14 +107,14 @@ SPIRE Registrations ────┘         (Operator)                │
 ```
 TRACTION — v0.1.0 (NOV 2026)
 
-• 3+ DoD programs running pilots (Intel, Joint Staff, Platform One)
-• 2 Prime contractors in OEM evaluation
+• [CONFIRM: named DoD pilots and deployment status]
+• [CONFIRM: Prime OEM evaluations]
 • 50+ DoD ZTA policies (Cedar + Rego)
 • 47 version-pinned container images
-• 7 organizations contributing, 13+ contributors
-• CNCF Sandbox application submitted
-• Iron Bank submission package complete
-• FIPS 140-3 engineering in progress
+• [CONFIRM: contributing organizations and contributor count]
+• CNCF Sandbox application package prepared
+• Iron Bank submission package prepared
+• FIPS 140-3 engineering planned
 ```
 
 ### Slide 7: Evidence Pilot — Free 2-Week Engagement
@@ -628,12 +630,12 @@ EVIDENCE PILOT → PROFESSIONAL → MISSION CRITICAL
 ```
 PARTNER ECOSYSTEM
 
-• 2 Prime contractors in OEM evaluation (LOIs signed)
-• 5+ organizations contributing to project
-• CNCF Sandbox application submitted
-• Iron Bank submission in progress
-• FIPS 140-3 GA Q1 2027
-• FedRAMP High GA Q2 2027
+• [CONFIRM: Prime OEM evaluations and LOI status]
+• [CONFIRM: contributing organizations]
+• CNCF Sandbox application package prepared
+• Iron Bank submission package prepared
+• FIPS 140-3 target Q1 2027
+• FedRAMP High target Q2 2027
 ```
 
 ### Slide 9: Why [Prime] Should Win
@@ -705,10 +707,10 @@ evidence continuously from Kubernetes CRDs.
 ### Slide 5: Traction
 ```
 • v0.1.0 released (Nov 2026)
-• 3+ DoD programs in production/pilot
-• 7 organizations, 13+ contributors
-• CNCF Sandbox application submitted
-• Iron Bank + FIPS + Air-Gap GA Q1 2027
+• [CONFIRM: DoD deployments and status]
+• [CONFIRM: community metrics]
+• CNCF Sandbox application package prepared
+• Iron Bank, FIPS, air-gap targets Q1 2027 (not yet GA)
 ```
 
 ### Slide 6: Get Involved

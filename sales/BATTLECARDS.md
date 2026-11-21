@@ -4,6 +4,8 @@
 **Classification:** Sales Confidential  
 **Last Updated:** 2026-11-21
 
+> **Claim-status notice:** Customer counts, named adopters, partner LOIs, procurement status, and certification/submission claims below are illustrative until verified. Confirm each claim before using in a live competitive conversation.
+
 ---
 
 ## Table of Contents
@@ -83,7 +85,7 @@
 │  ✓ Cilium eBPF = **40% lower mTLS overhead** vs. Istio sidecars           │
 │  ✓ Apache 2.0 = **no vendor lock-in**, fully auditable by AO              │
 │  ✓ CNCF Sandbox trajectory = **community innovation**, not DoD-only       │
-│  ✓ Iron Bank submission in progress = **same artifact source** as BB      │
+│  ✓ Iron Bank package prepared = **same artifact source** as BB            │
 │                                                                             │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │                                                                             │
@@ -446,16 +448,16 @@
 | **"Prime X is building this for us"** | Competitive | "They *can* build, but it's 18 months of undifferentiated work. Embed ZTA Core; focus on mission." |
 | **"We'll build our own"** | Competitive | "SPIRE+Cedar+Cilium+OSCAL integration = 2+ years. ZTA Core = weeks. Open source = no lock-in." |
 | **"Cedar is unproven / OPA is standard"** | Technical | "Cedar = AWS-built for runtime ABAC. OPA = admission. Different use cases. Cedar 60% less code for ABAC." |
-| **"FIPS not ready"** | Technical | "FIPS 140-3 validation in progress (Q1 2027). BoringCrypto + aws-lc-rs. Community edition runs today; Enterprise = FIPS." |
-| **"No Iron Bank listing yet"** | Procurement | "Submission in progress (target Q1 2027). Same images. Private registry + STIG evidence available now for pilot." |
-| **"Too early / v0.1.0"** | Maturity | "Production in 3+ DoD programs. CNCF Sandbox app submitted. Apache 2.0 = you own the code. Professional support available." |
+| **"FIPS not ready"** | Technical | "FIPS 140-3 validation planned (target Q1 2027). BoringCrypto + aws-lc-rs. Community edition runs today; Professional adds the FIPS path." |
+| **"No Iron Bank listing yet"** | Procurement | "Submission package prepared (target Q1 2027). Same images. Private registry + STIG evidence available now for pilot." |
+| **"Too early / v0.1.0"** | Maturity | "[CONFIRM: deployments]. CNCF Sandbox application package prepared. Apache 2.0 = you own the code. Professional support available." |
 | **"No commercial entity / support"** | Business | "Delaware C-Corp forming Q4 2026. Professional Edition GA Q1 2027. Mission Critical = 24/7 cleared support." |
 | **"Classification labeling = data spill risk"** | Security | "ClassificationLabeler uses Cedar policies formally verified. No-read-up/no-write-down enforced at runtime + admission." |
 | **"Air-gap not supported"** | Deployment | "Air-gap bundles (oras) GA Q1 2027. Iron Bank air-gap variant. Pilot: we help you mirror to your registry today." |
 | **"OSCAL not accepted by our AO"** | Compliance | "OSCAL is NIST standard. DoD mandates OSCAL for cATO. We provide AO briefing package + evidence mapping guide." |
 | **"Multi-cluster federation complex"** | Technical | "TrustBundleSync operator automates NIPR↔SIPR. ClusterSet CRD in v0.2. Works today with manual config." |
-| **"We need GSA/SEWP contract"** | Procurement | "GSA MAS application submitted (Q1 2027). NASA SEWP VI in progress. OTA vehicles available now (NSTXL, AFWERX)." |
-| **"Community too small"** | Ecosystem | "5+ orgs, 10+ contributors, 3+ DoD programs. CNCF Sandbox = growth catalyst. You get influence as early adopter." |
+| **"We need GSA/SEWP contract"** | Procurement | "GSA MAS and NASA SEWP VI planned for Q1 2027 [CONFIRM]. OTA vehicles available now (NSTXL, AFWERX)." |
+| **"Community too small"** | Ecosystem | "[CONFIRM: community and deployment metrics]. CNCF Sandbox = growth catalyst. You get influence as early adopter." |
 
 ---
 
