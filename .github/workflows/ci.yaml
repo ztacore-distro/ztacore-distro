@@ -408,13 +408,14 @@ jobs:
 
       - name: Wait for policy evidence collector
         run: |
-          kubectl wait --for=condition=ready pod -l app=policy-evidence-collector -n ztacore --timeout=120s
+          # Operators are deployed into the ztacore-system namespace by the chart.
+          kubectl wait --for=condition=ready pod -l app=policy-evidence-collector -n ztacore-system --timeout=120s
 
       - name: Generate evidence
         run: |
-          COLLECTOR_POD="$(kubectl get pods -n ztacore -l app=policy-evidence-collector -o jsonpath='{.items[0].metadata.name}')"
-          kubectl exec -n ztacore "${COLLECTOR_POD}" -- /manager --output /tmp/evidence
-          kubectl cp "ztacore/${COLLECTOR_POD}:/tmp/evidence/component-definition.json" dist/evidence.json
+          COLLECTOR_POD="$(kubectl get pods -n ztacore-system -l app=policy-evidence-collector -o jsonpath='{.items[0].metadata.name}')"
+          kubectl exec -n ztacore-system "${COLLECTOR_POD}" -- /manager --output /tmp/evidence
+          kubectl cp "ztacore-system/${COLLECTOR_POD}:/tmp/evidence/component-definition.json" dist/evidence.json
 
       - name: Validate OSCAL
         run: |
