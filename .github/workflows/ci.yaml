@@ -455,6 +455,11 @@ jobs:
     needs: [lint, unit-test, build, scan, integration, evidence]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
       - name: Verify version consistency
         run: |
           VERSION_FILE=$(cat VERSION)
@@ -470,14 +475,20 @@ jobs:
           fi
           echo "Version consistency check passed"
 
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: build-artifacts
+          path: artifacts/
+
       - name: Verify all artifacts exist
         run: |
-          ls -la dist/
-          ls -la bin/
+          test -d artifacts/dist
+          test -d artifacts/bin
           for dir in operators/*/; do
             if [ -f "$dir/go.mod" ]; then
-              test -f $dir/bin/manager || (echo "Missing binary in $dir" && exit 1)
+              test -f "artifacts/${dir}bin/manager" || (echo "Missing binary in $dir" && exit 1)
             fi
           done
-          test -f bin/ztactl || (echo "Missing ztactl binary" && exit 1)
+          test -f artifacts/bin/ztactl || (echo "Missing ztactl binary" && exit 1)
           echo "All artifacts present"

@@ -20,7 +20,7 @@
 19,hubble-relay,quay.io/cilium/hubble-relay:v1.20.5,d0b3f5b944ad,quay.io,registry1.dso.mil/ironbank/ztacore/hubble-relay,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
 20,hubble-ui,quay.io/cilium/hubble-ui:v0.13.6,,quay.io,registry1.dso.mil/ironbank/ztacore/hubble-ui,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
 21,hubble-ui-backend,quay.io/cilium/hubble-ui-backend:v0.13.6,,quay.io,registry1.dso.mil/ironbank/ztacore/hubble-ui-backend,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
-22,kubectl,docker.io/rancher/kubectl:v1.36.0,,docker.io,registry1.dso.mil/ironbank/ztacore/kubectl,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+22,kubectl,docker.io/rancher/kubectl:v1.36.2,,docker.io,registry1.dso.mil/ironbank/ztacore/kubectl,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
 23,nginx-prometheus-exporter,docker.io/nginx-prometheus-exporter:0.11.0,,docker.io,registry1.dso.mil/ironbank/ztacore/nginx-prometheus-exporter,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
 24,nginx-unprivileged,docker.io/nginx-unprivileged:1.24.0-alpine,,docker.io,registry1.dso.mil/ironbank/ztacore/nginx-unprivileged,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
 25,oidc-discovery-provider,ghcr.io/oidc-discovery-provider,,ghcr.io,registry1.dso.mil/ironbank/ztacore/oidc-discovery-provider,ubi9/fips,Go static binary; UBI 9 FIPS base + boringcrypto,Not Started

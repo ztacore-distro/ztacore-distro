@@ -335,12 +335,23 @@ jobs:
           EOF
           
           echo "Iron Bank package prepared in dist/ironbank/"
+          tar -czf "dist/ztacore-ironbank-${VERSION}.tar.gz" -C dist ironbank
 
       - name: Upload Iron Bank package
         uses: actions/upload-artifact@v4
         with:
           name: ironbank-package
           path: dist/ironbank/
+          retention-days: 365
+
+      # A single archive avoids duplicate asset names when the repository-level
+      # release glob already contains the same SBOM and chart files.
+      - name: Upload Iron Bank archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ironbank-archive
+          path: dist/ztacore-ironbank-*.tar.gz
+          if-no-files-found: error
           retention-days: 365
 
   github-release:
@@ -351,21 +362,11 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: |
-            goreleaser-archives
-            helm-artifacts
-            container-sbom-*
+          # download-artifact accepts comma-separated patterns; newline-separated
+          # patterns are treated as one literal pattern and match nothing.
+          pattern: goreleaser-archives,helm-artifacts,container-sbom-*,ironbank-archive
           path: dist/
           merge-multiple: true
-
-      # Keep the Iron Bank submission package in its own directory so the
-      # release glob can attach it as a coherent set instead of flattening its
-      # files into dist and colliding with the same SBOM names above.
-      - name: Download Iron Bank package
-        uses: actions/download-artifact@v4
-        with:
-          name: ironbank-package
-          path: dist/ironbank/
 
       - name: Create release notes
         run: |
@@ -434,7 +435,6 @@ jobs:
             dist/*.sbom.*.json
             dist/*.sig
             dist/*.pem
-            dist/ironbank/*
           draft: false
           prerelease: ${{ contains(env.RELEASE_VERSION, 'rc') || contains(env.RELEASE_VERSION, 'alpha') || contains(env.RELEASE_VERSION, 'beta') }}
           generate_release_notes: false
