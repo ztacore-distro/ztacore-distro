@@ -25,6 +25,11 @@ on:
           - stig-only
           - oscal-only
 
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
 env:
   GO_VERSION: '1.26'
   TRIVY_VERSION: 'v0.76.2'
