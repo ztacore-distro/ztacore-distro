@@ -27,3 +27,16 @@ global:
 
 # No hostPath, hostNetwork, hostPID, hostIPC
 # NetworkPolicies on all namespaces (cilium.networkPolicy.defaultAction: Deny)
+
+# Cilium expects bpffs to be pre-mounted on Iron Bank nodes. Disabling the
+# auto-mount init container removes the only privileged Cilium container.
+cilium:
+  bpf:
+    autoMount:
+      enabled: false
+
+# Workloads consume the SPIRE Workload API directly in Iron Bank deployments;
+# the privileged CSI driver is not required.
+spire:
+  spiffe-csi-driver:
+    enabled: false

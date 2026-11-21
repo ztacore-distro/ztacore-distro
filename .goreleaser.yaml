@@ -1,0 +1,77 @@
+version: 2
+project_name: ztacore-distro
+
+builds:
+  - id: ztactl
+    dir: cli/ztactl
+    main: ./cmd/ztactl
+    binary: ztactl
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+  - id: classification-labeler
+    dir: operators/classification-labeler
+    main: ./cmd/manager
+    binary: classification-labeler
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+  - id: policy-evidence-collector
+    dir: operators/policy-evidence-collector
+    main: ./cmd/manager
+    binary: policy-evidence-collector
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+  - id: spire-trust-bundle-sync
+    dir: operators/spire-trust-bundle-sync
+    main: ./cmd/manager
+    binary: spire-trust-bundle-sync
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - id: binaries
+    format: tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+# The workflow creates the GitHub Release after all jobs complete.
+release:
+  disable: true
