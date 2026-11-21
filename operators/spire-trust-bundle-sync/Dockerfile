@@ -13,7 +13,7 @@ COPY . .
 # Build
 RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o manager ./cmd/manager
 
-FROM registry.access.redhat.com/ubi9/ubi-minimal:9.4-1734958594
+FROM registry.access.redhat.com/ubi9/ubi-minimal:9.4@sha256:c0e70387664f30cd9cf2795b547e4a9a51002c44a4a86aa9335ab030134bf392
 
 WORKDIR /tmp
 
