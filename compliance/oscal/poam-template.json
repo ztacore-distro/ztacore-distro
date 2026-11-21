@@ -1,0 +1,80 @@
+{
+  "poam": {
+    "uuid": "{{POAM_UUID}}",
+    "metadata": {
+      "title": "ZTA Core Distro - Plan of Action and Milestones",
+      "description": "Plan of Action and Milestones for ZTA Core Distro security control remediation",
+      "last-modified": "{{LAST_MODIFIED}}",
+      "version": "{{VERSION}}",
+      "system": "ZTA Core Distro",
+      "classification": "{{CLASSIFICATION}}"
+    },
+    "poam-items": [
+      {
+        "uuid": "{{ITEM_UUID}}",
+        "title": "Implement FIPS 140-3 validated cryptographic module",
+        "description": "Replace Go standard crypto with FIPS 140-3 validated module for all cryptographic operations",
+        "control-id": "SC-13",
+        "severity": "medium",
+        "status": "planned",
+        "scheduled-completion-date": "{{TARGET_DATE}}",
+        "actual-completion-date": null,
+        "milestones": [],
+        "resources": [],
+        "notes": "Go 1.22+ includes crypto/fips140 module; validate and enable"
+      },
+      {
+        "uuid": "{{ITEM_UUID}}",
+        "title": "Deploy SPIRE HA with PostgreSQL backend",
+        "description": "Configure SPIRE Server HA with PostgreSQL for production environments",
+        "control-id": "IA-2",
+        "severity": "high",
+        "status": "planned",
+        "scheduled-completion-date": "{{TARGET_DATE}}",
+        "actual-completion-date": null,
+        "milestones": [],
+        "resources": [],
+        "notes": "Required for IL4/IL5 production deployments"
+      },
+      {
+        "uuid": "{{ITEM_UUID}}",
+        "title": "Implement cross-classification CDS",
+        "description": "Deploy Cross-Domain Solution for SIPR/NIPR trust federation",
+        "control-id": "SC-7",
+        "severity": "high",
+        "status": "planned",
+        "scheduled-completion-date": "{{TARGET_DATE}}",
+        "actual-completion-date": null,
+        "milestones": [],
+        "resources": [],
+        "notes": "Required for multi-classification environments"
+      },
+      {
+        "uuid": "{{ITEM_UUID}}",
+        "title": "Integrate with Platform One Big Bang",
+        "description": "Package ZTA Core Distro for Big Bang umbrella chart deployment",
+        "control-id": "CM-2",
+        "severity": "medium",
+        "status": "planned",
+        "scheduled-completion-date": "{{TARGET_DATE}}",
+        "actual-completion-date": null,
+        "milestones": [],
+        "resources": [],
+        "notes": "Enables Platform One adoption"
+      },
+      {
+        "uuid": "{{ITEM_UUID}}",
+        "title": "Achieve Iron Bank inclusion",
+        "description": "Submit ZTA Core Distro images for Iron Bank approval",
+        "control-id": "SA-4",
+        "severity": "medium",
+        "status": "planned",
+        "scheduled-completion-date": "{{TARGET_DATE}}",
+        "actual-completion-date": null,
+        "milestones": [],
+        "resources": [],
+        "notes": "Iron Bank provides DoD-approved container images"
+      }
+    ]
+  }
+}

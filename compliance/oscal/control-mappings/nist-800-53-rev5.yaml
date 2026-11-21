@@ -1,0 +1,269 @@
+# NIST SP 800-53 Rev 5 Control Mappings for ZTA Core Distro
+# Maps NIST controls to ZTA Core Distro components
+
+nist-800-53-rev5:
+  version: "rev5"
+  controls:
+    # Access Control Family
+    AC-2:
+      title: "Account Management"
+      components: ["spire", "gatekeeper"]
+      implementation: "SPIFFE/SPIRE workload identity + Gatekeeper admission control"
+      status: "implemented"
+    AC-3:
+      title: "Access Enforcement"
+      components: ["cedar", "cilium"]
+      implementation: "Cedar runtime ABAC + Cilium NetworkPolicies"
+      status: "implemented"
+    AC-6:
+      title: "Least Privilege"
+      components: ["gatekeeper", "cilium"]
+      implementation: "Rego constraints + Cilium microsegmentation"
+      status: "implemented"
+
+    # Awareness and Training Family
+    AT-2:
+      title: "Security Awareness Training"
+      components: []
+      implementation: "Documentation and contributor guidelines"
+      status: "planned"
+    AT-3:
+      title: "Role-Based Security Training"
+      components: []
+      implementation: "CONTRIBUTING.md security guidelines"
+      status: "planned"
+
+    # Audit and Accountability Family
+    AU-2:
+      title: "Event Logging"
+      components: ["gatekeeper", "cilium"]
+      implementation: "Gatekeeper audit logging + Hubble flow logs"
+      status: "implemented"
+    AU-6:
+      title: "Audit Review, Analysis, and Reporting"
+      components: ["policy-evidence-collector"]
+      implementation: "Policy Evidence Collector aggregates audit records"
+      status: "implemented"
+    AU-12:
+      title: "Audit Generation"
+      components: ["gatekeeper", "cilium"]
+      implementation: "Automated audit record generation"
+      status: "implemented"
+
+    # Assessment, Authorization, and Monitoring Family
+    CA-2:
+      title: "Security Assessments"
+      components: []
+      implementation: "STIG scans, Checkov, Trivy"
+      status: "implemented"
+    CA-5:
+      title: "Plan of Action and Milestones"
+      components: []
+      implementation: "POA&M template"
+      status: "implemented"
+    CA-7:
+      title: "Continuous Monitoring"
+      components: ["policy-evidence-collector"]
+      implementation: "OSCAL evidence generation, CI compliance scans"
+      status: "implemented"
+
+    # Configuration Management Family
+    CM-2:
+      title: "Baseline Configuration"
+      components: ["helm", "argocd"]
+      implementation: "Helm charts with version-pinned dependencies, GitOps"
+      status: "implemented"
+    CM-6:
+      title: "Configuration Settings"
+      components: ["gatekeeper"]
+      implementation: "Rego constraints enforce configuration baselines"
+      status: "implemented"
+    CM-7:
+      title: "Least Functionality"
+      components: ["gatekeeper"]
+      implementation: "Default-deny constraints, restricted PodSecurityStandard"
+      status: "implemented"
+
+    # Identification and Authentication Family
+    IA-2:
+      title: "Identification and Authentication (Organizational Users)"
+      components: ["spire"]
+      implementation: "SPIFFE/SPIRE workload identity, X.509-SVID"
+      status: "implemented"
+    IA-5:
+      title: "Authenticator Management"
+      components: ["spire", "cert-manager"]
+      implementation: "SPIRE CA rotation, cert-manager certificate lifecycle"
+      status: "implemented"
+
+    # Incident Response Family
+    IR-4:
+      title: "Incident Handling"
+      components: []
+      implementation: "Incident response procedures in docs/operations"
+      status: "planned"
+    IR-5:
+      title: "Incident Monitoring"
+      components: ["policy-evidence-collector"]
+      implementation: "Evidence collection for incident analysis"
+      status: "implemented"
+
+    # Maintenance Family
+    MA-2:
+      title: "Controlled Maintenance"
+      components: []
+      implementation: "Maintenance windows, change control"
+      status: "planned"
+    MA-4:
+      title: "Remote Maintenance"
+      components: []
+      implementation: "mTLS, SPIFFE identity for remote access"
+      status: "planned"
+
+    # Media Protection Family
+    MP-2:
+      title: "Media Access"
+      components: []
+      implementation: "N/A - cloud-native, no physical media"
+      status: "not-applicable"
+    MP-6:
+      title: "Media Sanitization"
+      components: []
+      implementation: "N/A - cloud-native, no physical media"
+      status: "not-applicable"
+
+    # Physical and Environmental Protection Family
+    PE-3:
+      title: "Physical Access Control"
+      components: []
+      implementation: "N/A - managed infrastructure"
+      status: "not-applicable"
+    PE-5:
+      title: "Access Control for Output Devices"
+      components: []
+      implementation: "N/A - cloud-native"
+      status: "not-applicable"
+
+    # Planning Family
+    PL-2:
+      title: "System Security Plan"
+      components: []
+      implementation: "SSP template"
+      status: "implemented"
+    PL-8:
+      title: "Information Security Architecture"
+      components: []
+      implementation: "Architecture ADRs in docs/architecture"
+      status: "implemented"
+
+    # Personnel Security Family
+    PS-3:
+      title: "Personnel Screening"
+      components: []
+      implementation: "Organizational policy"
+      status: "not-applicable"
+    PS-4:
+      title: "Personnel Termination"
+      components: []
+      implementation: "Organizational policy"
+      status: "not-applicable"
+
+    # Risk Assessment Family
+    RA-3:
+      title: "Risk Assessment"
+      components: []
+      implementation: "Threat model in docs/architecture"
+      status: "implemented"
+    RA-5:
+      title: "Vulnerability Monitoring and Scanning"
+      components: []
+      implementation: "Trivy, Checkov, dependency scanning"
+      status: "implemented"
+
+    # System and Services Acquisition Family
+    SA-3:
+      title: "Development Life Cycle"
+      components: []
+      implementation: "TDD, CI/CD, code review"
+      status: "implemented"
+    SA-4:
+      title: "Acquisition Process"
+      components: []
+      implementation: "Iron Bank submission process"
+      status: "planned"
+    SA-9:
+      title: "External System Services"
+      components: ["external-secrets", "vault"]
+      implementation: "External Secrets Operator + Vault"
+      status: "implemented"
+
+    # System and Communications Protection Family
+    SC-7:
+      title: "Boundary Protection"
+      components: ["cilium", "gatekeeper"]
+      implementation: "Cilium microsegmentation, default-deny NetworkPolicies"
+      status: "implemented"
+    SC-8:
+      title: "Transmission Confidentiality and Integrity"
+      components: ["cilium"]
+      implementation: "WireGuard encryption, TLS 1.3"
+      status: "implemented"
+    SC-13:
+      title: "Cryptographic Protection"
+      components: ["spire", "cilium"]
+      implementation: "EC_P384 keys, X.509-SVID, WireGuard"
+      status: "implemented"
+    SC-28:
+      title: "Protection of Information at Rest"
+      components: []
+      implementation: "Encrypted etcd, PVC encryption"
+      status: "planned"
+
+    # System and Information Integrity Family
+    SI-3:
+      title: "Malicious Code Protection"
+      components: []
+      implementation: "Trivy image scanning, Checkov misconfiguration scanning"
+      status: "implemented"
+    SI-4:
+      title: "Information System Monitoring"
+      components: ["gatekeeper", "policy-evidence-collector"]
+      implementation: "Gatekeeper violation monitoring, evidence collection"
+      status: "implemented"
+    SI-7:
+      title: "Software, Firmware, and Information Integrity"
+      components: []
+      implementation: "Cosign signatures, SLSA provenance, SBOMs"
+      status: "implemented"
+
+  zta-capabilities-mapping:
+    source: "DoD Zero Trust RA v2.0"
+    capabilities:
+      ZTA-001:
+        title: "Continuous Diagnostics and Mitigation"
+        nist-controls: ["SI-4", "AU-6", "RA-5"]
+        zta-components: ["policy-evidence-collector", "gatekeeper"]
+      ZTA-002:
+        title: "Identity, Credential, and Access Management (ICAM)"
+        nist-controls: ["IA-2", "IA-5", "AC-2", "AC-3"]
+        zta-components: ["spire", "cedar", "classification-labeler"]
+      ZTA-003:
+        title: "Network Security"
+        nist-controls: ["SC-7", "SC-8", "SC-13"]
+        zta-components: ["cilium", "gatekeeper"]
+      ZTA-004:
+        title: "Data Security"
+        nist-controls: ["SC-13", "SC-28"]
+        zta-components: ["cilium", "cedar"]
+      ZTA-005:
+        title: "Application and Workload Security"
+        nist-controls: ["AC-6", "CM-6", "SI-7"]
+        zta-components: ["gatekeeper", "spire"]
+      ZTA-006:
+        title: "Visibility and Analytics"
+        nist-controls: ["AU-2", "AU-6", "AU-12"]
+        zta-components: ["cilium-hubble", "gatekeeper"]
+      ZTA-007:
+        title: "Automation and Orchestration"
+        nist-controls: ["CM-2", "CM-7", "CA-7"]
+        zta-components: ["argocd", "helm", "policy-evidence-collector"]

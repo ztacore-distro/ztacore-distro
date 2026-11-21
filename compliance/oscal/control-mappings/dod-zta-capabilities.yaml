@@ -1,0 +1,176 @@
+# DoD Zero Trust Architecture Capabilities Mapping
+# Source: DoD Zero Trust Reference Architecture v2.0
+# Maps DoD ZTA capabilities to ZTA Core Distro components
+
+dod-zta-capabilities:
+  version: "v2.0"
+  deadline: "2027-09-30"
+  maturity-model: "traditional-initial-optimal"
+  capabilities:
+    # User Pillar
+    ZTA-USER-001:
+      title: "ICAM"
+      description: "Identity, Credential, and Access Management"
+      nist-controls: ["IA-2", "IA-5", "AC-2", "AC-3"]
+      zta-components: ["spire", "cedar"]
+      maturity: "initial"
+      activities:
+        - "Deploy workforce identity solution"
+        - "Implement MFA"
+        - "Deploy enterprise identity management"
+
+    ZTA-USER-002:
+      title: "Continuous Authentication"
+      description: "Continuous authentication and risk-based access"
+      nist-controls: ["IA-2", "AU-6"]
+      zta-components: ["spire", "cedar", "policy-evidence-collector"]
+      maturity: "traditional"
+      activities:
+        - "Implement risk-based access decisions"
+        - "Continuous authentication monitoring"
+
+    # Device Pillar
+    ZTA-DEVICE-001:
+      title: "Device Inventory"
+      description: "Comprehensive device inventory and management"
+      nist-controls: ["CM-8", "CM-7"]
+      zta-components: ["cilium", "gatekeeper"]
+      maturity: "initial"
+      activities:
+        - "Inventory all devices"
+        - "Implement device compliance checking"
+
+    ZTA-DEVICE-002:
+      title: "Device Compliance"
+      description: "Device posture assessment and compliance"
+      nist-controls: ["SI-4", "AC-3"]
+      zta-components: ["gatekeeper", "cilium"]
+      maturity: "traditional"
+      activities:
+        - "Assess device security posture"
+        - "Enforce device compliance policies"
+
+    # Network/Environment Pillar
+    ZTA-NETWORK-001:
+      title: "Microsegmentation"
+      description: "Network microsegmentation and isolation"
+      nist-controls: ["SC-7", "SC-8"]
+      zta-components: ["cilium"]
+      maturity: "initial"
+      activities:
+        - "Implement microsegmentation"
+        - "Encrypt all network traffic"
+
+    ZTA-NETWORK-002:
+      title: "Software-Defined Networking"
+      description: "SDN with encryption and segmentation"
+      nist-controls: ["SC-8", "SC-13"]
+      zta-components: ["cilium"]
+      maturity: "initial"
+      activities:
+        - "Deploy SDN solution"
+        - "Implement encrypted communications"
+
+    ZTA-NETWORK-003:
+      title: "Zero Trust Network Access"
+      description: "ZTNA for remote access"
+      nist-controls: ["IA-2", "SC-7"]
+      zta-components: ["spire", "cilium"]
+      maturity: "traditional"
+      activities:
+        - "Implement ZTNA solution"
+        - "Remove legacy VPN solutions"
+
+    # Application/Workload Pillar
+    ZTA-APP-001:
+      title: "Secure DevSecOps"
+      description: "Secure software development and supply chain"
+      nist-controls: ["SA-3", "SI-7", "CM-2"]
+      zta-components: ["gatekeeper", "policy-evidence-collector"]
+      maturity: "initial"
+      activities:
+        - "Implement DevSecOps pipeline"
+        - "Secure software supply chain"
+
+    ZTA-APP-002:
+      title: "Application Security"
+      description: "Runtime application security and authorization"
+      nist-controls: ["AC-3", "AC-6"]
+      zta-components: ["cedar", "gatekeeper"]
+      maturity: "initial"
+      activities:
+        - "Implement runtime authorization"
+        - "Secure application workloads"
+
+    # Data Pillar
+    ZTA-DATA-001:
+      title: "Data Tagging and Labeling"
+      description: "Data classification and labeling"
+      nist-controls: ["AC-3", "SC-13"]
+      zta-components: ["classification-labeler", "cedar"]
+      maturity: "initial"
+      activities:
+        - "Implement data tagging"
+        - "Apply data classification labels"
+
+    ZTA-DATA-002:
+      title: "Data Encryption"
+      description: "Data encryption at rest and in transit"
+      nist-controls: ["SC-8", "SC-13", "SC-28"]
+      zta-components: ["cilium", "spire"]
+      maturity: "initial"
+      activities:
+        - "Encrypt data at rest"
+        - "Encrypt data in transit"
+
+    # Visibility and Analytics Pillar
+    ZTA-VIZ-001:
+      title: "Security Monitoring"
+      description: "Continuous security monitoring and analytics"
+      nist-controls: ["AU-2", "AU-6", "SI-4"]
+      zta-components: ["gatekeeper", "cilium-hubble", "policy-evidence-collector"]
+      maturity: "traditional"
+      activities:
+        - "Implement security monitoring"
+        - "Deploy UEBA capabilities"
+
+    ZTA-VIZ-002:
+      title: "Threat Intelligence"
+      description: "Threat intelligence sharing and correlation"
+      nist-controls: ["RA-5", "SI-4"]
+      zta-components: ["policy-evidence-collector"]
+      maturity: "traditional"
+      activities:
+        - "Integrate threat intelligence"
+        - "Correlate security events"
+
+    # Automation and Orchestration Pillar
+    ZTA-AUTO-001:
+      title: "Policy as Code"
+      description: "Automated policy enforcement"
+      nist-controls: ["CM-6", "CM-7"]
+      zta-components: ["gatekeeper", "cedar"]
+      maturity: "initial"
+      activities:
+        - "Implement policy as code"
+        - "Automate policy enforcement"
+
+    ZTA-AUTO-002:
+      title: "Automated Response"
+      description: "Automated security response and remediation"
+      nist-controls: ["IR-4", "IR-5"]
+      zta-components: ["policy-evidence-collector", "gatekeeper"]
+      maturity: "traditional"
+      activities:
+        - "Implement automated response"
+        - "Security orchestration"
+
+  maturity-assessment:
+    current: "initial"
+    target: "optimal"
+    target-date: "2027-09-30"
+    gaps:
+      - "Continuous authentication not fully implemented"
+      - "Cross-classification CDS not deployed"
+      - "UEBA capabilities not integrated"
+      - "Automated incident response not implemented"

@@ -1,0 +1,113 @@
+# Container STIG v1r8 - Hadolint custom rules for DoD
+# Based on Container Security STIG requirements
+
+# Rule: STIG-CONTAINER-001 - No root user
+metadata:
+  name: "no-root-user"
+  category: "Container"
+  checkov_id: "STIG-CONTAINER-001"
+severity: "high"
+check: |
+  # Container must not run as root (USER 0)
+  FROM instruction must not be followed by USER 0 or no USER instruction
+  # Must specify a non-root user
+  Dockerfile must contain USER instruction with non-zero UID
+description: |
+  DoD Container STIG requirement: Containers must not run as root.
+  Running as root increases the impact of container escape vulnerabilities.
+
+# Rule: STIG-CONTAINER-002 - No latest tag
+metadata:
+  name: "no-latest-tag"
+  category: "Container"
+  checkov_id: "STIG-CONTAINER-002"
+severity: "medium"
+check: |
+  # FROM instruction must not use :latest tag
+  # Must use specific version tag or digest
+  Dockerfile FROM instruction must pin to specific version or @digest
+description: |
+  DoD Container STIG requirement: Base images must be pinned to
+  specific versions or digests. Using :latest allows uncontrolled
+  image changes.
+
+# Rule: STIG-CONTAINER-003 - No secrets in Dockerfile
+metadata:
+  name: "no-secrets"
+  category: "Container"
+  checkov_id: "STIG-CONTAINER-003"
+severity: "high"
+check: |
+  # No ENV instructions with sensitive values (passwords, keys, tokens)
+  # No ADD/COPY of .env, .ssh, id_rsa, etc.
+  # No secrets embedded in RUN commands
+description: |
+  DoD Container STIG requirement: Secrets must not be embedded
+  in container images. Use external secret management instead.
+
+# Rule: STIG-CONTAINER-004 - Non-root filesystem
+metadata:
+  name: "read-only-rootfs"
+  category: "Container"
+  checkov_id: "STIG-CONTAINER-004"
+severity: "medium"
+check: |
+  # Container should use read-only root filesystem where possible
+  # Volumes should be used for writable data
+description: |
+  DoD Container STIG requirement: Root filesystem should be
+  read-only to prevent unauthorized modifications.
+
+# Rule: STIG-CONTAINER-005 - Health checks
+metadata:
+  name: "health-check"
+  category: "Container"
+  checkov_id: "STIG-CONTAINER-005"
+severity: "low"
+check: |
+  # Container should have HEALTHCHECK instruction
+  # For orchestration and monitoring
+description: |
+  DoD Container STIG requirement: Health checks should be configured
+  for container monitoring and automatic recovery.
+
+# Rule: STIG-CONTAINER-006 - Minimal base image
+metadata:
+  name: "minimal-base-image"
+  category: "Container"
+  checkov_id: "STIG-CONTAINER-006"
+severity: "medium"
+check: |
+  # Base image should be minimal (distroless, ubi-minimal, alpine)
+  # No unnecessary packages or tools
+  # No package managers in production images
+description: |
+  DoD Container STIG requirement: Base images should be minimal
+  to reduce attack surface.
+
+# Rule: STIG-CONTAINER-007 - Image scanning
+metadata:
+  name: "image-scanning"
+  category: "Container"
+  checkov_id: "STIG-CONTAINER-007"
+severity: "high"
+check: |
+  # Images must be scanned for vulnerabilities before deployment
+  # No images with CRITICAL or HIGH vulnerabilities
+  # SBOM must be generated for each image
+description: |
+  DoD Container STIG requirement: Container images must be
+  scanned for vulnerabilities and have SBOMs generated.
+
+# Rule: STIG-CONTAINER-008 - No privileged ports
+metadata:
+  name: "no-privileged-ports"
+  category: "Container"
+  checkov_id: "STIG-CONTAINER-008"
+severity: "medium"
+check: |
+  # Container should not listen on privileged ports (< 1024)
+  # Use ports > 1024 for application traffic
+description: |
+  DoD Container STIG requirement: Containers should not bind
+  to privileged ports to avoid requiring root capabilities.

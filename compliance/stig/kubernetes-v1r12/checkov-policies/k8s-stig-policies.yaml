@@ -1,0 +1,168 @@
+# K8s STIG v1r12 - Checkov Custom Policies for DoD
+# These policies enforce Kubernetes STIG requirements
+
+# Policy: CKV_K8S_STIG_001 - No privileged containers
+metadata:
+  name: "no-privileged-containers"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_001"
+  resource_types:
+    - "k8s_container"
+    - "k8s_pod"
+severity: "high"
+check: |
+  # Container must not run as privileged
+  container.securityContext.privileged != true
+  # Pod securityContext must not allow privilege escalation
+  container.securityContext.allowPrivilegeEscalation != true
+description: |
+  DoD STIG requirement: Containers must not run as privileged.
+  Privileged containers bypass security restrictions and can access
+  host resources, violating the least privilege principle.
+
+# Policy: CKV_K8S_STIG_002 - No hostPath volumes
+metadata:
+  name: "no-hostpath-volumes"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_002"
+  resource_types:
+    - "k8s_pod"
+severity: "high"
+check: |
+  # No hostPath volumes allowed
+  pod.spec.volumes[*].hostPath == null || len(pod.spec.volumes[*].hostPath) == 0
+description: |
+  DoD STIG requirement: hostPath volumes must not be used.
+  hostPath volumes expose the host filesystem to containers,
+  creating a container escape risk.
+
+# Policy: CKV_K8S_STIG_003 - No hostNetwork
+metadata:
+  name: "no-hostnetwork"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_003"
+  resource_types:
+    - "k8s_pod"
+severity: "high"
+check: |
+  # hostNetwork must not be true
+  pod.spec.hostNetwork != true
+description: |
+  DoD STIG requirement: hostNetwork must not be enabled.
+  hostNetwork gives containers direct access to the host network
+  namespace, bypassing network isolation.
+
+# Policy: CKV_K8S_STIG_004 - Read-only root filesystem
+metadata:
+  name: "read-only-root-filesystem"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_004"
+  resource_types:
+    - "k8s_container"
+severity: "medium"
+check: |
+  # Container must have readOnlyRootFilesystem set to true
+  container.securityContext.readOnlyRootFilesystem == true
+description: |
+  DoD STIG requirement: Root filesystem must be read-only.
+  This prevents attackers from writing malicious files to the
+  container filesystem.
+
+# Policy: CKV_K8S_STIG_005 - Drop ALL capabilities
+metadata:
+  name: "drop-all-capabilities"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_005"
+  resource_types:
+    - "k8s_container"
+severity: "high"
+check: |
+  # Container must drop ALL capabilities
+  "ALL" in container.securityContext.capabilities.drop
+description: |
+  DoD STIG requirement: All Linux capabilities must be dropped.
+  Only specific capabilities required for the application should
+  be added back.
+
+# Policy: CKV_K8S_STIG_006 - Non-root user
+metadata:
+  name: "run-as-non-root"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_006"
+  resource_types:
+    - "k8s_pod"
+severity: "high"
+check: |
+  # Pod or container must run as non-root
+  pod.spec.securityContext.runAsNonRoot == true ||
+  container.securityContext.runAsNonRoot == true
+description: |
+  DoD STIG requirement: Containers must not run as root.
+  Running as root increases the impact of container escape.
+
+# Policy: CKV_K8S_STIG_007 - Seccomp profile
+metadata:
+  name: "seccomp-profile-runtime-default"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_007"
+  resource_types:
+    - "k8s_pod"
+    - "k8s_container"
+severity: "medium"
+check: |
+  # Seccomp profile must be RuntimeDefault or localhost profile
+  pod.spec.securityContext.seccompProfile.type == "RuntimeDefault" ||
+  container.securityContext.seccompProfile.type == "RuntimeDefault"
+description: |
+  DoD STIG requirement: Seccomp profile must be set.
+  Seccomp restricts the system calls available to containers.
+
+# Policy: CKV_K8S_STIG_008 - Resource limits
+metadata:
+  name: "resource-limits"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_008"
+  resource_types:
+    - "k8s_container"
+severity: "medium"
+check: |
+  # Container must have resource limits defined
+  container.resources.limits.cpu != null &&
+  container.resources.limits.memory != null
+description: |
+  DoD STIG requirement: Resource limits must be defined.
+  Resource limits prevent denial-of-service attacks via resource
+  exhaustion.
+
+# Policy: CKV_K8S_STIG_009 - Classification labels
+metadata:
+  name: "classification-labels"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_009"
+  resource_types:
+    - "k8s_namespace"
+    - "k8s_pod"
+severity: "medium"
+check: |
+  # Namespace or pod must have classification label
+  resource.metadata.labels.classification in ["CUI", "SECRET", "TS"]
+description: |
+  DoD STIG requirement: All namespaces and pods must have
+  classification labels for data handling and access control.
+
+# Policy: CKV_K8S_STIG_010 - No hostPID/hostIPC
+metadata:
+  name: "no-hostpid-hostipc"
+  category: "Kubernetes"
+  checkov_id: "CKV_K8S_STIG_010"
+  resource_types:
+    - "k8s_pod"
+severity: "high"
+check: |
+  # hostPID and hostIPC must not be true
+  pod.spec.hostPID != true &&
+  pod.spec.hostIPC != true
+description: |
+  DoD STIG requirement: hostPID and hostIPC must not be enabled.
+  These give containers access to host processes and IPC
+  mechanisms, creating isolation bypass risks.

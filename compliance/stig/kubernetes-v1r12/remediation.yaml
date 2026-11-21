@@ -1,0 +1,82 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: stig-k8s-pod-security
+  annotations:
+    policies.kyverno.io/category: STIG
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/minversion: 1.6.0
+    policies.kyverno.io/description: |
+      Enforces Kubernetes STIG v1r12 pod security requirements
+spec:
+  background: true
+  validationFailureAction: enforce
+  rules:
+    - name: no-privileged-containers
+      match:
+        resources:
+          kinds:
+            - Pod
+      validate:
+        message: "Privileged containers are not allowed per STIG"
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  privileged: false
+                  allowPrivilegeEscalation: false
+                  readOnlyRootFilesystem: true
+                  capabilities:
+                    drop:
+                      - ALL
+            securityContext:
+              runAsNonRoot: true
+              seccompProfile:
+                type: RuntimeDefault
+
+    - name: no-hostpath-volumes
+      match:
+        resources:
+          kinds:
+            - Pod
+      validate:
+        message: "hostPath volumes are not allowed per STIG"
+        pattern:
+          spec:
+            volumes:
+              - hostPath: null
+
+    - name: no-hostnetwork
+      match:
+        resources:
+          kinds:
+            - Pod
+      validate:
+        message: "hostNetwork is not allowed per STIG"
+        pattern:
+          spec:
+            hostNetwork: false
+
+    - name: no-hostpid-hostipc
+      match:
+        resources:
+          kinds:
+            - Pod
+      validate:
+        message: "hostPID and hostIPC are not allowed per STIG"
+        pattern:
+          spec:
+            hostPID: false
+            hostIPC: false
+
+    - name: classification-label-required
+      match:
+        resources:
+          kinds:
+            - Namespace
+      validate:
+        message: "Namespace must have classification label per STIG"
+        pattern:
+          metadata:
+            labels:
+              classification: "CUI"

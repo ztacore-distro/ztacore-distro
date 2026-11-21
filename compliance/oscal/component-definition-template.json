@@ -1,0 +1,233 @@
+{
+  "component-definition": {
+    "uuid": "{{COMPONENT_UUID}}",
+    "metadata": {
+      "title": "ZTA Core Distro",
+      "description": "Production-hardened Zero Trust Architecture distribution for DoD Impact Levels 4/5. Provides workload identity (SPIFFE/SPIRE), mTLS, microsegmentation (Cilium), admission control (OPA Gatekeeper), runtime ABAC (Cedar), and continuous compliance evidence generation.",
+      "last-modified": "{{LAST_MODIFIED}}",
+      "version": "{{VERSION}}",
+      "oscal-version": "1.1.2",
+      "props": [
+        {
+          "name": "policy-engine",
+          "value": "OPA Gatekeeper + Cedar",
+          "ns": "https://ztacore.io/oscal"
+        },
+        {
+          "name": "workload-identity",
+          "value": "SPIFFE/SPIRE",
+          "ns": "https://ztacore.io/oscal"
+        },
+        {
+          "name": "network-security",
+          "value": "Cilium (eBPF, WireGuard, Hubble)",
+          "ns": "https://ztacore.io/oscal"
+        },
+        {
+          "name": "classification",
+          "value": "{{CLASSIFICATION}}",
+          "ns": "https://ztacore.io/oscal"
+        },
+        {
+          "name": "trust-domain",
+          "value": "{{TRUST_DOMAIN}}",
+          "ns": "https://ztacore.io/oscal"
+        },
+        {
+          "name": "stig-profile",
+          "value": "{{STIG_PROFILE}}",
+          "ns": "https://ztacore.io/oscal"
+        },
+        {
+          "name": "iron-bank",
+          "value": "{{IRON_BANK}}",
+          "ns": "https://ztacore.io/oscal"
+        }
+      ],
+      "roles": [],
+      "parties": []
+    },
+    "components": [
+      {
+        "uuid": "{{COMPONENT_UUID}}",
+        "type": "software",
+        "title": "ZTA Core Distro",
+        "description": "Zero Trust Architecture distribution for DoD IL4/IL5",
+        "status": {
+          "state": "operational",
+          "last-assessed": "{{LAST_ASSESSED}}"
+        },
+        "control-implementations": [
+          {
+            "uuid": "{{CONTROL_IMPL_UUID}}",
+            "description": "Control implementation for ZTA Core Distro",
+            "implemented-requirements": [
+              {
+                "control-id": "SC-7",
+                "statement-ids": ["a", "b"],
+                "description": "Cilium NetworkPolicies enforce microsegmentation and boundary protection. WireGuard encryption provides confidentiality in transit.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "cilium"
+                  }
+                ]
+              },
+              {
+                "control-id": "IA-2",
+                "statement-ids": ["a", "b", "c"],
+                "description": "SPIFFE/SPIRE workload identity provides unique identification for each workload. X.509-SVID certificates authenticate workloads at the platform level.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "spire"
+                  }
+                ]
+              },
+              {
+                "control-id": "AC-3",
+                "statement-ids": ["a", "b"],
+                "description": "Cedar runtime ABAC policies enforce information flow enforcement based on classification labels and trust domains.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "cedar"
+                  }
+                ]
+              },
+              {
+                "control-id": "SC-28",
+                "statement-ids": ["a"],
+                "description": "WireGuard encryption protects information in transit between workloads and across cluster boundaries.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "cilium"
+                  }
+                ]
+              },
+              {
+                "control-id": "SC-13",
+                "statement-ids": ["a"],
+                "description": "Classification labels and Cilium NetworkPolicies enforce information flow enforcement between classification levels.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "cilium"
+                  }
+                ]
+              },
+              {
+                "control-id": "AU-2",
+                "statement-ids": ["a"],
+                "description": "Hubble and Gatekeeper audit logging record security-relevant events for monitoring and analysis.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "cilium-gatekeeper"
+                  }
+                ]
+              },
+              {
+                "control-id": "AU-6",
+                "statement-ids": ["a"],
+                "description": "Policy Evidence Collector aggregates audit records for continuous monitoring and review.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "policy-evidence-collector"
+                  }
+                ]
+              },
+              {
+                "control-id": "CM-2",
+                "statement-ids": ["a", "b"],
+                "description": "GitOps deployment with ArgoCD provides baseline configuration management. Helm charts with version-pinned dependencies ensure configuration control.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "argocd-helm"
+                  }
+                ]
+              },
+              {
+                "control-id": "CM-7",
+                "statement-ids": ["a"],
+                "description": "OSCAL component definitions generated per release provide configuration change tracking.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "policy-evidence-collector"
+                  }
+                ]
+              },
+              {
+                "control-id": "SI-4",
+                "statement-ids": ["a"],
+                "description": "Policy violations detected by Gatekeeper are logged and reported through the evidence collector.",
+                "props": [
+                  {
+                    "name": "implementation-status",
+                    "value": "implemented"
+                  },
+                  {
+                    "name": "component",
+                    "value": "gatekeeper"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "props": [
+          {
+            "name": "repo",
+            "value": "https://github.com/ztacore-distro/ztacore-distro",
+            "ns": "https://ztacore.io/oscal"
+          },
+          {
+            "name": "license",
+            "value": "Apache-2.0",
+            "ns": "https://ztacore.io/oscal"
+          }
+        ]
+      }
+    ]
+  }
+}

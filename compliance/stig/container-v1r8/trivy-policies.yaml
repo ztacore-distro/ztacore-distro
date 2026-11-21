@@ -1,0 +1,43 @@
+# Container STIG v1r8 - Trivy policies
+# Vulnerability thresholds for DoD container images
+
+# Policy: STIG-CONTAINER-007 - Vulnerability scanning thresholds
+metadata:
+  name: "stig-container-vulnerability-thresholds"
+  category: "Container"
+severity: "high"
+
+# Fail on CRITICAL and HIGH vulnerabilities
+severity_threshold: "HIGH"
+
+# Exclude unfixed vulnerabilities
+# (DoD policy: fix or document via POA&M)
+exclude_fixed: false
+
+# Ignore unfixed
+ignore_unfixed: true
+
+# Scan configuration
+vuln_type:
+  - os
+  - library
+
+# Output formats
+format:
+  - sarif
+  - json
+  - cyclonedx
+
+# Policy: STIG-CONTAINER-007b - SBOM generation
+sbom:
+  formats:
+    - spdx
+    - cyclonedx
+  output: "sbom.{format}"
+
+# Policy: STIG-CONTAINER-007c - Image signing
+signing:
+  required: true
+  method: "cosign"
+  keyless: true
+  oidc_issuer: "https://token.actions.githubusercontent.com"

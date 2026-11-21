@@ -1,0 +1,136 @@
+# kube-bench configuration for DoD Kubernetes STIG v1r12
+# Based on CIS Kubernetes Benchmark with DoD STIG additions
+
+version: 1.0
+control-plane:
+  checks:
+    - "1.1.1"  # Ensure API server pod specification file permissions
+    - "1.1.2"  # Ensure API server pod specification file ownership
+    - "1.1.3"  # Ensure controller manager pod specification file permissions
+    - "1.1.4"  # Ensure controller manager pod specification file ownership
+    - "1.1.5"  # Ensure scheduler pod specification file permissions
+    - "1.1.6"  # Ensure scheduler pod specification file ownership
+    - "1.1.7"  # Ensure etcd pod specification file permissions
+    - "1.1.8"  # Ensure etcd pod specification file ownership
+    - "1.1.9"  # Ensure Container Network Interface file permissions
+    - "1.1.10" # Ensure Container Network Interface file ownership
+    - "1.1.11" # Ensure etcd data directory permissions
+    - "1.1.12" # Ensure etcd data directory ownership
+    - "1.1.13" # Ensure admin.conf file permissions
+    - "1.1.14" # Ensure admin.conf file ownership
+    - "1.1.15" # Ensure scheduler.conf file permissions
+    - "1.1.16" # Ensure scheduler.conf file ownership
+    - "1.1.17" # Ensure controller-manager.conf file permissions
+    - "1.1.18" # Ensure controller-manager.conf file ownership
+    - "1.1.19" # Ensure authentication and authorization webhook config file permissions
+    - "1.1.20" # Ensure authentication and authorization webhook config file ownership
+    - "1.1.21" # Ensure PKI certificate file permissions
+    - "1.1.22" # Ensure PKI key file permissions
+    - "1.2.1"  # Ensure API server --anonymous-auth argument is set to false
+    - "1.2.2"  # Ensure API server --basic-auth-file argument is not set
+    - "1.2.3"  # Ensure API server --token-auth-file parameter is not set
+    - "1.2.4"  # Ensure API server --kubelet-certificate-authority argument is set
+    - "1.2.5"  # Ensure API server --kubelet-client-certificate and --kubelet-client-key arguments are set
+    - "1.2.6"  # Ensure API server --kubelet-https argument is set to true
+    - "1.2.7"  # Ensure API server --kubelet-timeout argument is set appropriately
+    - "1.2.8"  # Ensure API server --authorization-mode argument includes RBAC
+    - "1.2.9"  # Ensure API server --authorization-mode argument is not set to AlwaysAllow
+    - "1.2.10" # Ensure admission control plugin EventRateLimit is set
+    - "1.2.11" # Ensure admission control plugin AlwaysAdmit is not set
+    - "1.2.12" # Ensure admission control plugin AlwaysPullImages is set
+    - "1.2.13" # Ensure admission control plugin SecurityContextDeny is set if PodSecurityPolicy is not used
+    - "1.2.14" # Ensure admission control plugin ServiceAccount is set
+    - "1.2.15" # Ensure admission control plugin NamespaceLifecycle is set
+    - "1.2.16" # Ensure admission control plugin PodSecurityPolicy is set
+    - "1.2.17" # Ensure admission control plugin NodeRestriction is set
+    - "1.2.18" # Ensure API server --insecure-bind-address argument is not set
+    - "1.2.19" # Ensure API server --insecure-port argument is set to 0
+    - "1.2.20" # Ensure API server --secure-port argument is not set to 0
+    - "1.2.21" # Ensure API server --profiling argument is set to false
+    - "1.2.22" # Ensure API server --audit-log-path argument is set
+    - "1.2.23" # Ensure API server --audit-log-maxage argument is set to 30 or as appropriate
+    - "1.2.24" # Ensure API server --audit-log-maxbackup argument is set to 10 or as appropriate
+    - "1.2.25" # Ensure API server --audit-log-maxsize argument is set to 100 or as appropriate
+    - "1.2.26" # Ensure API server --request-timeout argument is set as appropriate
+    - "1.2.27" # Ensure API server --service-account-lookup argument is set to true
+    - "1.2.28" # Ensure API server --service-account-key-file argument is set as appropriate
+    - "1.2.29" # Ensure API server --etcd-certfile and --etcd-keyfile arguments are set as appropriate
+    - "1.2.30" # Ensure API server --tls-cert-file and --tls-private-key-file arguments are set as appropriate
+    - "1.2.31" # Ensure API server --client-ca-file argument is set as appropriate
+    - "1.2.32" # Ensure API server --etcd-cafile argument is set as appropriate
+    - "1.2.33" # Ensure API server --encryption-provider-config argument is set as appropriate
+    - "1.2.34" # Ensure encryption providers are appropriately configured
+    - "1.3.1"  # Ensure scheduler --profiling argument is set to false
+    - "1.3.2"  # Ensure scheduler --address argument is set to 127.0.0.1
+    - "1.4.1"  # Ensure controller manager --profiling argument is set to false
+    - "1.4.2"  # Ensure controller manager --use-service-account-credentials argument is set to true
+    - "1.4.3"  # Ensure controller manager --service-account-private-key-file argument is set as appropriate
+    - "1.4.4"  # Ensure controller manager --root-ca-file argument is set as appropriate
+    - "1.4.5"  # Ensure RotateKubeletServerCertificate argument is set to true
+    - "1.4.6"  # Ensure controller manager --bind-address argument is set to 127.0.0.1
+    - "2.1.1"  # Ensure etcd --cert-file and --key-file arguments are set as appropriate
+    - "2.1.2"  # Ensure etcd --client-cert-auth argument is set to true
+    - "2.1.3"  # Ensure etcd --auto-tls argument is not set to true
+    - "2.1.4"  # Ensure etcd --peer-cert-file and --peer-key-file arguments are set as appropriate
+    - "2.1.5"  # Ensure etcd --peer-client-cert-auth argument is set to true
+    - "2.1.6"  # Ensure etcd --peer-auto-tls argument is not set to true
+    - "2.1.7"  # Ensure etcd --client-cert-auth argument is set to true
+worker:
+  checks:
+    - "4.1.1"  # Ensure kubelet --anonymous-auth argument is set to false
+    - "4.1.2"  # Ensure kubelet --authorization-mode argument is not set to AlwaysAllow
+    - "4.1.3"  # Ensure kubelet --client-ca-file argument is set as appropriate
+    - "4.1.4"  # Ensure kubelet --read-only-port argument is set to 0
+    - "4.1.5"  # Ensure kubelet --streaming-connection-idle-timeout argument is not set to 0
+    - "4.1.6"  # Ensure kubelet --protect-kernel-defaults argument is set to true
+    - "4.1.7"  # Ensure kubelet --make-iptables-util-chains argument is set to true
+    - "4.1.8"  # Ensure kubelet --hostname-override argument is not set
+    - "4.1.9"  # Ensure kubelet --event-qps argument is set to 0 or as appropriate
+    - "4.1.10" # Ensure kubelet --tls-cert-file and --tls-private-key-file arguments are set as appropriate
+    - "4.1.11" # Ensure kubelet --rotate-certificates argument is not set to false
+    - "4.1.12" # Ensure kubelet --kubelet-certificate-authority argument is set as appropriate
+    - "4.2.1"  # Ensure kubelet --make-iptables-util-chains argument is set to true
+    - "4.2.2"  # Ensure kubelet --event-qps argument is set to 0 or as appropriate
+    - "4.2.3"  # Ensure kubelet --rotate-certificates argument is not set to false
+    - "4.2.4"  # Ensure Kubelet only uses strong cryptographic ciphers
+    - "5.1.1"  # Ensure RBAC permissions are configured appropriately
+    - "5.1.2"  # Ensure cluster-admin role is only used where required
+    - "5.1.3"  # Ensure admin permissions are minimized
+    - "5.1.4"  # Ensure default service accounts are not actively used
+    - "5.1.5"  # Ensure Service Account Tokens are only mounted where necessary
+    - "5.2.1"  # Ensure Network Policies are defined
+    - "5.2.2"  # Ensure Network Policies restrict traffic
+    - "5.3.1"  # Ensure Secrets are encrypted at rest using a KMS provider
+    - "5.3.2"  # Ensure default namespace is not used
+    - "5.4.1"  # Ensure PodSecurityPolicy is not deprecated
+    - "5.4.2"  # Ensure Seccomp profiles are configured
+
+node:
+  checks:
+    - "3.1.1"  # Ensure Node Bootstrapping is enabled
+    - "3.1.2"  # Ensure Kubelet --make-iptables-util-chains argument is set to true
+    - "3.1.3"  # Ensure Kubelet --rotate-certificates argument is not set to false
+    - "3.1.4"  # Ensure Kubelet --read-only-port argument is set to 0
+    - "3.2.1"  # Ensure Kubelet --hostname-override argument is not set
+    - "3.3.1"  # Ensure Kubelet --event-qps argument is set to 0 or as appropriate
+    - "3.4.1"  # Ensure Kubelet --tls-cert-file and --tls-private-key-file arguments are set
+    - "3.5.1"  # Ensure Kubelet --client-ca-file argument is set
+
+etcd:
+  checks:
+    - "2.1.1"  # Ensure etcd --cert-file and --key-file arguments are set
+    - "2.1.2"  # Ensure etcd --client-cert-auth argument is set to true
+    - "2.1.3"  # Ensure etcd --auto-tls argument is not set to true
+    - "2.1.4"  # Ensure etcd --peer-cert-file and --peer-key-file arguments are set
+    - "2.1.5"  # Ensure etcd --peer-client-cert-auth argument is set to true
+    - "2.1.6"  # Ensure etcd --peer-auto-tls argument is not set to true
+
+master:
+  checks:
+    - "1.1.1"  # Master node file permissions
+    - "1.1.2"  # Master node file ownership
+    - "1.2.1"  # API server authentication
+    - "1.2.2"  # API server authorization
+    - "1.2.3"  # API server profiling
+    - "1.2.4"  # API server audit logging
+    - "1.2.5"  # API server encryption
