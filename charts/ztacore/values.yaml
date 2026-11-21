@@ -45,6 +45,26 @@ spire:
   enabled: true
   namespace: spire
 
+  # SPIRE server subchart values, including the post-install hook job.
+  spire-server:
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+
   # Server configuration
   server:
     enabled: true
