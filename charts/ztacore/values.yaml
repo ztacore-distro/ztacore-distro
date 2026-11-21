@@ -47,6 +47,13 @@ spire:
 
   # SPIRE server subchart values, including the post-install hook job.
   spire-server:
+    # The subchart derives the kubectl helper image tag from the cluster's
+    # Kubernetes version. Pin it to a tag that exists on Docker Hub so
+    # post-install hooks do not fail with ImagePullBackOff on newer clusters.
+    tools:
+      kubectl:
+        image:
+          tag: "v1.36.2"
     podSecurityContext:
       runAsNonRoot: true
       runAsUser: 1000
