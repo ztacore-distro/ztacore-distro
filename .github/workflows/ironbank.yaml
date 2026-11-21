@@ -20,7 +20,7 @@ env:
   GO_VERSION: '1.26.0'
   GORELEASER_VERSION: 'v2.3.0'
   COSIGN_VERSION: 'v2.2.0'
-  SYFT_VERSION: 'v0.17.0'
+  SYFT_VERSION: 'v1.57.2'
   HELM_VERSION: 'v3.14.0'
   GHCR_REGISTRY: 'ghcr.io'
   IRONBANK_REGISTRY: 'registry1.dso.mil/ironbank'
