@@ -2,8 +2,8 @@ apiVersion: v2
 name: ztacore
 description: ZTA Core Distro - DoD IL4/IL5 Zero Trust Distribution (SPIFFE/SPIRE + OPA/Cedar + Cilium)
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.1.8-gtm
+appVersion: "0.1.8-gtm"
 keywords:
   - zero-trust
   - spiffe
