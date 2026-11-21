@@ -1,0 +1,72 @@
+name: P0 Sprint Task
+description: Standard task for P0 gap remediation
+title: "[Gap Area] Short descriptive title"
+labels: ["p0", "sprint"]
+body:
+  - type: dropdown
+    id: gap-area
+    attributes:
+      label: Gap Area
+      options:
+        - Iron Bank
+        - FIPS 140-3
+        - CNCF Sandbox
+        - Air-Gap
+        - Cross-Cutting
+    validations:
+      required: true
+  - type: dropdown
+    id: sprint
+    attributes:
+      label: Sprint
+      options:
+        - Sprint 1 (Nov 24 - Dec 7)
+        - Sprint 2 (Dec 8 - Dec 21)
+        - Sprint 3 (Dec 22 - Jan 4)
+        - Sprint 4 (Jan 5 - Jan 18)
+        - Sprint 5 (Jan 19 - Feb 1)
+        - Sprint 6 (Feb 2 - Feb 15)
+        - Sprint 7 (Feb 16 - Mar 1)
+        - Sprint 8 (Mar 2 - Mar 15)
+        - Sprint 9 (Mar 16 - Mar 29)
+        - Sprint 10 (Mar 30 - Apr 12)
+    validations:
+      required: true
+  - type: input
+    id: effort
+    attributes:
+      label: Effort (Days)
+      placeholder: "3"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      placeholder: Clear, testable description of work
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      placeholder: |
+        - [ ] Criterion 1
+        - [ ] Criterion 2
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies (Issue #s)
+      placeholder: "#123, #456"
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Risk Level
+      options:
+        - Green (On track)
+        - Yellow (At risk)
+        - Red (Blocked/Off track)
+    validations:
+      required: true

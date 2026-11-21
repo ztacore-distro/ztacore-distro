@@ -1,0 +1,62 @@
+name: Blocker / Risk
+description: Track blockers and risks requiring escalation
+title: "BLOCKER: [Gap Area] Brief description"
+labels: ["blocker", "risk"]
+body:
+  - type: dropdown
+    id: gap-area
+    attributes:
+      label: Gap Area
+      options:
+        - Iron Bank
+        - FIPS 140-3
+        - CNCF Sandbox
+        - Air-Gap
+        - Cross-Cutting
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Critical (Blocks GA)
+        - High (Delays sprint)
+        - Medium (Requires decision)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Blocker Description
+      placeholder: What is blocked? Why? What's needed to unblock?
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact if Not Resolved
+      placeholder: Delay to milestone, cost, risk
+    validations:
+      required: true
+  - type: textarea
+    id: mitigation
+    attributes:
+      label: Proposed Mitigation / Ask
+      placeholder: What do you need? From whom? By when?
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Owner (GitHub Handle)
+      placeholder: "@username"
+    validations:
+      required: true
+  - type: input
+    id: due
+    attributes:
+      label: Resolution Target Date
+      placeholder: "2026-12-15"
+    validations:
+      required: true
