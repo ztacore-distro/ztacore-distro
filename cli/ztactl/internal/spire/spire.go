@@ -15,16 +15,70 @@
 package spire
 
 import (
+	"context"
 	"fmt"
+	"os"
+	"os/exec"
+	"strings"
+	"time"
 )
 
-// RegisterWorkload registers a SPIFFE workload identity
+const defaultServerSocket = "/tmp/spire-server/private/api.sock"
+
+// RegisterWorkload registers a SPIFFE workload identity via the SPIRE server CLI.
 func RegisterWorkload(spiffeID, trustDomain string) error {
-	fmt.Printf("Registering workload %s in trust domain %s\n", spiffeID, trustDomain)
+	if spiffeID == "" {
+		return fmt.Errorf("spiffeID is required")
+	}
+	if trustDomain == "" {
+		return fmt.Errorf("trustDomain is required")
+	}
+
+	socket := os.Getenv("SPIRE_SERVER_SOCKET")
+	if socket == "" {
+		socket = defaultServerSocket
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "spire-server", "entry", "create",
+		"-socketPath", socket,
+		"-spiffeID", spiffeID,
+		"-selector", "k8s:ns:default",
+	)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("register workload %s: %w: %s", spiffeID, err, strings.TrimSpace(string(out)))
+	}
 	return nil
 }
 
-// GetTrustBundle retrieves the SPIFFE trust bundle
+// GetTrustBundle retrieves the SPIFFE trust bundle via the SPIRE server CLI.
 func GetTrustBundle(trustDomain string) (string, error) {
-	return fmt.Sprintf("trust bundle for %s", trustDomain), nil
+	if trustDomain == "" {
+		return "", fmt.Errorf("trustDomain is required")
+	}
+
+	socket := os.Getenv("SPIRE_SERVER_SOCKET")
+	if socket == "" {
+		socket = defaultServerSocket
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	cmd := exec.CommandContext(ctx, "spire-server", "bundle", "show",
+		"-socketPath", socket,
+		"-format", "pem",
+	)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("get trust bundle for %s: %w: %s", trustDomain, err, strings.TrimSpace(string(out)))
+	}
+	bundle := strings.TrimSpace(string(out))
+	if bundle == "" {
+		return "", fmt.Errorf("empty trust bundle returned for %s", trustDomain)
+	}
+	return bundle, nil
 }

@@ -21,8 +21,9 @@ global:
   # STIG profile to enforce: k8s-v1r12, container-v1r8
   stigProfile: "k8s-v1r12"
 
-  # Image registry override (used when ironBank: true)
-  imageRegistry: "registry1.dso.mil/ironbank"
+  # Image registry override
+  # Default: ghcr.io; overridden by values-ironbank.yaml when ironBank: true
+  imageRegistry: "ghcr.io"
 
   # Image pull secrets for private registries
   imagePullSecrets: []
