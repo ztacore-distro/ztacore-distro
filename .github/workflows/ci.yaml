@@ -413,6 +413,7 @@ jobs:
 
       - name: Generate evidence
         run: |
+          mkdir -p dist
           COLLECTOR_POD="$(kubectl get pods -n ztacore-system -l app=policy-evidence-collector -o jsonpath='{.items[0].metadata.name}')"
           kubectl exec -n ztacore-system "${COLLECTOR_POD}" -- /manager --output /tmp/evidence
           kubectl cp "ztacore-system/${COLLECTOR_POD}:/tmp/evidence/component-definition.json" dist/evidence.json
