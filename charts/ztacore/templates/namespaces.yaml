@@ -1,0 +1,35 @@
+{{/*
+Create namespaces required by subcharts that do not create them themselves.
+Existing namespaces are left untouched so upgrades into pre-provisioned
+clusters remain safe.
+*/}}
+{{- $requiredNamespaces := dict
+  "spire" .Values.spire.namespace
+  "gatekeeper" .Values.gatekeeper.namespace
+  "external-secrets" (index .Values "external-secrets" "namespace")
+  "cert-manager" (index .Values "cert-manager" "namespace")
+}}
+{{- $enabledComponents := dict
+  "spire" .Values.spire.enabled
+  "gatekeeper" .Values.gatekeeper.enabled
+  "external-secrets" (index .Values "external-secrets" "enabled")
+  "cert-manager" (index .Values "cert-manager" "enabled")
+}}
+{{- range $component, $namespace := $requiredNamespaces }}
+{{- if and (index $enabledComponents $component) $namespace }}
+{{- if and (ne $namespace "kube-system") (ne $namespace $.Release.Namespace) (ne $namespace "ztacore-system") (ne $namespace "cilium-secrets") }}
+{{- if not (lookup "v1" "Namespace" "" $namespace) }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $namespace | quote }}
+  labels:
+    {{- include "ztacore.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component | quote }}
+  annotations:
+    helm.sh/resource-policy: keep
+---
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
