@@ -426,7 +426,9 @@ jobs:
             fi
             sleep 5
           done
-          kubectl cp "ztacore-system/${COLLECTOR_POD}:/var/lib/evidence/component-definition.json" dist/evidence.json
+          # kubectl cp needs tar in the container; UBI micro does not ship it.
+          kubectl exec -n ztacore-system "${COLLECTOR_POD}" -- \
+            cat /var/lib/evidence/component-definition.json > dist/evidence.json
 
       - name: Validate OSCAL
         run: |
