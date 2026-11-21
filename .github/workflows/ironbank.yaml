@@ -1,0 +1,194 @@
+name: Iron Bank
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+env:
+  GO_VERSION: '1.22'
+  GORELEASER_VERSION: 'v2.3.0'
+  COSIGN_VERSION: 'v2.2.0'
+  SYFT_VERSION: '0.17.0'
+  HELM_VERSION: 'v3.14.0'
+  GHCR_REGISTRY: 'ghcr.io'
+  IRONBANK_REGISTRY: 'registry1.dso.mil/ironbank'
+  PROJECT_NAME: 'ztacore-distro'
+
+jobs:
+  validate-ironbank-values:
+    name: Validate Iron Bank values
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Lint Helm chart
+        run: helm lint charts/ztacore
+
+      - name: Render Helm chart with Iron Bank values
+        run: helm template test charts/ztacore -f charts/ztacore/values-ironbank.yaml > /tmp/ztacore-ironbank.yaml
+
+      - name: Check for privileged containers
+        run: |
+          COUNT=$(grep -c "privileged: true" /tmp/ztacore-ironbank.yaml || echo 0)
+          echo "Iron Bank render contains ${COUNT} privileged container reference(s)."
+          if [ "${COUNT}" -gt 0 ]; then
+            echo "::error::Iron Bank validation failed: privileged containers detected"
+            exit 1
+          fi
+
+  build-ironbank-images:
+    name: Build Iron Bank images
+    runs-on: ubuntu-latest
+    needs: validate-ironbank-values
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Install goreleaser
+        run: |
+          curl -sSfL https://github.com/goreleaser/goreleaser/releases/download/${{ env.GORELEASER_VERSION }}/goreleaser_Linux_x86_64.tar.gz | tar -xz -C $(go env GOPATH)/bin
+
+      - name: Build & push container images to Iron Bank registry
+        run: |
+          mkdir -p dist
+          for component in classification-labeler spire-trust-bundle-sync policy-evidence-collector; do
+            IMAGE="${IRONBANK_REGISTRY}/${PROJECT_NAME}/${component}"
+            docker buildx build \
+              --name "${component}-${GITHUB_SHA}" \
+              --push \
+              -f "operators/${component}/Dockerfile" \
+              "${IMAGE}:latest"
+          done
+
+      - name: Sign images with cosign
+        run: |
+          for component in classification-labeler spire-trust-bundle-sync policy-evidence-collector; do
+            IMAGE="${IRONBANK_REGISTRY}/${PROJECT_NAME}/${component}"
+            cosign sign --yes "${IMAGE}:latest"
+          done
+
+  scan-ironbank-images:
+    name: Scan Iron Bank images
+    runs-on: ubuntu-latest
+    needs: build-ironbank-images
+    steps:
+      - name: Run Trivy image scan
+        run: |
+          for component in classification-labeler spire-trust-bundle-sync policy-evidence-collector; do
+            IMAGE="${IRONBANK_REGISTRY}/${PROJECT_NAME}/${component}"
+            trivy image --severity HIGH,CRITICAL --exit-code 1 "${IMAGE}:latest"
+          done
+
+      - name: Run Checkov scan
+        run: checkov -d . --framework kubernetes,helm,dockerfile --quiet --compact
+
+  generate-sbom:
+    name: Generate SBOM
+    runs-on: ubuntu-latest
+    needs: build-ironbank-images
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install syft
+        run: |
+          curl -sSfL https://github.com/anchore/syft/releases/download/${{ env.SYFT_VERSION }}/syft_${{ env.SYFT_VERSION }}_linux_amd64.tar.gz | tar -xz -C $(go env GOPATH)/bin
+
+      - name: Generate SPDX SBOM for Helm chart
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          helm dependency update charts/ztacore
+          helm package charts/ztacore --version ${VERSION} --app-version ${VERSION} -d dist
+          syft oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION} -o spdx-json > dist/ztacore-${VERSION}.sbom.spdx.json
+
+      - name: Generate CycloneDX SBOM for Helm chart
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          syft oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION} -o cyclonedx-json > dist/ztacore-${VERSION}.sbom.cyclonedx.json
+
+      - name: Upload SBOM artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ib-sbom
+          path: dist/*.sbom.*
+          retention-days: 90
+
+  sign-artifacts:
+    name: Sign artifacts
+    runs-on: ubuntu-latest
+    needs:
+      - generate-sbom
+      - build-ironbank-images
+    steps:
+      - name: Download SBOM artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: ib-sbom
+          path: dist
+
+      - name: Sign SBOMs with cosign
+        run: |
+          for sbom in dist/*.sbom.*; do
+            cosign sign-blob --yes "$sbom"
+          done
+
+      - name: Sign Helm chart with cosign
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          helm dependency update charts/ztacore
+          helm package charts/ztacore --version ${VERSION} --app-version ${VERSION} -d dist
+          cosign sign --yes oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}
+
+  prepare-submission:
+    name: Prepare Iron Bank submission
+    runs-on: ubuntu-latest
+    needs:
+      - validate-ironbank-values
+      - scan-ironbank-images
+      - generate-sbom
+      - sign-artifacts
+    steps:
+      - name: Download SBOM artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: ib-sbom
+          path: dist
+
+      - name: Package Helm chart for submission
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          helm dependency update charts/ztacore
+          helm package charts/ztacore --version ${VERSION} --app-version ${VERSION} -d dist
+
+      - name: Upload Iron Bank submission artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ironbank-submission
+          path: |
+            dist/ztacore-*.tgz
+            dist/ztacore-*.sbom.*
+            charts/ztacore/values-ironbank.yaml
+          retention-days: 90

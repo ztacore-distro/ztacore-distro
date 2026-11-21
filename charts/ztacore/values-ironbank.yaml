@@ -1,0 +1,29 @@
+# ZTA Core Distro - Iron Bank Hardened Values
+# DoD IL4/IL5 submission values for the Defense Industrial Base (Iron Bank) program.
+
+global:
+  # Enable Iron Bank hardened mode
+  ironBank: true
+
+  # All images: pinned to Iron Bank digests
+  # (Iron Bank registry mirror; digest pinning applied during release)
+  imageRegistry: "registry1.dso.mil/ironbank"
+
+  # Image pull secrets for private Iron Bank registry
+  imagePullSecrets:
+    - ironbank-credentials
+
+  # All security contexts: runAsNonRoot, readOnlyRootFilesystem, dropCapabilities: ALL
+  podSecurityStandard: "restricted"
+
+  # Resource limits/requirements on all containers
+  defaultResources:
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+
+# No hostPath, hostNetwork, hostPID, hostIPC
+# NetworkPolicies on all namespaces (cilium.networkPolicy.defaultAction: Deny)

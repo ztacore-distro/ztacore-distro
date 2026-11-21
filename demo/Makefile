@@ -5,6 +5,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := demo
 
 CHART_DIR := ../charts/ztacore
+VALUES_FILE ?= ../charts/ztacore/values.yaml
 DEMO_NS := demo
 
 .PHONY: demo
@@ -32,6 +33,7 @@ setup: ## Create kind cluster and deploy ZTA Core Distro
 	@echo "Installing ZTA Core Distro Helm chart..."
 	@helm dependency update $(CHART_DIR)
 	@helm install ztacore $(CHART_DIR) -n ztacore --create-namespace \
+		--values $(VALUES_FILE) \
 		--set global.classification=CUI \
 		--set global.trustDomain=demo.mil \
 		--set operators.spireTrustBundleSync.enabled=false \
