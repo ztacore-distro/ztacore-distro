@@ -1,0 +1,4 @@
+# Checkov configuration for ztacore-distro
+# Demo workloads are intentionally insecure to validate policy enforcement.
+skip-path:
+  - demo/workloads/

@@ -1,0 +1,116 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: trustbundlesyncs.ztacore.io
+spec:
+  group: ztacore.io
+  names:
+    kind: TrustBundleSync
+    listKind: TrustBundleSyncList
+    plural: trustbundlesyncs
+    singular: trustbundlesync
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .spec.sourceCluster
+      name: Source
+      type: string
+    - jsonPath: .spec.targetCluster
+      name: Target
+      type: string
+    - jsonPath: .spec.trustDomain
+      name: TrustDomain
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: TrustBundleSync is the Schema for the trustbundlesyncs API.
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: TrustBundleSyncSpec defines the desired state of TrustBundleSync
+            properties:
+              sourceCluster:
+                description: SourceCluster is the name of the source SPIRE cluster
+                minLength: 1
+                type: string
+              sourceClusterSecret:
+                description: SourceClusterSecret is the name of the secret containing
+                  source cluster kubeconfig
+                minLength: 1
+                type: string
+              syncInterval:
+                description: SyncInterval specifies how often to sync the trust bundle
+                type: string
+              targetCluster:
+                description: TargetCluster is the name of the target SPIRE cluster
+                minLength: 1
+                type: string
+              targetClusterSecret:
+                description: TargetClusterSecret is the name of the secret containing
+                  target cluster kubeconfig
+                minLength: 1
+                type: string
+              trustDomain:
+                description: TrustDomain is the SPIFFE trust domain to sync
+                minLength: 1
+                type: string
+            required:
+            - sourceCluster
+            - sourceClusterSecret
+            - targetCluster
+            - targetClusterSecret
+            - trustDomain
+            type: object
+          status:
+            description: TrustBundleSyncStatus defines the observed state of TrustBundleSync
+            properties:
+              bundleVersion:
+                description: BundleVersion is the version of the last synced bundle
+                type: string
+              errorMessage:
+                description: ErrorMessage contains error details if sync failed
+                type: string
+              lastSyncTime:
+                description: LastSyncTime is the timestamp of the last sync
+                format: date-time
+                type: string
+              observedGeneration:
+                description: ObservedGeneration is the generation observed by the
+                  controller
+                format: int64
+                type: integer
+              phase:
+                description: Phase is the current phase of trust bundle sync
+                type: string
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

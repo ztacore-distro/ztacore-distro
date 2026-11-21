@@ -12,15 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 package controller
 
 import (
 	"testing"
 
+	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/classification-labeler/api/v1alpha1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/classification-labeler/api/v1alpha1"
 )
 
 func TestClassificationPolicy_Apply(t *testing.T) {
@@ -35,7 +34,7 @@ func TestClassificationPolicy_Apply(t *testing.T) {
 
 	ns := &corev1.Namespace{
 		ObjectMeta: metav1.ObjectMeta{
-			Name: "test-ns",
+			Name:   "test-ns",
 			Labels: map[string]string{"classification": "SECRET"},
 		},
 	}

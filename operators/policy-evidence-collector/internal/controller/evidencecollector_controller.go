@@ -17,6 +17,8 @@ package controller
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -30,15 +32,16 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
-	generator "github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector/internal/oscal"
 	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector/api/v1alpha1"
+	generator "github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector/internal/oscal"
 )
 
 // PolicyEvidenceCollectorReconciler reconciles a PolicyEvidenceCollector object
 type PolicyEvidenceCollectorReconciler struct {
-	client.Client
-	Scheme   *runtime.Scheme
-	Recorder record.EventRecorder
+	Client    client.Client
+	Scheme    *runtime.Scheme
+	Recorder  record.EventRecorder
+	OutputDir string
 }
 
 // +kubebuilder:rbac:groups=ztacore.io,resources=policyevidencecollectors,verbs=get;list;watch;create;update;patch;delete
@@ -47,13 +50,14 @@ type PolicyEvidenceCollectorReconciler struct {
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch;create;update;patch
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch
 
+// Reconcile is part of the main reconciliation loop for PolicyEvidenceCollector.
 func (r *PolicyEvidenceCollectorReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	logger := log.FromContext(ctx)
 	logger.Info("Reconciling PolicyEvidenceCollector", "name", req.Name, "namespace", req.Namespace)
 
 	// Fetch the PolicyEvidenceCollector instance
 	collector := &v1alpha1.PolicyEvidenceCollector{}
-	if err := r.Get(ctx, req.NamespacedName, collector); err != nil {
+	if err := r.Client.Get(ctx, req.NamespacedName, collector); err != nil {
 		if errors.IsNotFound(err) {
 			logger.Info("PolicyEvidenceCollector resource not found. Ignoring since object must be deleted.")
 			return ctrl.Result{}, nil
@@ -65,10 +69,10 @@ func (r *PolicyEvidenceCollectorReconciler) Reconcile(ctx context.Context, req c
 	// Add finalizer if not present
 	if !controllerutil.ContainsFinalizer(collector, v1alpha1.PolicyEvidenceCollectorFinalizer) {
 		controllerutil.AddFinalizer(collector, v1alpha1.PolicyEvidenceCollectorFinalizer)
-		if err := r.Update(ctx, collector); err != nil {
+		if err := r.Client.Update(ctx, collector); err != nil {
 			return ctrl.Result{}, err
 		}
-		return ctrl.Result{Requeue: true}, nil
+		return ctrl.Result{RequeueAfter: time.Second}, nil
 	}
 
 	// Handle deletion
@@ -90,10 +94,10 @@ func (r *PolicyEvidenceCollectorReconciler) reconcileCollector(ctx context.Conte
 		collector.Status.Phase = v1alpha1.EvidenceCollectionPhaseCollecting
 		now := metav1.Now()
 		collector.Status.LastCollectionTime = &now
-		if err := r.Status().Update(ctx, collector); err != nil {
+		if err := r.Client.Status().Update(ctx, collector); err != nil {
 			return ctrl.Result{}, err
 		}
-		return ctrl.Result{Requeue: true}, nil
+		return ctrl.Result{RequeueAfter: time.Second}, nil
 	}
 
 	// Collect evidence based on spec
@@ -104,7 +108,7 @@ func (r *PolicyEvidenceCollectorReconciler) reconcileCollector(ctx context.Conte
 		collector.Status.ErrorMessage = err.Error()
 		now := metav1.Now()
 		collector.Status.LastCollectionTime = &now
-		if updateErr := r.Status().Update(ctx, collector); updateErr != nil {
+		if updateErr := r.Client.Status().Update(ctx, collector); updateErr != nil {
 			return ctrl.Result{}, updateErr
 		}
 		r.Recorder.Eventf(collector, corev1.EventTypeWarning, "CollectionFailed", "Evidence collection failed: %v", err)
@@ -116,7 +120,7 @@ func (r *PolicyEvidenceCollectorReconciler) reconcileCollector(ctx context.Conte
 		logger.Error(err, "Failed to store evidence")
 		collector.Status.Phase = v1alpha1.EvidenceCollectionPhaseFailed
 		collector.Status.ErrorMessage = err.Error()
-		if updateErr := r.Status().Update(ctx, collector); updateErr != nil {
+		if updateErr := r.Client.Status().Update(ctx, collector); updateErr != nil {
 			return ctrl.Result{}, updateErr
 		}
 		return ctrl.Result{RequeueAfter: 5 * time.Minute}, nil
@@ -129,7 +133,7 @@ func (r *PolicyEvidenceCollectorReconciler) reconcileCollector(ctx context.Conte
 	now := metav1.Now()
 	collector.Status.LastCollectionTime = &now
 
-	if err := r.Status().Update(ctx, collector); err != nil {
+	if err := r.Client.Status().Update(ctx, collector); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -146,7 +150,7 @@ func (r *PolicyEvidenceCollectorReconciler) reconcileCollector(ctx context.Conte
 	return ctrl.Result{RequeueAfter: 1 * time.Hour}, nil
 }
 
-func (r *PolicyEvidenceCollectorReconciler) collectEvidence(ctx context.Context, collector *v1alpha1.PolicyEvidenceCollector) (string, error) {
+func (r *PolicyEvidenceCollectorReconciler) collectEvidence(_ context.Context, collector *v1alpha1.PolicyEvidenceCollector) (string, error) {
 	// In a real implementation, this would:
 	// 1. Query Gatekeeper for constraints and violations
 	// 2. Query Cedar policies
@@ -156,6 +160,14 @@ func (r *PolicyEvidenceCollectorReconciler) collectEvidence(ctx context.Context,
 
 	// For now, generate a minimal OSCAL component definition
 	evidence := generator.GenerateOSCALComponentDefinition(collector)
+	if r.OutputDir != "" {
+		if err := os.MkdirAll(r.OutputDir, 0o755); err != nil {
+			return "", fmt.Errorf("failed to create evidence output directory: %w", err)
+		}
+		if err := os.WriteFile(filepath.Join(r.OutputDir, "component-definition.json"), []byte(evidence), 0o644); err != nil {
+			return "", fmt.Errorf("failed to write OSCAL component definition: %w", err)
+		}
+	}
 	return evidence, nil
 }
 
@@ -177,16 +189,16 @@ func (r *PolicyEvidenceCollectorReconciler) storeEvidence(ctx context.Context, c
 
 	// Create or update ConfigMap
 	existing := &corev1.ConfigMap{}
-	err := r.Get(ctx, types.NamespacedName{Name: cm.Name, Namespace: cm.Namespace}, existing)
+	err := r.Client.Get(ctx, types.NamespacedName{Name: cm.Name, Namespace: cm.Namespace}, existing)
 	if err != nil {
 		if errors.IsNotFound(err) {
-			return r.Create(ctx, cm)
+			return r.Client.Create(ctx, cm)
 		}
 		return err
 	}
 
 	existing.Data = cm.Data
-	return r.Update(ctx, existing)
+	return r.Client.Update(ctx, existing)
 }
 
 func (r *PolicyEvidenceCollectorReconciler) handleDeletion(ctx context.Context, collector *v1alpha1.PolicyEvidenceCollector) (ctrl.Result, error) {
@@ -195,9 +207,9 @@ func (r *PolicyEvidenceCollectorReconciler) handleDeletion(ctx context.Context, 
 
 	// Clean up ConfigMap if it exists
 	cm := &corev1.ConfigMap{}
-	err := r.Get(ctx, types.NamespacedName{Name: collector.Spec.OutputConfigMap, Namespace: collector.Namespace}, cm)
+	err := r.Client.Get(ctx, types.NamespacedName{Name: collector.Spec.OutputConfigMap, Namespace: collector.Namespace}, cm)
 	if err == nil {
-		if err := r.Delete(ctx, cm); err != nil {
+		if err := r.Client.Delete(ctx, cm); err != nil {
 			logger.Error(err, "Failed to delete evidence ConfigMap")
 			return ctrl.Result{}, err
 		}
@@ -206,7 +218,7 @@ func (r *PolicyEvidenceCollectorReconciler) handleDeletion(ctx context.Context, 
 
 	// Remove finalizer
 	controllerutil.RemoveFinalizer(collector, v1alpha1.PolicyEvidenceCollectorFinalizer)
-	if err := r.Update(ctx, collector); err != nil {
+	if err := r.Client.Update(ctx, collector); err != nil {
 		return ctrl.Result{}, err
 	}
 

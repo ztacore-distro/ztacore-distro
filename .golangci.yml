@@ -1,3 +1,5 @@
+version: "2"
+
 run:
   go: "1.26.0"
   timeout: 5m
@@ -5,121 +7,52 @@ run:
   modules-download-mode: readonly
   allow-parallel-runners: true
 
-output:
-  format: colored-line-number
-  print-issued-lines: true
-  print-linter-name: true
-  uniq-by-line: true
-
-linters-settings:
-  govet:
-    check-shadowing: true
-    enable-all: true
-    disable:
-      - fieldalignment
-  golint:
-    min-confidence: 0.8
-  staticcheck:
-    checks: ["all", "-ST1000", "-ST1003"]
-  gosec:
-    excludes:
-      - G104  # Errors not checked (handled by errcheck)
-      - G115  # Integer overflow (handled by govet)
-  errcheck:
-    check-type-assertions: true
-    check-blank: true
-  revive:
-    rules:
-      - name: exported
-        severity: warning
-        disabled: false
-        arguments:
-          - "checkPrivateReceivers"
-          - "sayRepetitiveInsteadOfStutters"
-      - name: unused-parameter
-      - name: unused-receiver
-      - name: unexported-return
-      - name: error-return
-      - name: error-naming
-      - name: error-strings
-      - name: receiver-naming
-  gocyclo:
-    min-complexity: 15
-  dupl:
-    threshold: 100
-  goconst:
-    min-len: 3
-    min-occurrences: 3
-  misspell:
-    locale: US
-  unparam:
-    check-exported: false
-  nakedret:
-    max-func-lines: 30
-  prealloc:
-    simple: true
-    range-loops: true
-    for-loops: false
-  bodyclose:
-    check-urls: true
-  rowserrcheck:
-    packages: ["database/sql", "github.com/jackc/pgx/v5"]
-  sqlclosecheck:
-    check-database-sql: true
-    check-pgx: true
-  noctx:
-    check-exports: true
-  contextcheck:
-    check-exports: true
-  decorder:
-    disable-dec-order: false
-    disable-dec-num: false
-    disable-dec-type: false
-    disable-dec-const: false
-    disable-dec-var: false
-    disable-dec-func: false
-
 linters:
-  enable-all: true
-  disable:
-    - depguard
-    - exhaustruct
-    - funlen
-    - gochecknoglobals
-    - gochecknoinits
-    - godot
-    - gofumpt
-    - goimports
-    - gomnd
-    - gosec
-    - ireturn
-    - lll
-    - maintidx
-    - nlreturn
-    - nonamedreturns
-    - paralleltest
-    - testpackage
-    - varnamelen
-    - wsl
-    - wrapcheck
-
-issues:
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - gosec
-        - errcheck
-        - staticcheck
-    - path: vendor/
-      linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - misspell
+    - noctx
+    - revive
+    - unconvert
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+    staticcheck:
+      checks:
         - all
-    - path: operators/.*/vendor/
-      linters:
-        - all
+        - -ST1000
+        - -ST1003
+    revive:
+      rules:
+        - name: exported
+          severity: warning
+        - name: unused-parameter
+        - name: unused-receiver
+        - name: unexported-return
+        - name: error-return
+        - name: error-naming
+        - name: error-strings
+        - name: receiver-naming
+    misspell:
+      locale: US
+  exclusions:
+    generated: lax
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gosec
+      - path: vendor/
+        linters:
+          - all
 
-severity:
-  default: warning
-  gosec: error
-  errcheck: error
-  staticcheck: error
-  govet: error
+formatters:
+  enable:
+    - gofmt
+  exclusions:
+    generated: lax

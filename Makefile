@@ -127,9 +127,14 @@ test-conformance: ## Run policy conformance tests
 lint: lint-go lint-docker lint-markdown lint-yaml ## Run all linters
 
 .PHONY: lint-go
-lint-go: ## Run golangci-lint
+lint-go: ## Run golangci-lint on each module
 	@echo "$(BLUE)Running golangci-lint...$(NC)"
-	@golangci-lint run --timeout=5m ./...
+	@for dir in operators/* cli/ztactl; do \
+		if [ -f "$$dir/go.mod" ]; then \
+			echo "$(BLUE)Linting $$dir...$(NC)"; \
+			(cd $$dir && golangci-lint run --timeout=5m ./...) || exit 1; \
+		fi; \
+	done
 
 .PHONY: lint-docker
 lint-docker: ## Run hadolint on Dockerfiles

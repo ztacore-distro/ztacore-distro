@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 package main
 
 import (
@@ -30,12 +29,12 @@ on a kind cluster with SPIFFE identity, mTLS, Gatekeeper policies,
 Cedar ABAC, Cilium microsegmentation, and OSCAL evidence collection.
 
 This wraps the demo/Makefile targets for setup and verification.`,
-	RunE: func(cmd *cobra.Command, args []string) error {
+	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
 		// Run setup
 		fmt.Println("=== Running demo setup ===")
-		setupCmd := exec.Command("make", "-f", "../demo/Makefile", "setup")
+		setupCmd := exec.CommandContext(cmd.Context(), "make", "-f", "../demo/Makefile", "setup")
 		setupCmd.Dir = ".."
 		setupOut, setupErr := setupCmd.CombinedOutput()
 		fmt.Print(string(setupOut))
@@ -45,7 +44,7 @@ This wraps the demo/Makefile targets for setup and verification.`,
 
 		// Run verify
 		fmt.Println("=== Running demo verification ===")
-		verifyCmd := exec.Command("make", "-f", "../demo/Makefile", "verify")
+		verifyCmd := exec.CommandContext(cmd.Context(), "make", "-f", "../demo/Makefile", "verify")
 		verifyCmd.Dir = ".."
 		verifyOut, verifyErr := verifyCmd.CombinedOutput()
 		fmt.Print(string(verifyOut))

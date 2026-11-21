@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
         - name: privileged-container
-          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          image: registry.access.redhat.com/ubi9/ubi-minimal:9.4
           securityContext:
             privileged: true
           command:

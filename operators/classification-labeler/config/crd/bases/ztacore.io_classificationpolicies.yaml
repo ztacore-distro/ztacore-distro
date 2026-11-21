@@ -1,169 +1,147 @@
+---
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
 metadata:
-  name: classificationpolicies.ztacore.io
-  labels:
-    app.kubernetes.io/name: classification-labeler
-    app.kubernetes.io/component: operator
-    app.kubernetes.io/version: 0.1.0
-    app.kubernetes.io/managed-by: ztacore
   annotations:
-    controller-gen.kubebuilder.io/version: unknown
-    ztacore.io/category: security
-    ztacore.io/component: operator
-    ztacore.io/purpose: classification-management
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: classificationpolicies.ztacore.io
 spec:
   group: ztacore.io
-  scope: Namespaced
   names:
-    plural: classificationpolicies
-    singular: classificationpolicy
     kind: ClassificationPolicy
+    listKind: ClassificationPolicyList
+    plural: classificationpolicies
     shortNames:
-      - cpolicy
-      - cppolicy
+    - cpolicy
+    - cppolicy
+    singular: classificationpolicy
+  scope: Namespaced
   versions:
-    - name: v1alpha1
-      served: true
-      storage: true
-      subresources:
-        - status
-      additionalPrinterColumns:
-        - name: Default Classification
-          type: string
-          jsonPath: .spec.defaultClassification
-        - name: Namespace Count
-          type: integer
-          jsonPath: .status.namespaceCount
-        - name: Effective Classification
-          type: string
-          jsonPath: .status.effectiveClassification
-        - name: Age
-          type: date
-          jsonPath: .metadata.creationTimestamp
-      schema:
-        openAPIV3Schema:
-          type: object
-          properties:
-            spec:
-              type: object
-              properties:
-                defaultClassification:
-                  type: string
-                  enum:
-                    - CUI
-                    - SECRET
-                    - TS
-                  description: Default classification for managed namespaces
-                namespaceSelectors:
-                  type: array
-                  minItems: 1
-                  items:
-                    type: object
-                    properties:
-                      matchLabels:
-                        type: object
-                        additionalProperties:
-                          type: string
-                        description: Label selector match labels
-                      matchExpressions:
-                        type: array
-                        items:
-                          type: object
-                            properties:
-                              key:
-                                type: string
-                              operator:
-                                type: string
-                                enum:
-                                  - In
-                                  - NotIn
-                                  - Exists
-                                  - DoesNotExist
-                              values:
-                                type: array
-                                items:
-                                  type: string
-              description: Namespace label selectors
-            status:
-              type: object
-              properties:
-                effectiveClassification:
-                  type: string
-                  description: Effective classification after applying selectors
-                namespaceCount:
-                  type: integer
-                  description: Number of namespaces matched by selectors
-                lastUpdated:
-                  type: string
-                  format: date-time
-                  description: Last updated timestamp
-      validation:
-        required:
-          - spec
+  - additionalPrinterColumns:
+    - jsonPath: .spec.defaultClassification
+      name: Default Classification
+      type: string
+    - jsonPath: .status.namespaceCount
+      name: Namespace Count
+      type: integer
+    - jsonPath: .status.effectiveClassification
+      name: Effective Classification
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: ClassificationPolicy is the Schema for the classificationpolicies
+          API.
         properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
           spec:
-            required:
-              - defaultClassification
-      conversion:
-        strategy: None
-    - name: v1beta1
-      served: false
-      storage: false
-      schema:
-        openAPIV3Schema:
-          type: object
-          properties:
-            spec:
-              type: object
-              properties:
-                defaultClassification:
-                  type: string
-                  enum:
-                    - CUI
-                    - SECRET
-                    - TS
-                  description: Default classification for managed namespaces
-                namespaceSelectors:
-                  type: array
-                  minItems: 1
-                  items:
-                    type: object
-                    properties:
-                      matchLabels:
+            description: ClassificationPolicySpec defines the desired classification
+              configuration
+            properties:
+              defaultClassification:
+                description: |-
+                  DefaultClassification is the default classification for all resources
+                  in the managed scope. Valid values: CUI, SECRET, TS
+                enum:
+                - CUI
+                - SECRET
+                - TS
+                type: string
+              namespaceSelectors:
+                description: |-
+                  NamespaceSelectors is a list of label selectors that identify namespaces
+                  to apply this policy to. If empty, the policy applies to all namespaces.
+                items:
+                  description: |-
+                    A label selector is a label query over a set of resources. The result of matchLabels and
+                    matchExpressions are ANDed. An empty label selector matches all objects. A null
+                    label selector matches no objects.
+                  properties:
+                    matchExpressions:
+                      description: matchExpressions is a list of label selector requirements.
+                        The requirements are ANDed.
+                      items:
+                        description: |-
+                          A label selector requirement is a selector that contains values, a key, and an operator that
+                          relates the key and values.
+                        properties:
+                          key:
+                            description: key is the label key that the selector applies
+                              to.
+                            type: string
+                          operator:
+                            description: |-
+                              operator represents a key's relationship to a set of values.
+                              Valid operators are In, NotIn, Exists and DoesNotExist.
+                            type: string
+                          values:
+                            description: |-
+                              values is an array of string values. If the operator is In or NotIn,
+                              the values array must be non-empty. If the operator is Exists or DoesNotExist,
+                              the values array must be empty. This array is replaced during a strategic
+                              merge patch.
+                            items:
+                              type: string
+                            type: array
+                            x-kubernetes-list-type: atomic
+                        required:
+                        - key
+                        - operator
                         type: object
-                        additionalProperties:
-                          type: string
-                        description: Label selector match labels
-                      matchExpressions:
-                        type: array
-                        items:
-                          type: object
-                            properties:
-                              key:
-                                type: string
-                              operator:
-                                type: string
-                                enum:
-                                  - In
-                                  - NotIn
-                                  - Exists
-                                  - DoesNotExist
-                              values:
-                                type: array
-                                items:
-                                  type: string
-              description: Namespace label selectors
-            status:
-              type: object
-              properties:
-                effectiveClassification:
-                  type: string
-                  description: Effective classification after applying selectors
-                namespaceCount:
-                  type: integer
-                  description: Number of namespaces matched by selectors
-                lastUpdated:
-                  type: string
-                  format: date-time
-                  description: Last updated timestamp
+                      type: array
+                      x-kubernetes-list-type: atomic
+                    matchLabels:
+                      additionalProperties:
+                        type: string
+                      description: |-
+                        matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels
+                        map is equivalent to an element of matchExpressions, whose key field is "key", the
+                        operator is "In", and the values array contains only "value". The requirements are ANDed.
+                      type: object
+                  type: object
+                  x-kubernetes-map-type: atomic
+                minItems: 1
+                type: array
+            type: object
+          status:
+            description: ClassificationPolicyStatus defines the observed state of
+              ClassificationPolicy
+            properties:
+              effectiveClassification:
+                description: EffectiveClassification is the computed classification
+                  after applying selectors
+                type: string
+              lastUpdated:
+                description: LastUpdated is the timestamp of the last update
+                format: date-time
+                type: string
+              namespaceCount:
+                description: NamespaceCount is the number of namespaces matched by
+                  selectors
+                format: int32
+                type: integer
+            type: object
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

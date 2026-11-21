@@ -1,4 +1,4 @@
-# ZTA Core Distro Data Flow Diagrams
+# ZTA core Distro Data Flow Diagrams
 
 ## 1. Workload Registration and Identity
 
@@ -11,14 +11,15 @@ sequenceDiagram
     participant CA as CA (Upstream)
 
     W->>SA: Connect to Workload API
-    SA->>SS: K8s PSAT node attestation
+    SA->>SS: k8s PSAT node attestation
     SS->>SA: Validate node identity
-    SA->>SS: Workload attestation (K8s SA token)
+    SA->>SS: Workload attestation (k8s SA token)
     SS->>SA: Issue X.509-SVID + SPIFFE ID
     SA->>SDS: Deliver SVID to workload
     SDS->>W: Provide SVID + private key via socket
     W->>W: Use SVID for mTLS
-```
+
+```text
 
 ## 2. mTLS Handshake Between Workloads
 
@@ -37,7 +38,8 @@ sequenceDiagram
     CS->>C: Response (decrypted)
 
     note over CS,SS: mTLS with X.509-SVID<br/>SPIFFE identity verification<br/>WireGuard encryption (FIPS-approved)
-```
+
+```text
 
 ## 3. Admission Control Flow (Gatekeeper + Rego)
 
@@ -55,7 +57,8 @@ flowchart TD
 
     style F fill:#ff9999,stroke:#333
     style G fill:#99ff99,stroke:#333
-```
+
+```text
 
 ## 4. Runtime Authorization Flow (Cedar ABAC)
 
@@ -76,7 +79,8 @@ sequenceDiagram
         CS-->>W1: DENY + audit log
     end
     CS->>CS: Log authorization decision (allow/deny)
-```
+
+```text
 
 ## 5. Policy Evidence Collection Flow (OSCAL)
 
@@ -96,7 +100,8 @@ flowchart LR
 
     style OSCAL fill:#e1f5fe,stroke:#01579b
     style CTRL fill:#fff3e0,stroke:#e65100
-```
+
+```text
 
 ## 6. Cross-Cluster Trust Federation (SPIRE)
 
@@ -133,7 +138,8 @@ flowchart TD
     style SS2 fill:#e1f5fe,stroke:#01579b
 
     note over W1,W2: Cross-classification requires CDS approval
-```
+
+```text
 
 ## 7. CI/CD Pipeline Flow
 
@@ -157,4 +163,5 @@ flowchart TD
     style J fill:#e1f5fe,stroke:#01579b
     style L fill:#fff3e0,stroke:#e65100
     style M fill:#e8f5e9,stroke:#1b5e20
-```
+
+```text

@@ -54,7 +54,7 @@ spec:
         fsGroup: 65534
       containers:
         - name: demo-client
-          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          image: registry.access.redhat.com/ubi9/ubi-minimal:9.4
           command:
             - /bin/sh
             - -c
@@ -100,7 +100,7 @@ spec:
         fsGroup: 65534
       containers:
         - name: demo-server
-          image: registry.access.redhat.com/ubi9/ubi-minimal:latest
+          image: registry.access.redhat.com/ubi9/ubi-minimal:9.4
           command:
             - /bin/sh
             - -c

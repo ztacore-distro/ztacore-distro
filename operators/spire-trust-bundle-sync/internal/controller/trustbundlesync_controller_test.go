@@ -28,11 +28,11 @@ func TestTrustBundleSync_DeepCopy(t *testing.T) {
 			Namespace: "default",
 		},
 		Spec: v1alpha1.TrustBundleSyncSpec{
-			SourceCluster:        "source",
-			TargetCluster:        "target",
-			TrustDomain:          "example.mil",
-			SourceClusterSecret:  "source-secret",
-			TargetClusterSecret:  "target-secret",
+			SourceCluster:       "source",
+			TargetCluster:       "target",
+			TrustDomain:         "example.mil",
+			SourceClusterSecret: "source-secret",
+			TargetClusterSecret: "target-secret",
 		},
 	}
 

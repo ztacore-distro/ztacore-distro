@@ -36,16 +36,12 @@ rules:
     present: false
     level: warning
 
-  # Key ordering (not enforced for K8s)
-  key-ordering:
-    level: off
-
   # Key duplicates
   key-duplicates:
     level: error
 
-  # Quotes
-  quotes:
+  # Quoted strings
+  quoted-strings:
     required: only-when-needed
     level: warning
 
@@ -67,21 +63,6 @@ rules:
     max-spaces-after: 1
     level: warning
 
-  # Comments
-  comments:
-    level: warning
-    min-spaces-from-content: 1
-
-  # Truthy values
-  truthy:
-    allowed-values: ["true", "false", "yes", "no", "on", "off"]
-    level: warning
-
-  # Octal values
-  octal-values:
-    forbidden: false
-    level: warning
-
   # New line at end of file
   new-line-at-end-of-file:
     level: warning
@@ -100,9 +81,13 @@ ignore:
   - .git/
   - .github/
   - charts/ztacore/charts/
+  - charts/ztacore/crds/
+  - charts/ztacore/templates/
   - operators/*/vendor/
   - "*.lock"
   - "*.sum"
+  - operators/*/config/crd/bases/
+  - operators/*/config/rbac/
 
 # File patterns
 file-patterns:

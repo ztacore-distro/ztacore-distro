@@ -4,88 +4,138 @@
 Rotate SPIRE CA keys and certificates to maintain security posture and comply with key rotation policies.
 
 ## When to Run
-- Annually (scheduled rotation)
-- After suspected CA key compromise
-- Before certificate expiration (365 days default)
-- After security incident involving SPIRE infrastructure
+
+
+-   Annually (scheduled rotation)
+
+
+-   After suspected CA key compromise
+
+
+-   Before certificate expiration (365 days default)
+
+
+-   After security incident involving SPIRE infrastructure
 
 ## Prerequisites
-- `kubectl` access to target cluster
-- SPIRE server admin credentials
-- Backup of current CA keys
-- New CA key pair generated (EC_P384)
+
+
+-   `kubectl` access to target cluster
+
+
+-   SPIRE server admin credentials
+
+
+-   Backup of current CA keys
+
+
+-   New CA key pair generated (EC_P384)
 
 ## Procedure
 
 ### Step 1: Backup Current CA
-```bash
-kubectl exec -n spire spire-server-0 -- \
-  tar czf /tmp/spire-ca-backup-$(date +%Y%m%d).tar.gz /run/spire/data
 
-kubectl cp spire/spire-server-0:/tmp/spire-ca-backup-$(date +%Ym%d).tar.gz ./spire-ca-backup.tar.gz
-```
+```Bash
+kubectl exec -n SPIRE SPIRE-server-0 -- \
+  tar czf /tmp/SPIRE-CA-backup-$(date +%Y%m%d).tar.gz /run/SPIRE/data
+
+kubectl cp SPIRE/SPIRE-server-0:/tmp/SPIRE-CA-backup-$(date +%Ym%d).tar.gz ./SPIRE-CA-backup.tar.gz
+
+```text
 
 ### Step 2: Generate New CA Key
-```bash
+
+```Bash
+
 # Generate new EC_P384 CA key
-openssl ecparam -genkey -name secp384r1 -out new-ca-key.pem
-openssl req -new -x509 -key new-ca-key.pem -out new-ca-cert.pem -days 365 -subj "/CN=spire-ca"
-```
+openssl ecparam -genkey -name secp384r1 -out new-CA-key.pem
+openssl req -new -x509 -key new-CA-key.pem -out new-CA-cert.pem -days 365 -subj "/CN=SPIRE-CA"
+
+```text
 
 ### Step 3: Update SPIRE Server Config
-Edit `spire/config/server.conf`:
+Edit `SPIRE/config/server.conf`:
+
 ```hcl
 ca_key_type = "EC_P384"
 ca_ttl = "365d"
-```
+
+```text
 
 ### Step 4: Restart SPIRE Server (Rolling)
-```bash
-kubectl rollout restart sts/spire-server -n spire
-kubectl rollout status sts/spire-server -n spire --timeout=300s
-```
+
+```Bash
+kubectl rollout restart sts/SPIRE-server -n SPIRE
+kubectl rollout status sts/SPIRE-server -n SPIRE --timeout=300s
+
+```text
 
 ### Step 5: Verify New CA
-```bash
-kubectl exec -n spire spire-server-0 -- \
-  spire-server entry show -socketPath /run/spire/sockets/server.sock
+
+```Bash
+kubectl exec -n SPIRE SPIRE-server-0 -- \
+  SPIRE-server entry show -socketPath /run/SPIRE/sockets/server.sock
 
 # Verify new certificates are issued
-kubectl logs -n spire spire-server-0 | grep -i "certificate\|ca\|key"
-```
+kubectl logs -n SPIRE SPIRE-server-0 | grep -i "certificate\|CA\|key"
+
+```text
 
 ### Step 6: Update Trust Bundles (Federated Clusters)
 If using Trust Bundle Sync operator, bundles will sync automatically. Otherwise:
-```bash
-kubectl get configmap spire-trust-bundle-example-mil -n spire -o yaml
+
+```Bash
+kubectl get configmap SPIRE-trust-bundle-example-mil -n SPIRE -o YAML
+
 # Copy to target clusters
-kubectl apply -f trust-bundle.yaml -n spire --cluster sipr
-```
+kubectl apply -f trust-bundle.YAML -n SPIRE --cluster sipr
+
+```text
 
 ### Step 7: Verify Workload Re-registration
-```bash
+
+```Bash
+
 # Check that workloads get new SVIDs
-kubectl exec -n spire spire-agent-0 -- \
-  spire-agent api fetch x509 -socketPath /run/spire/sockets/agent.sock
-```
+kubectl exec -n SPIRE SPIRE-agent-0 -- \
+  SPIRE-agent api fetch x509 -socketPath /run/SPIRE/sockets/agent.sock
+
+```text
 
 ## Rollback
-```bash
-kubectl rollout undo sts/spire-server -n spire
+
+```Bash
+kubectl rollout undo sts/SPIRE-server -n SPIRE
+
 # Restore CA from backup
-kubectl cp spire-ca-backup.tar.gz spire/spire-server-0:/tmp/
-kubectl exec -n spire spire-server-0 -- \
-  tar xzf /tmp/spire-ca-backup.tar.gz -C /run/spire/data
-kubectl rollout restart sts/spire-server -n spire
-```
+kubectl cp SPIRE-CA-backup.tar.gz SPIRE/SPIRE-server-0:/tmp/
+kubectl exec -n SPIRE SPIRE-server-0 -- \
+  tar xzf /tmp/SPIRE-CA-backup.tar.gz -C /run/SPIRE/data
+kubectl rollout restart sts/SPIRE-server -n SPIRE
+
+```text
 
 ## Verification
-- [ ] New CA key in use
-- [ ] Workloads receive new SVIDs
-- [ ] mTLS connections succeed
-- [ ] Trust bundles synced to federated clusters
-- [ ] No SPIRE errors in logs
+
+
+-   [ ] New CA key in use
+
+
+-   [ ] Workloads receive new SVIDs
+
+
+-   [ ] mTLS connections succeed
+
+
+-   [ ] Trust bundles synced to federated clusters
+
+
+-   [ ] No SPIRE errors in logs
 
 ## References
-- SPIRE CA Rotation: https://spiffe.io/docs/latest/spire/operations/ca_rotation/
-- DoD ZTA RA v2.0, ICAM Pillar
+
+
+-   SPIRE CA Rotation: <https://SPIFFE.io/docs/latest/SPIRE/operations/ca_rotation/>
+
+
+-   DoD ZTA RA v2.0, ICAM Pillar

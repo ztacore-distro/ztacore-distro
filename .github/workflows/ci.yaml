@@ -360,6 +360,11 @@ jobs:
             echo "VERSION file ($VERSION_FILE) does not match tag ($TAG_VERSION)"
             exit 1
           fi
+          CHART_VERSION=$(grep -m1 '^version:' charts/ztacore/Chart.yaml | awk '{print $2}')
+          if [ "$CHART_VERSION" != "$TAG_VERSION" ]; then
+            echo "Helm chart version ($CHART_VERSION) does not match tag ($TAG_VERSION)"
+            exit 1
+          fi
           echo "Version consistency check passed"
 
       - name: Verify all artifacts exist

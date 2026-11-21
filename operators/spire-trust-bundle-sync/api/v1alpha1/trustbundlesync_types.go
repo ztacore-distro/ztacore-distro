@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// +groupName=ztacore.io
 package v1alpha1
 
 import (
@@ -40,9 +41,13 @@ const TrustBundleSyncFinalizer = "ztacore.io/trustbundlesync-finalizer"
 type TrustBundleSyncPhase string
 
 const (
+	// TrustBundleSyncPhasePending indicates sync has not started.
 	TrustBundleSyncPhasePending TrustBundleSyncPhase = "Pending"
+	// TrustBundleSyncPhaseSyncing indicates a sync is in progress.
 	TrustBundleSyncPhaseSyncing TrustBundleSyncPhase = "Syncing"
+	// TrustBundleSyncPhaseSucceeded indicates the sync completed successfully.
 	TrustBundleSyncPhaseSucceeded TrustBundleSyncPhase = "Succeeded"
+	// TrustBundleSyncPhaseFailed indicates the sync failed.
 	TrustBundleSyncPhaseFailed TrustBundleSyncPhase = "Failed"
 )
 
@@ -96,6 +101,7 @@ type TrustBundleSyncStatus struct {
 	BundleVersion string `json:"bundleVersion,omitempty"`
 }
 
+// TrustBundleSync is the Schema for the trustbundlesyncs API.
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
 // +kubebuilder:printcolumn:name="Phase",type="string",JSONPath=".status.phase"
@@ -178,6 +184,7 @@ func (in *TrustBundleSyncStatus) DeepCopy() *TrustBundleSyncStatus {
 	return out
 }
 
+// TrustBundleSyncList contains a list of TrustBundleSync.
 // +kubebuilder:object:root=true
 type TrustBundleSyncList struct {
 	metav1.TypeMeta `json:",inline"`

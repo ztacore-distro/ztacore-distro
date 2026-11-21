@@ -12,48 +12,60 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 package main
 
 import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+
+	"github.com/ztacore-distro/ztacore-distro/cli/ztactl/internal/helm"
 )
 
 var deployCmd = &cobra.Command{
 	Use:   "deploy",
 	Short: "Deploy ZTA Core Distro to cluster",
 	Long: `Deploy ZTA Core Distro Helm chart to a target cluster with
-environment-specific Kustomize overlays.
+environment-specific values.
 
 Examples:
-  ztactl deploy -f values-prod.yaml --overlay prod
-  ztactl deploy -f values-sipr.yaml --overlay sipr
-  ztactl deploy -f values-nipr.yaml --overlay nipr --dry-run`,
-	RunE: func(cmd *cobra.Command, args []string) error {
+  ztactl deploy -f values-prod.yaml
+  ztactl deploy -f values-sipr.yaml
+  ztactl deploy -f values-nipr.yaml --release ztacore --namespace ztacore --dry-run`,
+	RunE: func(cmd *cobra.Command, _ []string) error {
 		cmd.SilenceUsage = true
 
 		valuesFile, _ := cmd.Flags().GetString("values")
-		overlay, _ := cmd.Flags().GetString("overlay")
+		release, _ := cmd.Flags().GetString("release")
+		namespace, _ := cmd.Flags().GetString("namespace")
+		chart, _ := cmd.Flags().GetString("chart")
 		dryRun, _ := cmd.Flags().GetBool("dry-run")
-
-		fmt.Printf("Deploying ZTA Core Distro...\n")
-		fmt.Printf("  Values file: %s\n", valuesFile)
-		fmt.Printf("  Overlay: %s\n", overlay)
-		fmt.Printf("  Dry run: %v\n", dryRun)
 
 		if valuesFile == "" {
 			return fmt.Errorf("values file is required (--values)")
 		}
 
-		fmt.Println("Deploy complete (simulated - run helm directly for production)")
+		fmt.Printf("Deploying ZTA Core Distro...\n")
+		fmt.Printf("  Release: %s\n", release)
+		fmt.Printf("  Namespace: %s\n", namespace)
+		fmt.Printf("  Chart: %s\n", chart)
+		fmt.Printf("  Values file: %s\n", valuesFile)
+		fmt.Printf("  Dry run: %v\n", dryRun)
+
+		if err := helm.InstallChart(cmd.Context(), chart, release, namespace, valuesFile, dryRun); err != nil {
+			return fmt.Errorf("failed to deploy ZTA Core Distro: %w", err)
+		}
+
+		fmt.Printf("Deploy complete.\n")
 		return nil
 	},
 }
 
 func init() {
 	deployCmd.Flags().StringP("values", "f", "", "Path to values file")
-	deployCmd.Flags().StringP("overlay", "o", "prod", "Kustomize overlay (dev/staging/prod/sipr/nipr)")
+	deployCmd.Flags().StringP("chart", "", "../charts/ztacore", "Path to the ZTA Core Distro Helm chart")
+	deployCmd.Flags().StringP("release", "", "ztacore", "Helm release name")
+	deployCmd.Flags().StringP("namespace", "", "ztacore", "Kubernetes namespace for the release")
+	deployCmd.Flags().StringP("overlay", "o", "", "Kustomize overlay (reserved; use --values for environment-specific values)")
 	deployCmd.Flags().BoolP("dry-run", "d", false, "Perform dry run without deploying")
 }

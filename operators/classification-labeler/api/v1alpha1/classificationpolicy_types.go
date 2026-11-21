@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
+// +groupName=ztacore.io
 package v1alpha1
 
 import (
@@ -38,7 +38,6 @@ var GroupVersion = schema.GroupVersion{Group: "ztacore.io", Version: "v1alpha1"}
 const ClassificationPolicyFinalizer = "ztacore.io/classificationpolicy-finalizer"
 
 // ClassificationPolicySpec defines the desired classification configuration
-// +kubebuilder:object:root=true
 type ClassificationPolicySpec struct {
 	// DefaultClassification is the default classification for all resources
 	// in the managed scope. Valid values: CUI, SECRET, TS
@@ -54,7 +53,6 @@ type ClassificationPolicySpec struct {
 }
 
 // ClassificationPolicyStatus defines the observed state of ClassificationPolicy
-// +kubebuilder:object:root=true
 type ClassificationPolicyStatus struct {
 	// EffectiveClassification is the computed classification after applying selectors
 	// +optional
@@ -69,9 +67,16 @@ type ClassificationPolicyStatus struct {
 	LastUpdated *metav1.Time `json:"lastUpdated,omitempty"`
 }
 
+// ClassificationPolicy is the Schema for the classificationpolicies API.
 // +kubebuilder:object:root=true
+// +kubebuilder:subresource:status
+// +kubebuilder:resource:shortName=cpolicy;cppolicy,scope=Namespaced
+// +kubebuilder:printcolumn:name="Default Classification",type=string,JSONPath=`.spec.defaultClassification`
+// +kubebuilder:printcolumn:name="Namespace Count",type=integer,JSONPath=`.status.namespaceCount`
+// +kubebuilder:printcolumn:name="Effective Classification",type=string,JSONPath=`.status.effectiveClassification`
+// +kubebuilder:printcolumn:name="Age",type=date,JSONPath=`.metadata.creationTimestamp`
 type ClassificationPolicy struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
 	// +optional
@@ -149,6 +154,7 @@ func (in *ClassificationPolicyStatus) DeepCopy() *ClassificationPolicyStatus {
 	return out
 }
 
+// ClassificationPolicyList contains a list of ClassificationPolicy.
 // +kubebuilder:object:root=true
 type ClassificationPolicyList struct {
 	metav1.TypeMeta `json:",inline"`

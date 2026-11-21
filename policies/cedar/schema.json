@@ -37,19 +37,33 @@
   },
   "actions": {
     "Read": {
-      "type": "unrestricted"
+      "resourceTypes": [
+        "Workload",
+        "Resource"
+      ]
     },
     "Write": {
-      "type": "unrestricted"
+      "resourceTypes": [
+        "Workload",
+        "Resource"
+      ]
     },
     "Admin": {
-      "type": "unrestricted"
+      "resourceTypes": [
+        "Workload",
+        "Resource"
+      ]
     },
     "Deploy": {
-      "type": "unrestricted"
+      "resourceTypes": [
+        "Workload",
+        "Resource"
+      ]
     },
     "Evidence": {
-      "type": "unrestricted"
+      "resourceTypes": [
+        "Evidence"
+      ]
     }
   },
   "roles": {

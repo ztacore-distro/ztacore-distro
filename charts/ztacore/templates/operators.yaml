@@ -1,0 +1,275 @@
+{{/*
+Operator deployment helper.
+Context: dict "root" $ "name" <name> "op" <operator values> "extraArgs" <list> "volumes" <list> "volumeMounts" <list>
+*/}}
+{{- define "ztacore.operatorDeployment" -}}
+{{- $root := .root -}}
+{{- $op := .op -}}
+{{- $name := .name -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $op.namespace }}
+  labels:
+    {{- include "ztacore.labels" $root | nindent 4 }}
+    app: {{ $name }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+      app.kubernetes.io/instance: {{ $root.Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "ztacore.selectorLabels" $root | nindent 8 }}
+        app: {{ $name }}
+        {{- include "ztacore.classificationLabels" $root | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      {{- with $root.Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: manager
+          image: "{{ $op.image.repository }}:{{ $op.image.tag }}"
+          imagePullPolicy: {{ $op.image.pullPolicy }}
+          args:
+            - --leader-elect
+            - --metrics-bind-address=:8080
+            - --health-probe-bind-address=:8081
+            {{- with .extraArgs }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: metrics
+              containerPort: 8080
+              protocol: TCP
+            - name: health
+              containerPort: 8081
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            {{- toYaml $op.resources | nindent 12 }}
+          {{- with .volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
+
+{{- $cl := .Values.operators.classificationLabeler }}
+{{- $tb := .Values.operators.spireTrustBundleSync }}
+{{- $ec := .Values.operators.policyEvidenceCollector }}
+{{- $namespaces := dict }}
+{{- if $cl.enabled }}{{ $_ := set $namespaces $cl.namespace true }}{{ end }}
+{{- if $tb.enabled }}{{ $_ := set $namespaces $tb.namespace true }}{{ end }}
+{{- if $ec.enabled }}{{ $_ := set $namespaces $ec.namespace true }}{{ end }}
+
+{{- range $namespace, $_ := $namespaces }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $namespace }}
+  labels:
+    {{- include "ztacore.labels" $ | nindent 4 }}
+    {{- include "ztacore.classificationLabels" $ | nindent 4 }}
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+{{- end }}
+
+{{- if $cl.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: classification-labeler
+  namespace: {{ $cl.namespace }}
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: classification-labeler
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "ztacore.fullname" . }}-classification-labeler
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: classification-labeler
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "pods", "deployments", "statefulsets", "daemonsets", "replicasets", "jobs", "cronjobs"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+  - apiGroups: ["ztacore.io"]
+    resources: ["classificationpolicies", "classificationpolicies/status", "classificationpolicies/finalizers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apiextensions.k8s.io"]
+    resources: ["customresourcedefinitions"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingwebhookconfigurations"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "ztacore.fullname" . }}-classification-labeler
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: classification-labeler
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "ztacore.fullname" . }}-classification-labeler
+subjects:
+  - kind: ServiceAccount
+    name: classification-labeler
+    namespace: {{ $cl.namespace }}
+---
+{{ include "ztacore.operatorDeployment" (dict "root" . "name" "classification-labeler" "op" $cl) }}
+{{- end }}
+
+{{- if $tb.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: spire-trust-bundle-sync
+  namespace: {{ $tb.namespace }}
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: spire-trust-bundle-sync
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "ztacore.fullname" . }}-spire-trust-bundle-sync
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: spire-trust-bundle-sync
+rules:
+  - apiGroups: ["ztacore.io"]
+    resources: ["trustbundlesyncs", "trustbundlesyncs/status", "trustbundlesyncs/finalizers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "ztacore.fullname" . }}-spire-trust-bundle-sync
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: spire-trust-bundle-sync
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "ztacore.fullname" . }}-spire-trust-bundle-sync
+subjects:
+  - kind: ServiceAccount
+    name: spire-trust-bundle-sync
+    namespace: {{ $tb.namespace }}
+---
+{{ include "ztacore.operatorDeployment" (dict "root" . "name" "spire-trust-bundle-sync" "op" $tb) }}
+{{- end }}
+
+{{- if $ec.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: policy-evidence-collector
+  namespace: {{ $ec.namespace }}
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: policy-evidence-collector
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "ztacore.fullname" . }}-policy-evidence-collector
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: policy-evidence-collector
+rules:
+  - apiGroups: ["ztacore.io"]
+    resources: ["policyevidencecollectors", "policyevidencecollectors/status", "policyevidencecollectors/finalizers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["cilium.io"]
+    resources: ["ciliumnetworkpolicies", "ciliumclusterwidenetworkpolicies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["constraints.gatekeeper.sh"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["templates.gatekeeper.sh"]
+    resources: ["constrainttemplates"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["spire.spiffe.io"]
+    resources: ["clusterspiffeids"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "ztacore.fullname" . }}-policy-evidence-collector
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    app: policy-evidence-collector
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "ztacore.fullname" . }}-policy-evidence-collector
+subjects:
+  - kind: ServiceAccount
+    name: policy-evidence-collector
+    namespace: {{ $ec.namespace }}
+---
+{{ include "ztacore.operatorDeployment" (dict "root" . "name" "policy-evidence-collector" "op" $ec "extraArgs" (list "--output=/var/lib/evidence") "volumes" (list (dict "name" "evidence" "emptyDir" (dict))) "volumeMounts" (list (dict "name" "evidence" "mountPath" "/var/lib/evidence"))) }}
+{{- end }}

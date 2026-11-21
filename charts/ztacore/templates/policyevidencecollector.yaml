@@ -1,0 +1,17 @@
+{{- if .Values.operators.policyEvidenceCollector.enabled }}
+apiVersion: ztacore.io/v1alpha1
+kind: PolicyEvidenceCollector
+metadata:
+  name: default
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ztacore.labels" . | nindent 4 }}
+    {{- include "ztacore.classificationLabels" . | nindent 4 }}
+spec:
+  outputConfigMap: {{ .Values.operators.policyEvidenceCollector.outputConfigMap | quote }}
+  collectionInterval: {{ .Values.operators.policyEvidenceCollector.collectionInterval | quote }}
+  includeGatekeeperEvidence: true
+  includeCedarEvidence: true
+  includeCiliumEvidence: true
+  includeSpireEvidence: true
+{{- end }}
