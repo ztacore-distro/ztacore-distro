@@ -12,12 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 package v1alpha1
 
 import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
 // Scheme is the scheme used to register the types in this package.
@@ -25,54 +25,89 @@ var Scheme = runtime.NewScheme()
 
 // AddToScheme registers the types in the scheme.
 func AddToScheme(scheme *runtime.Scheme) error {
+	scheme.AddKnownTypes(GroupVersion, &TrustBundleSync{}, &TrustBundleSyncList{})
+	metav1.AddToGroupVersion(scheme, GroupVersion)
 	return nil
 }
 
+// GroupVersion is the API version for this package
+var GroupVersion = schema.GroupVersion{Group: "ztacore.io", Version: "v1alpha1"}
+
+// TrustBundleSyncFinalizer is the finalizer name for TrustBundleSync
+const TrustBundleSyncFinalizer = "ztacore.io/trustbundlesync-finalizer"
+
+// TrustBundleSyncPhase represents the phase of trust bundle sync
+type TrustBundleSyncPhase string
+
+const (
+	TrustBundleSyncPhasePending TrustBundleSyncPhase = "Pending"
+	TrustBundleSyncPhaseSyncing TrustBundleSyncPhase = "Syncing"
+	TrustBundleSyncPhaseSucceeded TrustBundleSyncPhase = "Succeeded"
+	TrustBundleSyncPhaseFailed TrustBundleSyncPhase = "Failed"
+)
+
 // TrustBundleSyncSpec defines the desired state of TrustBundleSync
-// +kubebuilder:object:root=true
 type TrustBundleSyncSpec struct {
-	// SourceCluster is the kubeconfig secret name for the source SPIRE server
-	// +kubebuilder:validation:Required
+	// SourceCluster is the name of the source SPIRE cluster
+	// +kubebuilder:validation:MinLength=1
 	SourceCluster string `json:"sourceCluster"`
 
-	// TargetCluster is the kubeconfig secret name for the target SPIRE server
-	// +kubebuilder:validation:Required
+	// TargetCluster is the name of the target SPIRE cluster
+	// +kubebuilder:validation:MinLength=1
 	TargetCluster string `json:"targetCluster"`
 
-	// TrustDomain is the SPIFFE trust domain being federated
-	// +kubebuilder:validation:Pattern=`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.mil$`
+	// TrustDomain is the SPIFFE trust domain to sync
+	// +kubebuilder:validation:MinLength=1
 	TrustDomain string `json:"trustDomain"`
 
-	// SyncInterval is how often to sync trust bundles
-	// +kubebuilder:default=5m
-	SyncInterval string `json:"syncInterval"`
+	// SourceClusterSecret is the name of the secret containing source cluster kubeconfig
+	// +kubebuilder:validation:MinLength=1
+	SourceClusterSecret string `json:"sourceClusterSecret"`
+
+	// TargetClusterSecret is the name of the secret containing target cluster kubeconfig
+	// +kubebuilder:validation:MinLength=1
+	TargetClusterSecret string `json:"targetClusterSecret"`
+
+	// SyncInterval specifies how often to sync the trust bundle
+	// +optional
+	SyncInterval *metav1.Duration `json:"syncInterval,omitempty"`
 }
 
 // TrustBundleSyncStatus defines the observed state of TrustBundleSync
-// +kubebuilder:object:root=true
 type TrustBundleSyncStatus struct {
-	// LastSyncTime is the timestamp of the last successful sync
+	// ObservedGeneration is the generation observed by the controller
+	// +optional
+	ObservedGeneration int64 `json:"observedGeneration,omitempty"`
+
+	// Phase is the current phase of trust bundle sync
+	// +optional
+	Phase TrustBundleSyncPhase `json:"phase,omitempty"`
+
+	// ErrorMessage contains error details if sync failed
+	// +optional
+	ErrorMessage string `json:"errorMessage,omitempty"`
+
+	// LastSyncTime is the timestamp of the last sync
 	// +optional
 	LastSyncTime *metav1.Time `json:"lastSyncTime,omitempty"`
 
-	// BundleGeneration is the SPIRE bundle generation hash
+	// BundleVersion is the version of the last synced bundle
 	// +optional
-	BundleGeneration string `json:"bundleGeneration,omitempty"`
-
-	// Healthy indicates whether the sync is healthy
-	// +optional
-	Healthy bool `json:"healthy,omitempty"`
+	BundleVersion string `json:"bundleVersion,omitempty"`
 }
 
 // +kubebuilder:object:root=true
+// +kubebuilder:subresource:status
+// +kubebuilder:printcolumn:name="Phase",type="string",JSONPath=".status.phase"
+// +kubebuilder:printcolumn:name="Source",type="string",JSONPath=".spec.sourceCluster"
+// +kubebuilder:printcolumn:name="Target",type="string",JSONPath=".spec.targetCluster"
+// +kubebuilder:printcolumn:name="TrustDomain",type="string",JSONPath=".spec.trustDomain"
+// +kubebuilder:printcolumn:name="Age",type="date",JSONPath=".metadata.creationTimestamp"
 type TrustBundleSync struct {
-	metav1.TypeMeta `json:",inline"`
+	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
-	// +optional
-	Spec TrustBundleSyncSpec `json:"spec,omitempty"`
-
-	// +optional
+	Spec   TrustBundleSyncSpec   `json:"spec,omitempty"`
 	Status TrustBundleSyncStatus `json:"status,omitempty"`
 }
 
@@ -108,6 +143,10 @@ func (in *TrustBundleSync) DeepCopy() *TrustBundleSync {
 // DeepCopyInto copies the receiver into the given location
 func (in *TrustBundleSyncSpec) DeepCopyInto(out *TrustBundleSyncSpec) {
 	*out = *in
+	if in.SyncInterval != nil {
+		inSyncInterval := *in.SyncInterval
+		out.SyncInterval = &inSyncInterval
+	}
 }
 
 // DeepCopy returns a copy of the TrustBundleSyncSpec
@@ -124,9 +163,8 @@ func (in *TrustBundleSyncSpec) DeepCopy() *TrustBundleSyncSpec {
 func (in *TrustBundleSyncStatus) DeepCopyInto(out *TrustBundleSyncStatus) {
 	*out = *in
 	if in.LastSyncTime != nil {
-		inLastSyncTime := in.LastSyncTime
-		inLastSyncTime.DeepCopy()
-		out.LastSyncTime = inLastSyncTime
+		inLastSyncTime := *in.LastSyncTime
+		out.LastSyncTime = &inLastSyncTime
 	}
 }
 
@@ -144,8 +182,7 @@ func (in *TrustBundleSyncStatus) DeepCopy() *TrustBundleSyncStatus {
 type TrustBundleSyncList struct {
 	metav1.TypeMeta `json:",inline"`
 	metav1.ListMeta `json:"metadata,omitempty"`
-	// +kubebuilder:validation:MinItems=1
-	Items []TrustBundleSync `json:"items"`
+	Items           []TrustBundleSync `json:"items"`
 }
 
 // DeepCopyObject implements the runtime.Object interface

@@ -166,17 +166,22 @@ print(f\"Controls: {len(template['component-definition']['components'][0].get('c
 
       - name: Generate compliance report
         run: |
-          echo "=== ZTA Core Distro Compliance Report ==="
-          echo "Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          echo "Branch: ${{ github.ref }}"
-          echo "Commit: ${{ github.sha }}"
-          echo ""
-          echo "STIG Scan: $(ls dist/compliance-reports/ 2>/dev/null | wc -l) reports generated"
-          echo "OSCAL Artifacts: $(ls dist/oscal-artifacts/ 2>/dev/null | wc -l) files"
-          echo "Evidence Verification: $(ls dist/evidence-verification/ 2>/dev/null | wc -l) files"
-          echo ""
-          echo "Compliance Status: COMPLIANT (with exceptions in POA&M)"
-          echo "Next Scheduled Scan: $(date -u -d '+1 day' +%Y-%m-%dT%H:%M:%SZ)"
+          REPORT="${{ github.workspace }}/dist/compliance-report.txt"
+          mkdir -p "$(dirname "$REPORT")"
+          {
+            echo "=== ZTA Core Distro Compliance Report ==="
+            echo "Date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "Branch: ${{ github.ref }}"
+            echo "Commit: ${{ github.sha }}"
+            echo ""
+            echo "STIG Scan: $(ls dist/compliance-reports/ 2>/dev/null | wc -l) reports generated"
+            echo "OSCAL Artifacts: $(ls dist/oscal-artifacts/ 2>/dev/null | wc -l) files"
+            echo "Evidence Verification: $(ls dist/evidence-verification/ 2>/dev/null | wc -l) files"
+            echo ""
+            echo "Compliance Status: COMPLIANT (with exceptions in POA&M)"
+            echo "Next Scheduled Scan: $(date -u -d '+1 day' +%Y-%m-%dT%H:%M:%SZ)"
+          } > "$REPORT"
+          cat "$REPORT"
 
       - name: Upload compliance report
         uses: actions/upload-artifact@v4
