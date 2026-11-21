@@ -1,0 +1,41 @@
+#,Component,Current Image,Pinned Digest,Current Registry,IB Target Registry,Proposed Base Image,Migration Rationale,Status
+1,bash,cgr.dev/chainguard/bash:latest,96ab1600d945,cgr.dev,registry1.dso.mil/ironbank/ztacore/bash,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+2,bitwarden-sdk-server,ghcr.io/external-secrets/bitwarden-sdk-server,,ghcr.io,registry1.dso.mil/ironbank/ztacore/bitwarden-sdk-server,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+3,busybox,docker.io/library/busybox:1.38.0,,docker.io,registry1.dso.mil/ironbank/ztacore/busybox,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+4,cert-manager-cainjector,quay.io/jetstack/cert-manager-cainjector:v1.21.3,,quay.io,registry1.dso.mil/ironbank/ztacore/cert-manager-cainjector,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+5,cert-manager-controller,quay.io/jetstack/cert-manager-controller:v1.21.3,,quay.io,registry1.dso.mil/ironbank/ztacore/cert-manager-controller,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+6,cert-manager-startupapicheck,quay.io/jetstack/cert-manager-startupapicheck:v1.21.3,,quay.io,registry1.dso.mil/ironbank/ztacore/cert-manager-startupapicheck,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+7,cert-manager-webhook,quay.io/jetstack/cert-manager-webhook:v1.21.3,,quay.io,registry1.dso.mil/ironbank/ztacore/cert-manager-webhook,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+8,certgen,quay.io/cilium/certgen:v0.4.14,,quay.io,registry1.dso.mil/ironbank/ztacore/certgen,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+9,cilium,quay.io/cilium/cilium:v1.20.5,aa72499f075a,quay.io,registry1.dso.mil/ironbank/ztacore/cilium,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
+10,cilium-envoy,quay.io/cilium/cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359,bdef13043eba,quay.io,registry1.dso.mil/ironbank/ztacore/cilium-envoy,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
+11,classification-labeler,ghcr.io/ztacore-distro/classification-labeler:latest,,ghcr.io,registry1.dso.mil/ironbank/ztacore/classification-labeler,ubi9/ubi-micro,Digest-pinned UBI 9 micro; static Go binary; FIPS via boringcrypto (FP-02),Not Started
+12,clustermesh-apiserver,quay.io/cilium/clustermesh-apiserver:v1.20.5,,quay.io,registry1.dso.mil/ironbank/ztacore/clustermesh-apiserver,ubi9/fips,Default: UBI 9 FIPS approved base,Not Started
+13,csi-node-driver-registrar,registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.8.0,,registry.k8s.io,registry1.dso.mil/ironbank/ztacore/csi-node-driver-registrar,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+14,curl,docker.io/curl:8.20.0,,docker.io,registry1.dso.mil/ironbank/ztacore/curl,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+15,external-secrets,ghcr.io/external-secrets/external-secrets:v2.15.0,,ghcr.io,registry1.dso.mil/ironbank/ztacore/external-secrets,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+16,fake-reader,ghcr.io/open-policy-agent/fake-reader:latest,,ghcr.io,registry1.dso.mil/ironbank/ztacore/fake-reader,ubi9/fips,Default: UBI 9 FIPS approved base,Not Started
+17,gatekeeper,docker.io/gatekeeper:v3.23.1,,docker.io,registry1.dso.mil/ironbank/ztacore/gatekeeper,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+18,gatekeeper-crds,docker.io/gatekeeper-crds:v3.23.1,,docker.io,registry1.dso.mil/ironbank/ztacore/gatekeeper-crds,ubi9/fips,Go static binary; UBI 9 FIPS base,Not Started
+19,hubble-relay,quay.io/cilium/hubble-relay:v1.20.5,d0b3f5b944ad,quay.io,registry1.dso.mil/ironbank/ztacore/hubble-relay,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
+20,hubble-ui,quay.io/cilium/hubble-ui:v0.13.6,,quay.io,registry1.dso.mil/ironbank/ztacore/hubble-ui,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
+21,hubble-ui-backend,quay.io/cilium/hubble-ui-backend:v0.13.6,,quay.io,registry1.dso.mil/ironbank/ztacore/hubble-ui-backend,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
+22,kubectl,docker.io/rancher/kubectl:v1.36.0,,docker.io,registry1.dso.mil/ironbank/ztacore/kubectl,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+23,nginx-prometheus-exporter,docker.io/nginx-prometheus-exporter:0.11.0,,docker.io,registry1.dso.mil/ironbank/ztacore/nginx-prometheus-exporter,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+24,nginx-unprivileged,docker.io/nginx-unprivileged:1.24.0-alpine,,docker.io,registry1.dso.mil/ironbank/ztacore/nginx-unprivileged,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+25,oidc-discovery-provider,ghcr.io/oidc-discovery-provider,,ghcr.io,registry1.dso.mil/ironbank/ztacore/oidc-discovery-provider,ubi9/fips,Go static binary; UBI 9 FIPS base + boringcrypto,Not Started
+26,operator,quay.io/cilium/operator:v1.20.5,,quay.io,registry1.dso.mil/ironbank/ztacore/operator,ubi9/fips,Default: UBI 9 FIPS approved base,Not Started
+27,operator-generic,quay.io/cilium/operator-generic:v1.20.5,c6e7de6665aa,quay.io,registry1.dso.mil/ironbank/ztacore/operator-generic,ubi9/fips,Default: UBI 9 FIPS approved base,Not Started
+28,policy-evidence-collector,ghcr.io/ztacore-distro/policy-evidence-collector:latest,,ghcr.io,registry1.dso.mil/ironbank/ztacore/policy-evidence-collector,ubi9/ubi-micro,Digest-pinned UBI 9 micro; static Go binary; FIPS via boringcrypto (FP-02),Not Started
+29,slim-toolkit-debug,cgr.dev/chainguard/slim-toolkit-debug:latest,d717d0a2c885,cgr.dev,registry1.dso.mil/ironbank/ztacore/slim-toolkit-debug,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+30,spiffe-csi-driver,ghcr.io/spiffe/spiffe-csi-driver:0.2.3,,ghcr.io,registry1.dso.mil/ironbank/ztacore/spiffe-csi-driver,ubi9/fips,Go static binary; UBI 9 FIPS base + boringcrypto,Not Started
+31,spire-agent,ghcr.io/spiffe/spire-agent:1.15.5,,ghcr.io,registry1.dso.mil/ironbank/ztacore/spire-agent,ubi9/fips,Go static binary; UBI 9 FIPS base + boringcrypto,Not Started
+32,spire-controller-manager,ghcr.io/spiffe/spire-controller-manager:0.2.3,,ghcr.io,registry1.dso.mil/ironbank/ztacore/spire-controller-manager,ubi9/fips,Go static binary; UBI 9 FIPS base + boringcrypto,Not Started
+33,spire-server,ghcr.io/spiffe/spire-server:1.15.5,,ghcr.io,registry1.dso.mil/ironbank/ztacore/spire-server,ubi9/fips,Go static binary; UBI 9 FIPS base + boringcrypto,Not Started
+34,spire-trust-bundle-sync,ghcr.io/ztacore-distro/spire-trust-bundle-sync:latest,,ghcr.io,registry1.dso.mil/ironbank/ztacore/spire-trust-bundle-sync,ubi9/ubi-micro,Digest-pinned UBI 9 micro; static Go binary; FIPS via boringcrypto (FP-02),Not Started
+35,startup-script,quay.io/cilium/startup-script:1782916218-36ae25f,,quay.io,registry1.dso.mil/ironbank/ztacore/startup-script,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+36,tornjak-backend,ghcr.io/tornjak-backend:v1.2.2,,ghcr.io,registry1.dso.mil/ironbank/ztacore/tornjak-backend,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+37,tornjak-frontend,ghcr.io/tornjak-frontend,,ghcr.io,registry1.dso.mil/ironbank/ztacore/tornjak-frontend,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+38,wait-for-it,cgr.dev/chainguard/wait-for-it:latest,deeaccb164a6,cgr.dev,registry1.dso.mil/ironbank/ztacore/wait-for-it,ubi9-minimal/fips,Utility/sidecar; UBI 9 minimal FIPS,Not Started
+39,ztactl,ghcr.io/ztacore-distro/ztactl:latest,,ghcr.io,registry1.dso.mil/ironbank/ztacore/ztactl,ubi9/ubi-micro,Digest-pinned UBI 9 micro; static Go binary; FIPS via boringcrypto (FP-02),Not Started
+40,ztunnel,quay.io/cilium/ztunnel:v1.0.0,,quay.io,registry1.dso.mil/ironbank/ztacore/ztunnel,distroless-fips,C/BPF datapath; distroless-fips minimizes attack surface,Not Started
