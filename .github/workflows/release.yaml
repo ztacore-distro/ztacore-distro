@@ -98,7 +98,8 @@ jobs:
       - name: Sign Helm chart with cosign
         run: |
           VERSION=${RELEASE_VERSION#v}
-          cosign sign --yes oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}
+          # cosign v2 expects a registry reference, not the oci:// URL scheme.
+          cosign sign --yes ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}
 
       - name: Install syft
         run: go install github.com/anchore/syft/cmd/syft@${{ env.SYFT_VERSION }}
@@ -107,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=${RELEASE_VERSION#v}
-          CHART="oci://${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}"
+          CHART="${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}"
           syft "${CHART}" -o spdx-json > dist/ztacore-${VERSION}.sbom.spdx.json
           syft "${CHART}" -o cyclonedx-json > dist/ztacore-${VERSION}.sbom.cyclonedx.json
 
@@ -354,7 +355,7 @@ jobs:
           # Helm chart (OCI)
           cosign verify --certificate-oidc-issuer https://token.actions.githubusercontent.com \\
             --certificate-identity-regexp "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/.*" \\
-            oci://ghcr.io/ztacore-distro/ztacore:${VERSION}
+            ghcr.io/ztacore-distro/ztacore:${VERSION}
 
           # Container images
           for component in classification-labeler spire-trust-bundle-sync policy-evidence-collector ztactl; do
