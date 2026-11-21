@@ -329,6 +329,13 @@ monitoring:
 
 ## Phase 5: Automation (GitHub Actions)
 
+> **Current automation:** `.github/workflows/ironbank.yaml` validates the
+> rendered Iron Bank values on every release and on manual dispatch. Registry
+> push, signing, scanning, SBOM generation, and submission packaging jobs are
+> gated by the repository variable `IRONBANK_ENABLED=true` and require the
+> `IB_USERNAME` / `IB_PASSWORD` secrets. Until those are provisioned, the
+> validation job runs and the external-registry jobs are skipped.
+
 ### 5.1 Iron Bank Sync Workflow (`.github/workflows/ironbank-sync.yml`)
 
 ```yaml
