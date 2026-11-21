@@ -161,8 +161,8 @@ func (r *TrustBundleSyncReconciler) syncTrustBundle(ctx context.Context, sync *v
 	if err != nil {
 		return fmt.Errorf("failed to extract trust bundle from source secret %s: %w", sync.Spec.SourceClusterSecret, err)
 	}
-	if err := validateTrustBundle(bundle, sync.Spec.TrustDomain); err != nil {
-		return err
+	if validationErr := validateTrustBundle(bundle, sync.Spec.TrustDomain); validationErr != nil {
+		return validationErr
 	}
 
 	// Propagate the validated bundle to an in-cluster target secret. In
@@ -187,16 +187,16 @@ func (r *TrustBundleSyncReconciler) syncTrustBundle(ctx context.Context, sync *v
 			"trust-domain":     []byte(sync.Spec.TrustDomain),
 		},
 	}
-	if err := controllerutil.SetControllerReference(sync, bundleSecret, r.Scheme); err != nil {
-		return fmt.Errorf("failed to set controller reference on bundle secret: %w", err)
+	if ownerErr := controllerutil.SetControllerReference(sync, bundleSecret, r.Scheme); ownerErr != nil {
+		return fmt.Errorf("failed to set controller reference on bundle secret: %w", ownerErr)
 	}
 
 	existing := &corev1.Secret{}
 	err = r.Client.Get(ctx, types.NamespacedName{Name: bundleSecretName, Namespace: sync.Namespace}, existing)
 	if err != nil {
 		if errors.IsNotFound(err) {
-			if err := r.Client.Create(ctx, bundleSecret); err != nil {
-				return fmt.Errorf("failed to create bundle secret: %w", err)
+			if createErr := r.Client.Create(ctx, bundleSecret); createErr != nil {
+				return fmt.Errorf("failed to create bundle secret: %w", createErr)
 			}
 		} else {
 			return fmt.Errorf("failed to get bundle secret: %w", err)
