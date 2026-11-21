@@ -30,7 +30,6 @@ spec:
         - flow
         - port-distribution
         - icmp
-        - http
         - httpV2:exemplars=true
     flowLogs:
       enabled: true
