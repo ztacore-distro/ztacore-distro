@@ -15,7 +15,7 @@ env:
   GOLANGCI_LINT_VERSION: 'v2.15.0'
   HADOLINT_VERSION: 'v2.12.0'
   KUBESCORE_VERSION: 'v1.17.0'
-  TRIVY_VERSION: 'v0.50.0'
+  TRIVY_VERSION: 'v0.76.2'
   CHECKOV_VERSION: '3.2.151'
   KIND_VERSION: 'v0.24.0'
   HELM_VERSION: 'v3.14.0'
@@ -38,9 +38,21 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: true
 
+      # The upstream install.sh from master greps the checksums file with a
+      # substring match, so v2.15.0's new ".tar.gz.sbom.json" asset makes it
+      # compare the tarball against the SBOM hash. Download and verify exactly.
       - name: Install golangci-lint
         run: |
-          curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $(go env GOPATH)/bin ${{ env.GOLANGCI_LINT_VERSION }}
+          set -euo pipefail
+          VER="${GOLANGCI_LINT_VERSION#v}"
+          ASSET="golangci-lint-${VER}-linux-amd64.tar.gz"
+          BASE="https://github.com/golangci/golangci-lint/releases/download/${GOLANGCI_LINT_VERSION}"
+          curl -sSfL -o "/tmp/${ASSET}" "${BASE}/${ASSET}"
+          curl -sSfL -o /tmp/golangci-lint-checksums.txt "${BASE}/golangci-lint-${VER}-checksums.txt"
+          EXPECTED=$(awk -v f="${ASSET}" '$2 == f { print $1 }' /tmp/golangci-lint-checksums.txt)
+          echo "${EXPECTED}  /tmp/${ASSET}" | sha256sum -c -
+          tar -xzf "/tmp/${ASSET}" -C "$(go env GOPATH)/bin" --strip-components=1 "${ASSET%.tar.gz}/golangci-lint"
+          golangci-lint --version
 
       - name: Run golangci-lint
         run: |
