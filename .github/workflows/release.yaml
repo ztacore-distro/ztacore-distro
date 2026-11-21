@@ -111,13 +111,20 @@ jobs:
           cosign sign --yes ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}
 
       - name: Install syft
-        run: go install github.com/anchore/syft/cmd/syft@${{ env.SYFT_VERSION }}
+        run: |
+          set -euo pipefail
+          ASSET="syft_${SYFT_VERSION#v}_linux_amd64.tar.gz"
+          curl -sSfL "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/${ASSET}" \
+            | tar -xz -C "$(go env GOPATH)/bin" syft
+          syft version | head -2
 
       - name: Generate SBOM for Helm chart
         run: |
           set -euo pipefail
           VERSION=${RELEASE_VERSION#v}
-          CHART="${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztacore:${VERSION}"
+          # Scan the packaged chart directly; syft v0.17 predates reliable
+          # Helm OCI artifact support and the tgz is the exact pushed artifact.
+          CHART="dist/ztacore-${VERSION}.tgz"
           syft "${CHART}" -o spdx-json > dist/ztacore-${VERSION}.sbom.spdx.json
           syft "${CHART}" -o cyclonedx-json > dist/ztacore-${VERSION}.sbom.cyclonedx.json
 
@@ -208,7 +215,12 @@ jobs:
         run: go install github.com/sigstore/cosign/v2/cmd/cosign@${{ env.COSIGN_VERSION }}
 
       - name: Install syft
-        run: go install github.com/anchore/syft/cmd/syft@${{ env.SYFT_VERSION }}
+        run: |
+          set -euo pipefail
+          ASSET="syft_${SYFT_VERSION#v}_linux_amd64.tar.gz"
+          curl -sSfL "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/${ASSET}" \
+            | tar -xz -C "$(go env GOPATH)/bin" syft
+          syft version | head -2
 
       - name: Sign image with cosign
         run: |

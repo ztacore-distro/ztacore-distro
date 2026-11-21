@@ -191,7 +191,12 @@ jobs:
           cache: true
 
       - name: Install syft
-        run: go install github.com/anchore/syft/cmd/syft@${{ env.SYFT_VERSION }}
+        run: |
+          set -euo pipefail
+          ASSET="syft_${SYFT_VERSION#v}_linux_amd64.tar.gz"
+          curl -sSfL "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/${ASSET}" \
+            | tar -xz -C "$(go env GOPATH)/bin" syft
+          syft version | head -2
 
       - name: Generate SPDX + CycloneDX SBOMs per image
         env:
