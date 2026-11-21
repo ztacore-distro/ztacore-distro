@@ -22,6 +22,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/tools/record"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -244,19 +245,13 @@ func applyClassification(policy *v1alpha1.ClassificationPolicy, ns *corev1.Names
 	return policy.Spec.DefaultClassification
 }
 
-// namespaceMatchesLabelSelector checks if a namespace matches a label selector
+// namespaceMatchesLabelSelector checks if a namespace matches a label selector.
 func namespaceMatchesLabelSelector(ns *corev1.Namespace, selector *metav1.LabelSelector) bool {
-	if selector.MatchLabels != nil {
-		for key, value := range selector.MatchLabels {
-			if ns.Labels[key] != value {
-				return false
-			}
-		}
+	sel, err := metav1.LabelSelectorAsSelector(selector)
+	if err != nil {
+		return false
 	}
-	if len(selector.MatchExpressions) > 0 {
-		return false // MatchExpressions not implemented in this simplified version
-	}
-	return true
+	return sel.Matches(labels.Set(ns.Labels))
 }
 
 // SetupWithManager sets up the controller with the Manager.
