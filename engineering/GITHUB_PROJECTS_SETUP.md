@@ -1,6 +1,6 @@
 # GitHub Projects Setup — P0 Sprints & Partner Pipeline
 
-**Version:** 1.1  
+**Version:** 1.2  
 **Purpose:** Ready-to-import project board configurations for GitHub Projects (v2)
 
 ---
@@ -12,17 +12,14 @@
 - Created milestones #1–#5 (Iron Bank Listed, FIPS 140-3 GA, CNCF Sandbox Accepted, Air-Gap GA, Professional Edition GA)
 - Created **119 P0 issues** (one per task in `P0_SPRINT_TRACKER.xlsx`), labeled by gap area and sprint, assigned to the matching milestone
 - Added issue templates: `.github/ISSUE_TEMPLATE/p0-task.yml`, `.github/ISSUE_TEMPLATE/blocker.yml`
+- Created the three Projects v2 boards and all custom fields, and added all 119 issues to the P0 board:
+  - [P0 Market Readiness](https://github.com/orgs/ztacore-distro/projects/1) (#1)
+  - [Partner Pipeline](https://github.com/orgs/ztacore-distro/projects/2) (#2)
+  - [Evidence Pilots](https://github.com/orgs/ztacore-distro/projects/3) (#3)
 
-**Blocked — requires a one-time scope refresh by a maintainer:**
-The stored `gh` token lacks `read:project` / `project` scopes, so the three Projects v2 boards, custom fields, and views were not created. Run:
+`GITHUB_PROJECTS_CREATE.sh` is idempotent (projects, fields, and project items are skipped if present). It caches field listings per project to reduce GraphQL calls — useful because GitHub enforces a GraphQL rate limit, so avoid repeated runs in a short window.
 
-```bash
-gh auth refresh --hostname github.com -s read:project -s project
-# approve the device code in the browser, then:
-./engineering/GITHUB_PROJECTS_CREATE.sh
-```
-
-`GITHUB_PROJECTS_CREATE.sh` is idempotent: it creates the three projects, adds the custom fields listed below, and adds all 119 P0 issues to the P0 board. Views, grouping/filtering, and workflow automations still need to be configured in the UI (or via GraphQL) per the specs below.
+**Still manual:** views (Kanban/Roadmap/filters), grouping/sorting configuration, and workflow automations — configure in the UI or via GraphQL per the specs below.
 
 ---
 

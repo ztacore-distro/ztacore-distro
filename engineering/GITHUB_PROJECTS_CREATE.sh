@@ -31,21 +31,32 @@ create_project() {
   if [[ -z "$num" ]]; then
     gh project create --owner "$ORG" --title "$title" >/dev/null
     num=$(project_number "$title")
-    echo "  + created project '$title' (#$num)"
+    echo "  + created project '$title' (#$num)" >&2
   else
-    echo "  = project '$title' already exists (#$num)"
+    echo "  = project '$title' already exists (#$num)" >&2
   fi
+  # Only the project number goes to stdout so callers can capture it.
   echo "$num"
 }
 
+declare -A FIELD_CACHE
+
 field_names() {
-  gh project field-list "$1" --owner "$ORG" --format json \
-    | jq -r '.fields[]?.name // empty'
+  local num="$1" out
+  if [[ -z "${FIELD_CACHE[$num]:-}" ]]; then
+    if ! out=$(gh project field-list "$num" --owner "$ORG" --format json --limit 100 2>&1); then
+      echo "ERROR: could not list fields for project #$num: $out" >&2
+      return 1
+    fi
+    FIELD_CACHE[$num]=$(jq -r '.fields[]?.name // empty' <<<"$out")
+  fi
+  printf '%s\n' "${FIELD_CACHE[$num]}"
 }
 
 add_field() {
-  local num="$1" name="$2" type="$3" opts="${4:-}"
-  if field_names "$num" | grep -Fxq "$name"; then
+  local num="$1" name="$2" type="$3" opts="${4:-}" names
+  names=$(field_names "$num") || return 1
+  if grep -Fxq "$name" <<<"$names"; then
     echo "    = field '$name' exists"
     return
   fi
