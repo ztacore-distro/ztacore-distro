@@ -326,10 +326,13 @@ jobs:
 
       - name: Wait for pods
         run: |
-          kubectl wait --for=condition=ready pod -l app=spire-server -n ztacore --timeout=120s
-          kubectl wait --for=condition=ready pod -l app=spire-agent -n ztacore --timeout=120s
-          kubectl wait --for=condition=ready pod -l app=gatekeeper -n gatekeeper-system --timeout=120s
-          kubectl wait --for=condition=ready pod -l k8s-app=cilium -n kube-system --timeout=120s
+          # The chart deploys these workloads into the release namespace (ztacore)
+          # using Helm's standard app.kubernetes.io labels, except Cilium which
+          # keeps k8s-app. Keep selectors aligned with the rendered manifests.
+          kubectl wait --for=condition=ready pod -l 'app.kubernetes.io/name=server,app.kubernetes.io/component=server' -n ztacore --timeout=120s
+          kubectl wait --for=condition=ready pod -l 'app.kubernetes.io/name=agent' -n ztacore --timeout=120s
+          kubectl wait --for=condition=ready pod -l 'app=gatekeeper' -n ztacore --timeout=120s
+          kubectl wait --for=condition=ready pod -l 'k8s-app=cilium' -n ztacore --timeout=120s
 
       - name: Run integration checks
         run: |
