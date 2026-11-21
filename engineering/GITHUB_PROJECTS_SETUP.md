@@ -351,7 +351,7 @@ template: custom
 - **Auto-add sub-issues to project**, **Auto-close issue**
 
 ### Custom Actions workflow — `.github/workflows/project-automation.yml`
-Implemented with `actions/github-script@v7` and the Projects v2 REST API. Triggers on P0 issue events and maps them to the project's Status option IDs:
+Implemented with `actions/github-script@v8` and the Projects v2 REST API. Triggers on P0 issue events and maps them to the project's Status option IDs:
 
 | Issue event | Status |
 |-------------|--------|
