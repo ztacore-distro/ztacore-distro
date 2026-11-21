@@ -70,7 +70,10 @@ jobs:
         uses: github/codeql-action/upload-sarif@v3
         if: always()
         with:
-          sarif_file: dist/compliance/*.sarif
+          # upload-sarif takes a file or directory, not a glob pattern.
+          # Checkov writes its SARIF into a nested directory, so upload the
+          # single Trivy SARIF explicitly (category "stig").
+          sarif_file: dist/compliance/trivy-fs.sarif
           category: stig
 
       - name: Upload compliance artifacts
