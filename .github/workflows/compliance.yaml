@@ -71,9 +71,28 @@ jobs:
       - name: Run STIG compliance scan
         run: bash compliance/stig/scan.sh
 
+      # Code scanning requires GitHub Advanced Security. This private repo is
+      # on the Free plan, so upload the SARIF as an artifact below instead.
+      - name: Check code scanning availability
+        id: code-scanning
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl -sS -o /tmp/code-scanning.json -w '%{http_code}' \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H 'Accept: application/vnd.github+json' \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/code-scanning/alerts" || true)
+          if [ "$status" = "200" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Code scanning unavailable (HTTP ${status}); skipping SARIF upload."
+            cat /tmp/code-scanning.json 2>/dev/null || true
+          fi
+
       - name: Upload SARIF results
         uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        if: always() && steps.code-scanning.outputs.available == 'true'
         with:
           # upload-sarif takes a file or directory, not a glob pattern.
           # Checkov writes its SARIF into a nested directory, so upload the

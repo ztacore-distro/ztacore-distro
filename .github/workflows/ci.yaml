@@ -10,6 +10,11 @@ on:
     - cron: '0 2 * * 1'  # Weekly on Monday 2 AM UTC
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+  security-events: write
+
 env:
   GO_VERSION: '1.26.0'
   GOLANGCI_LINT_VERSION: 'v2.15.0'
@@ -182,28 +187,50 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Code scanning requires GitHub Advanced Security. This private repo is
+      # on the Free plan, so scan results are retained as artifacts instead.
+      - name: Check code scanning availability
+        id: code-scanning
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(curl -sS -o /tmp/code-scanning.json -w '%{http_code}' \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H 'Accept: application/vnd.github+json' \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/code-scanning/alerts" || true)
+          if [ "$status" = "200" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Code scanning unavailable (HTTP ${status}); skipping SARIF upload."
+            cat /tmp/code-scanning.json 2>/dev/null || true
+          fi
+
       - name: Install Trivy
         run: |
           curl -sSfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b $(go env GOPATH)/bin ${{ env.TRIVY_VERSION }}
 
       - name: Run Trivy filesystem scan
-        run: trivy fs --severity HIGH,CRITICAL --exit-code 1 --format sarif -o trivy-fs.sarif .
+        run: |
+          mkdir -p dist/sarif/trivy
+          trivy fs --severity HIGH,CRITICAL --exit-code 1 --format sarif -o dist/sarif/trivy/trivy-fs.sarif .
 
       - name: Run Trivy image scans
         run: |
+          mkdir -p dist/sarif/trivy
           for dir in operators/*/; do
             if [ -f "$dir/Dockerfile" ]; then
               name=$(basename $dir)
               docker build -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:scan $dir
-              trivy image --severity HIGH,CRITICAL --exit-code 1 --format sarif -o trivy-${name}.sarif ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:scan
+              trivy image --severity HIGH,CRITICAL --exit-code 1 --format sarif -o dist/sarif/trivy/trivy-${name}.sarif ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:scan
             fi
           done
 
       - name: Upload Trivy results
         uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        if: always() && steps.code-scanning.outputs.available == 'true'
         with:
-          sarif_file: trivy-*.sarif
+          sarif_file: dist/sarif/trivy
           category: trivy
 
       - name: Install Checkov
@@ -214,7 +241,7 @@ jobs:
 
       - name: Upload Checkov results
         uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        if: always() && steps.code-scanning.outputs.available == 'true'
         with:
           sarif_file: checkov.sarif
           category: checkov
