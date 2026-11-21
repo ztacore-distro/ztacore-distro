@@ -1,0 +1,30 @@
+# Ignore all docs/ (pre-existing ADRs, runbooks with specific format)
+docs/
+# Ignore sales/marketing docs
+sales/
+# Ignore partnerships docs
+partnerships/
+# Ignore engineering sprint plans
+engineering/
+# Ignore fundraising docs
+fundraising/
+# Ignore compliance
+compliance/
+# Ignore ROADMAP
+ROADMAP.md
+# Ignore MARKETABILITY
+MARKETABILITY_DEEP_DIVE.md
+# Ignore IRONBANK docs
+IRONBANK*.md
+# Ignore CONDUCT
+CONDUCT.md
+# Ignore CHANGELOG
+CHANGELOG.md
+# Ignore CNCF application docs
+CNCF*.md
+# Ignore node_modules
+node_modules/
+# Ignore dist
+dist/
+# Ignore BATTLECARDS
+sales/BATTLECARDS.md

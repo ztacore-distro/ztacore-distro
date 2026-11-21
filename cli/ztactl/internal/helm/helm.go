@@ -12,21 +12,42 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 package helm
 
 import (
+	"context"
 	"fmt"
+	"os/exec"
 )
 
 // InstallChart installs a Helm chart with the given values
-func InstallChart(chart, release, namespace, valuesFile string) error {
-	fmt.Printf("Installing chart %s as release %s in namespace %s with values %s\n",
-		chart, release, namespace, valuesFile)
-	return nil
+func InstallChart(ctx context.Context, chart, release, namespace, valuesFile string, dryRun bool) error {
+	args := []string{"install"}
+	if dryRun {
+		args = append(args, "--dry-run")
+	}
+	args = append(args, release, chart, "--namespace", namespace)
+	if valuesFile != "" {
+		args = append(args, "--values", valuesFile)
+	}
+
+	cmd := exec.CommandContext(ctx, "helm", args...)
+	out, err := cmd.CombinedOutput()
+	fmt.Print(string(out))
+	return err
 }
 
 // TemplateChart renders a Helm chart to YAML
-func TemplateChart(chart, release, namespace, valuesFile string) (string, error) {
-	return fmt.Sprintf("rendered chart %s for release %s", chart, release), nil
+func TemplateChart(ctx context.Context, chart, release, namespace, valuesFile string) (string, error) {
+	args := []string{"template", release, chart, "--namespace", namespace}
+	if valuesFile != "" {
+		args = append(args, "--values", valuesFile)
+	}
+
+	cmd := exec.CommandContext(ctx, "helm", args...)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("helm template failed: %w: %s", err, out)
+	}
+	return string(out), nil
 }

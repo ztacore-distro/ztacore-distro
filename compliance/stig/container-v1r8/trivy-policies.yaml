@@ -5,7 +5,7 @@
 metadata:
   name: "stig-container-vulnerability-thresholds"
   category: "Container"
-severity: "high"
+  severity: "high"
 
 # Fail on CRITICAL and HIGH vulnerabilities
 severity_threshold: "HIGH"

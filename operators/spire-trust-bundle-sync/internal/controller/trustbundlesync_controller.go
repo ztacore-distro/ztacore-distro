@@ -35,7 +35,7 @@ import (
 
 // TrustBundleSyncReconciler reconciles a TrustBundleSync object
 type TrustBundleSyncReconciler struct {
-	client.Client
+	Client   client.Client
 	Scheme   *runtime.Scheme
 	Recorder record.EventRecorder
 }
@@ -46,13 +46,14 @@ type TrustBundleSyncReconciler struct {
 // +kubebuilder:rbac:groups="",resources=secrets,verbs=get;list;watch
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list;watch;create;update;patch
 
+// Reconcile is part of the main reconciliation loop for TrustBundleSync.
 func (r *TrustBundleSyncReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	logger := log.FromContext(ctx)
 	logger.Info("Reconciling TrustBundleSync", "name", req.Name, "namespace", req.Namespace)
 
 	// Fetch the TrustBundleSync instance
 	sync := &v1alpha1.TrustBundleSync{}
-	if err := r.Get(ctx, req.NamespacedName, sync); err != nil {
+	if err := r.Client.Get(ctx, req.NamespacedName, sync); err != nil {
 		if errors.IsNotFound(err) {
 			logger.Info("TrustBundleSync resource not found. Ignoring since object must be deleted.")
 			return ctrl.Result{}, nil
@@ -64,10 +65,10 @@ func (r *TrustBundleSyncReconciler) Reconcile(ctx context.Context, req ctrl.Requ
 	// Add finalizer if not present
 	if !controllerutil.ContainsFinalizer(sync, v1alpha1.TrustBundleSyncFinalizer) {
 		controllerutil.AddFinalizer(sync, v1alpha1.TrustBundleSyncFinalizer)
-		if err := r.Update(ctx, sync); err != nil {
+		if err := r.Client.Update(ctx, sync); err != nil {
 			return ctrl.Result{}, err
 		}
-		return ctrl.Result{Requeue: true}, nil
+		return ctrl.Result{RequeueAfter: time.Second}, nil
 	}
 
 	// Handle deletion
@@ -89,10 +90,10 @@ func (r *TrustBundleSyncReconciler) reconcileSync(ctx context.Context, sync *v1a
 		sync.Status.Phase = v1alpha1.TrustBundleSyncPhaseSyncing
 		now := metav1.Now()
 		sync.Status.LastSyncTime = &now
-		if err := r.Status().Update(ctx, sync); err != nil {
+		if err := r.Client.Status().Update(ctx, sync); err != nil {
 			return ctrl.Result{}, err
 		}
-		return ctrl.Result{Requeue: true}, nil
+		return ctrl.Result{RequeueAfter: time.Second}, nil
 	}
 
 	// Perform the trust bundle sync
@@ -102,7 +103,7 @@ func (r *TrustBundleSyncReconciler) reconcileSync(ctx context.Context, sync *v1a
 		sync.Status.ErrorMessage = err.Error()
 		now := metav1.Now()
 		sync.Status.LastSyncTime = &now
-		if updateErr := r.Status().Update(ctx, sync); updateErr != nil {
+		if updateErr := r.Client.Status().Update(ctx, sync); updateErr != nil {
 			return ctrl.Result{}, updateErr
 		}
 		r.Recorder.Eventf(sync, corev1.EventTypeWarning, "SyncFailed", "Trust bundle sync failed: %v", err)
@@ -115,7 +116,7 @@ func (r *TrustBundleSyncReconciler) reconcileSync(ctx context.Context, sync *v1a
 	now := metav1.Now()
 	sync.Status.LastSyncTime = &now
 
-	if err := r.Status().Update(ctx, sync); err != nil {
+	if err := r.Client.Status().Update(ctx, sync); err != nil {
 		return ctrl.Result{}, err
 	}
 
@@ -147,7 +148,7 @@ func (r *TrustBundleSyncReconciler) syncTrustBundle(ctx context.Context, sync *v
 
 	// Fetch source cluster secret
 	sourceSecret := &corev1.Secret{}
-	err := r.Get(ctx, types.NamespacedName{
+	err := r.Client.Get(ctx, types.NamespacedName{
 		Name:      sync.Spec.SourceClusterSecret,
 		Namespace: sync.Namespace,
 	}, sourceSecret)
@@ -160,7 +161,7 @@ func (r *TrustBundleSyncReconciler) syncTrustBundle(ctx context.Context, sync *v
 
 	// Fetch target cluster secret
 	targetSecret := &corev1.Secret{}
-	err = r.Get(ctx, types.NamespacedName{
+	err = r.Client.Get(ctx, types.NamespacedName{
 		Name:      sync.Spec.TargetClusterSecret,
 		Namespace: sync.Namespace,
 	}, targetSecret)
@@ -196,7 +197,7 @@ func (r *TrustBundleSyncReconciler) handleDeletion(ctx context.Context, sync *v1
 
 	// Remove finalizer
 	controllerutil.RemoveFinalizer(sync, v1alpha1.TrustBundleSyncFinalizer)
-	if err := r.Update(ctx, sync); err != nil {
+	if err := r.Client.Update(ctx, sync); err != nil {
 		return ctrl.Result{}, err
 	}
 

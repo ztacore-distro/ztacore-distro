@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// +groupName=ztacore.io
 package v1alpha1
 
 import (
@@ -39,11 +40,16 @@ const PolicyEvidenceCollectorFinalizer = "ztacore.io/policyevidencecollector-fin
 // EvidenceCollectionPhase represents the phase of evidence collection
 type EvidenceCollectionPhase string
 
+// Evidence collection phases.
 const (
-	EvidenceCollectionPhasePending    EvidenceCollectionPhase = "Pending"
+	// EvidenceCollectionPhasePending indicates collection is pending.
+	EvidenceCollectionPhasePending EvidenceCollectionPhase = "Pending"
+	// EvidenceCollectionPhaseCollecting indicates collection is in progress.
 	EvidenceCollectionPhaseCollecting EvidenceCollectionPhase = "Collecting"
-	EvidenceCollectionPhaseSucceeded  EvidenceCollectionPhase = "Succeeded"
-	EvidenceCollectionPhaseFailed     EvidenceCollectionPhase = "Failed"
+	// EvidenceCollectionPhaseSucceeded indicates collection succeeded.
+	EvidenceCollectionPhaseSucceeded EvidenceCollectionPhase = "Succeeded"
+	// EvidenceCollectionPhaseFailed indicates collection failed.
+	EvidenceCollectionPhaseFailed EvidenceCollectionPhase = "Failed"
 )
 
 // PolicyEvidenceCollectorSpec defines the desired state of PolicyEvidenceCollector
@@ -97,6 +103,7 @@ type PolicyEvidenceCollectorStatus struct {
 	LastCollectionTime *metav1.Time `json:"lastCollectionTime,omitempty"`
 }
 
+// PolicyEvidenceCollector is the Schema for the policyevidencecollectors API.
 // +kubebuilder:object:root=true
 // +kubebuilder:subresource:status
 // +kubebuilder:printcolumn:name="Phase",type="string",JSONPath=".status.phase"
@@ -177,6 +184,7 @@ func (in *PolicyEvidenceCollectorStatus) DeepCopy() *PolicyEvidenceCollectorStat
 	return out
 }
 
+// PolicyEvidenceCollectorList contains a list of PolicyEvidenceCollector.
 // +kubebuilder:object:root=true
 type PolicyEvidenceCollectorList struct {
 	metav1.TypeMeta `json:",inline"`

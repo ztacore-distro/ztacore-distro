@@ -35,6 +35,9 @@ Thumbs.db
 # Kubernetes
 *.yaml.bak
 
+# GolangCI config backups
+*.bck.yml
+
 # Go
 vendor/
 

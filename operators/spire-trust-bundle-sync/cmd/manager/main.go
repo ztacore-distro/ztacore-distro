@@ -69,7 +69,7 @@ func main() {
 	if err = (&controller.TrustBundleSyncReconciler{
 		Client:   mgr.GetClient(),
 		Scheme:   mgr.GetScheme(),
-		Recorder: mgr.GetEventRecorderFor("spire-trust-bundle-sync-controller"),
+		Recorder: mgr.GetEventRecorderFor("spire-trust-bundle-sync-controller"), //nolint:staticcheck // TODO: migrate to events.EventRecorder
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "TrustBundleSync")
 		os.Exit(1)

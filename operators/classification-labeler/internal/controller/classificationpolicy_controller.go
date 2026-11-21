@@ -34,7 +34,7 @@ import (
 
 // ClassificationPolicyReconciler reconciles a ClassificationPolicy object
 type ClassificationPolicyReconciler struct {
-	client.Client
+	Client   client.Client
 	Scheme   *runtime.Scheme
 	Recorder record.EventRecorder
 }
@@ -44,13 +44,14 @@ type ClassificationPolicyReconciler struct {
 // +kubebuilder:rbac:groups=ztacore.io,resources=classificationpolicies/finalizers,verbs=update
 // +kubebuilder:rbac:groups="",resources=namespaces,verbs=get;list;watch;update;patch
 
+// Reconcile is part of the main reconciliation loop for ClassificationPolicy.
 func (r *ClassificationPolicyReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	logger := log.FromContext(ctx)
 	logger.Info("Reconciling ClassificationPolicy", "name", req.Name, "namespace", req.Namespace)
 
 	// Fetch the ClassificationPolicy instance
 	policy := &v1alpha1.ClassificationPolicy{}
-	if err := r.Get(ctx, req.NamespacedName, policy); err != nil {
+	if err := r.Client.Get(ctx, req.NamespacedName, policy); err != nil {
 		if errors.IsNotFound(err) {
 			logger.Info("ClassificationPolicy resource not found. Ignoring since object must be deleted.")
 			return ctrl.Result{}, nil
@@ -62,10 +63,10 @@ func (r *ClassificationPolicyReconciler) Reconcile(ctx context.Context, req ctrl
 	// Add finalizer if not present
 	if !controllerutil.ContainsFinalizer(policy, v1alpha1.ClassificationPolicyFinalizer) {
 		controllerutil.AddFinalizer(policy, v1alpha1.ClassificationPolicyFinalizer)
-		if err := r.Update(ctx, policy); err != nil {
+		if err := r.Client.Update(ctx, policy); err != nil {
 			return ctrl.Result{}, err
 		}
-		return ctrl.Result{Requeue: true}, nil
+		return ctrl.Result{RequeueAfter: time.Second}, nil
 	}
 
 	// Handle deletion
@@ -82,7 +83,7 @@ func (r *ClassificationPolicyReconciler) reconcilePolicy(ctx context.Context, po
 
 	// List all namespaces that match the policy selectors
 	namespaceList := &corev1.NamespaceList{}
-	if err := r.List(ctx, namespaceList); err != nil {
+	if err := r.Client.List(ctx, namespaceList); err != nil {
 		logger.Error(err, "Failed to list namespaces")
 		return ctrl.Result{}, err
 	}
@@ -134,7 +135,7 @@ func (r *ClassificationPolicyReconciler) reconcilePolicy(ctx context.Context, po
 	now := metav1.Now()
 	policy.Status.LastUpdated = &now
 
-	if err := r.Status().Update(ctx, policy); err != nil {
+	if err := r.Client.Status().Update(ctx, policy); err != nil {
 		logger.Error(err, "Failed to update ClassificationPolicy status")
 		return ctrl.Result{}, err
 	}
@@ -159,7 +160,7 @@ func (r *ClassificationPolicyReconciler) applyClassificationLabel(ctx context.Co
 	}
 	ns.Labels["classification"] = classification
 
-	return r.Update(ctx, ns)
+	return r.Client.Update(ctx, ns)
 }
 
 func (r *ClassificationPolicyReconciler) handleDeletion(ctx context.Context, policy *v1alpha1.ClassificationPolicy) (ctrl.Result, error) {
@@ -168,7 +169,7 @@ func (r *ClassificationPolicyReconciler) handleDeletion(ctx context.Context, pol
 
 	// Remove classification labels from managed namespaces
 	namespaceList := &corev1.NamespaceList{}
-	if err := r.List(ctx, namespaceList); err != nil {
+	if err := r.Client.List(ctx, namespaceList); err != nil {
 		logger.Error(err, "Failed to list namespaces during deletion")
 		return ctrl.Result{}, err
 	}
@@ -192,7 +193,7 @@ func (r *ClassificationPolicyReconciler) handleDeletion(ctx context.Context, pol
 
 		if matched && ns.Labels["classification"] != "" {
 			delete(ns.Labels, "classification")
-			if err := r.Update(ctx, &ns); err != nil {
+			if err := r.Client.Update(ctx, &ns); err != nil {
 				logger.Error(err, "Failed to remove classification label during deletion", "namespace", ns.Name)
 				continue
 			}
@@ -202,7 +203,7 @@ func (r *ClassificationPolicyReconciler) handleDeletion(ctx context.Context, pol
 
 	// Remove finalizer
 	controllerutil.RemoveFinalizer(policy, v1alpha1.ClassificationPolicyFinalizer)
-	if err := r.Update(ctx, policy); err != nil {
+	if err := r.Client.Update(ctx, policy); err != nil {
 		return ctrl.Result{}, err
 	}
 

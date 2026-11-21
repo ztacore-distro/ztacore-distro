@@ -2,6 +2,7 @@
 # These policies enforce Kubernetes STIG requirements
 
 # Policy: CKV_K8S_STIG_001 - No privileged containers
+---
 metadata:
   name: "no-privileged-containers"
   category: "Kubernetes"
@@ -21,6 +22,7 @@ description: |
   host resources, violating the least privilege principle.
 
 # Policy: CKV_K8S_STIG_002 - No hostPath volumes
+---
 metadata:
   name: "no-hostpath-volumes"
   category: "Kubernetes"
@@ -37,6 +39,7 @@ description: |
   creating a container escape risk.
 
 # Policy: CKV_K8S_STIG_003 - No hostNetwork
+---
 metadata:
   name: "no-hostnetwork"
   category: "Kubernetes"
@@ -53,6 +56,7 @@ description: |
   namespace, bypassing network isolation.
 
 # Policy: CKV_K8S_STIG_004 - Read-only root filesystem
+---
 metadata:
   name: "read-only-root-filesystem"
   category: "Kubernetes"
@@ -69,6 +73,7 @@ description: |
   container filesystem.
 
 # Policy: CKV_K8S_STIG_005 - Drop ALL capabilities
+---
 metadata:
   name: "drop-all-capabilities"
   category: "Kubernetes"
@@ -85,6 +90,7 @@ description: |
   be added back.
 
 # Policy: CKV_K8S_STIG_006 - Non-root user
+---
 metadata:
   name: "run-as-non-root"
   category: "Kubernetes"
@@ -101,6 +107,7 @@ description: |
   Running as root increases the impact of container escape.
 
 # Policy: CKV_K8S_STIG_007 - Seccomp profile
+---
 metadata:
   name: "seccomp-profile-runtime-default"
   category: "Kubernetes"
@@ -118,6 +125,7 @@ description: |
   Seccomp restricts the system calls available to containers.
 
 # Policy: CKV_K8S_STIG_008 - Resource limits
+---
 metadata:
   name: "resource-limits"
   category: "Kubernetes"
@@ -135,6 +143,7 @@ description: |
   exhaustion.
 
 # Policy: CKV_K8S_STIG_009 - Classification labels
+---
 metadata:
   name: "classification-labels"
   category: "Kubernetes"
@@ -151,6 +160,7 @@ description: |
   classification labels for data handling and access control.
 
 # Policy: CKV_K8S_STIG_010 - No hostPID/hostIPC
+---
 metadata:
   name: "no-hostpid-hostipc"
   category: "Kubernetes"

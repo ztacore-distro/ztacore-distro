@@ -2,6 +2,7 @@
 # Based on Container Security STIG requirements
 
 # Rule: STIG-CONTAINER-001 - No root user
+---
 metadata:
   name: "no-root-user"
   category: "Container"
@@ -17,6 +18,7 @@ description: |
   Running as root increases the impact of container escape vulnerabilities.
 
 # Rule: STIG-CONTAINER-002 - No latest tag
+---
 metadata:
   name: "no-latest-tag"
   category: "Container"
@@ -32,6 +34,7 @@ description: |
   image changes.
 
 # Rule: STIG-CONTAINER-003 - No secrets in Dockerfile
+---
 metadata:
   name: "no-secrets"
   category: "Container"
@@ -46,6 +49,7 @@ description: |
   in container images. Use external secret management instead.
 
 # Rule: STIG-CONTAINER-004 - Non-root filesystem
+---
 metadata:
   name: "read-only-rootfs"
   category: "Container"
@@ -59,6 +63,7 @@ description: |
   read-only to prevent unauthorized modifications.
 
 # Rule: STIG-CONTAINER-005 - Health checks
+---
 metadata:
   name: "health-check"
   category: "Container"
@@ -72,6 +77,7 @@ description: |
   for container monitoring and automatic recovery.
 
 # Rule: STIG-CONTAINER-006 - Minimal base image
+---
 metadata:
   name: "minimal-base-image"
   category: "Container"
@@ -86,6 +92,7 @@ description: |
   to reduce attack surface.
 
 # Rule: STIG-CONTAINER-007 - Image scanning
+---
 metadata:
   name: "image-scanning"
   category: "Container"
@@ -100,6 +107,7 @@ description: |
   scanned for vulnerabilities and have SBOMs generated.
 
 # Rule: STIG-CONTAINER-008 - No privileged ports
+---
 metadata:
   name: "no-privileged-ports"
   category: "Container"

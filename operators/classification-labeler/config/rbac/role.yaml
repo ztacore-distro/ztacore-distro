@@ -21,24 +21,17 @@ rules:
         - replicasets
         - jobs
         - cronjobs
+        - classificationpolicies
+        - classificationpolicies/status
       verbs:
         - get
         - list
         - watch
         - update
         - patch
-    resources:
-      - classificationpolicies
-      - classificationpolicies/status
-    verbs:
-      - get
-      - list
-      - watch
-      - create
-      - update
-      - patch
-      - delete
-      - deletecollection
+        - create
+        - delete
+        - deletecollection
   - apiGroups:
       - apiextensions.k8s.io
       - policy

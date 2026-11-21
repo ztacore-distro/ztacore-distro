@@ -69,7 +69,7 @@ func main() {
 	if err = (&controller.ClassificationPolicyReconciler{
 		Client:   mgr.GetClient(),
 		Scheme:   mgr.GetScheme(),
-		Recorder: mgr.GetEventRecorderFor("classification-labeler-controller"),
+		Recorder: mgr.GetEventRecorderFor("classification-labeler-controller"), //nolint:staticcheck // TODO: migrate to events.EventRecorder
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "ClassificationPolicy")
 		os.Exit(1)

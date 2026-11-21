@@ -23,7 +23,7 @@ demo: ## Run demo via CLI
 	@go run $(MAIN_PATH) demo
 
 deploy: ## Deploy via CLI (requires --values flag)
-	@go run $(MAIN_PATH) deploy --values values.yaml --overlay prod
+	@go run $(MAIN_PATH) deploy --values values.yaml
 
 evidence: ## Generate evidence via CLI
 	@go run $(MAIN_PATH) evidence --output evidence.json
