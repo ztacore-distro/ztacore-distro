@@ -378,13 +378,33 @@ jobs:
           kind create cluster --config demo/kind-config.yaml --name ztacore-evidence
           kubectl cluster-info --context kind-ztacore-evidence
 
+      # The chart deploys the operators from GHCR refs that are not published
+      # during CI. Build them locally and load them into kind so the release
+      # can become ready without pulling external images.
+      - name: Load operator images into kind
+        run: |
+          for dir in operators/*/; do
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename "$dir")
+              image="${GHCR_REGISTRY}/${PROJECT_NAME}/${name}:latest"
+              docker build -t "$image" "$dir"
+              kind load docker-image --name ztacore-evidence "$image"
+            fi
+          done
+
       - name: Deploy chart
         run: |
           helm dependency update charts/ztacore
-          helm install ztacore charts/ztacore -n ztacore --create-namespace \
+          if ! helm install ztacore charts/ztacore -n ztacore --create-namespace \
             --set global.classification=CUI \
             --set global.trustDomain=evidence.example.mil \
-            --wait --timeout=10m
+            --wait --timeout=10m; then
+            echo "Helm install failed; collecting cluster diagnostics"
+            kubectl get pods -A -o wide || true
+            kubectl get events -A --sort-by=.lastTimestamp | tail -100 || true
+            kubectl describe pods -n ztacore || true
+            exit 1
+          fi
 
       - name: Wait for policy evidence collector
         run: |
