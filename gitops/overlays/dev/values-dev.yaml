@@ -43,7 +43,7 @@ cilium:
         - flow
         - port-distribution
         - icmp
-        - http
+        - httpV2:exemplars=true
   networkPolicy:
     enforcementMode: "Always"
 
