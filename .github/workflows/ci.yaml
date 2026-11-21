@@ -132,9 +132,9 @@ jobs:
       - name: Build operators
         run: |
           for dir in operators/*/; do
-            if [ -f "$$dir/go.mod" ]; then
-              echo "Building $$(basename $$dir)..."
-              (cd $$dir && CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/manager ./cmd/manager)
+            if [ -f "$dir/go.mod" ]; then
+              echo "Building $(basename $dir)..."
+              (cd $dir && CGO_ENABLED=0 go build -ldflags="-s -w" -o bin/manager ./cmd/manager)
             fi
           done
 
@@ -156,9 +156,9 @@ jobs:
       - name: Build Docker images
         run: |
           for dir in operators/*/; do
-            if [ -f "$$dir/Dockerfile" ]; then
-              name=$$(basename $$dir)
-              docker buildx build --load -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$$name:latest $$dir
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename $dir)
+              docker buildx build --load -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:latest $dir
             fi
           done
           if [ -f "cli/ztactl/Dockerfile" ]; then
@@ -192,10 +192,10 @@ jobs:
       - name: Run Trivy image scans
         run: |
           for dir in operators/*/; do
-            if [ -f "$$dir/Dockerfile" ]; then
-              name=$$(basename $$dir)
-              docker build -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$$name:scan $$dir
-              trivy image --severity HIGH,CRITICAL --exit-code 1 --format sarif -o trivy-$${name}.sarif ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$$name:scan
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename $dir)
+              docker build -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:scan $dir
+              trivy image --severity HIGH,CRITICAL --exit-code 1 --format sarif -o trivy-${name}.sarif ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:scan
             fi
           done
 
@@ -384,8 +384,8 @@ jobs:
           ls -la dist/
           ls -la bin/
           for dir in operators/*/; do
-            if [ -f "$$dir/go.mod" ]; then
-              test -f $$dir/bin/manager || (echo "Missing binary in $$dir" && exit 1)
+            if [ -f "$dir/go.mod" ]; then
+              test -f $dir/bin/manager || (echo "Missing binary in $dir" && exit 1)
             fi
           done
           test -f bin/ztactl || (echo "Missing ztactl binary" && exit 1)
