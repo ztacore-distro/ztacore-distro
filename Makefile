@@ -88,6 +88,10 @@ build-fips: BIN_DIR = bin/fips
 build-fips: export GOFIPS140 = $(FIPS_MODULE_VERSION)
 build-fips: build-operators build-cli ## Build FIPS 140-3 variants of all binaries
 
+.PHONY: fips-build-report
+fips-build-report: build-fips ## Generate machine-readable FIPS build report
+	@bash scripts/fips-build-report.sh dist/fips-build-report.json
+
 .PHONY: build-chart
 build-chart: ## Package Helm chart
 	@echo "$(BLUE)Packaging Helm chart...$(NC)"

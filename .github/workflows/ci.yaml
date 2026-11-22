@@ -220,6 +220,9 @@ jobs:
               -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:fips" cli/ztactl
           fi
 
+      - name: Generate FIPS build report
+        run: bash scripts/fips-build-report.sh dist/fips-build-report.json
+
       - name: Upload FIPS artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -227,6 +230,7 @@ jobs:
           path: |
             bin/fips/
             operators/*/bin/fips/
+            dist/fips-build-report.json
           retention-days: 90
 
   scan:

@@ -15,19 +15,51 @@
 package main
 
 import (
+	"crypto/fips140"
+	"encoding/json"
 	"fmt"
+	"runtime"
 
 	"github.com/spf13/cobra"
 )
 
-var versionCmd = &cobra.Command{
-	Use:   "version",
-	Short: "Print version information",
-	Long:  `Print version information for ztactl CLI.`,
-	Run: func(_ *cobra.Command, _ []string) {
-		fmt.Printf("ztactl version %s\n", version)
-		fmt.Printf("  commit: %s\n", commit)
-		fmt.Printf("  date: %s\n", date)
-		fmt.Printf("  built by: %s\n", builtBy)
-	},
+type versionInfo struct {
+	Version     string `json:"version"`
+	Commit      string `json:"commit"`
+	Date        string `json:"date"`
+	BuiltBy     string `json:"builtBy"`
+	GoVersion   string `json:"goVersion"`
+	FIPSEnabled bool   `json:"fipsEnabled"`
+	FIPSVersion string `json:"fipsVersion,omitempty"`
+}
+
+func newVersionCmd(version, commit, date, builtBy string) *cobra.Command {
+	var jsonOut bool
+	cmd := &cobra.Command{
+		Use:   "version",
+		Short: "Print version information",
+		Long:  `Print version information for ztactl CLI.`,
+	}
+	cmd.Flags().BoolVar(&jsonOut, "json", false, "Output version information as JSON")
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		info := versionInfo{
+			Version:     version,
+			Commit:      commit,
+			Date:        date,
+			BuiltBy:     builtBy,
+			GoVersion:   runtime.Version(),
+			FIPSEnabled: fips140.Enabled(),
+			FIPSVersion: fips140.Version(),
+		}
+		if jsonOut {
+			return json.NewEncoder(cmd.OutOrStdout()).Encode(info)
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "ztactl version %s\n  commit: %s\n  date: %s\n  built by: %s\n  fips: %t", info.Version, info.Commit, info.Date, info.BuiltBy, info.FIPSEnabled)
+		if info.FIPSVersion != "" {
+			fmt.Fprintf(cmd.OutOrStdout(), " (%s)", info.FIPSVersion)
+		}
+		fmt.Fprintln(cmd.OutOrStdout())
+		return nil
+	}
+	return cmd
 }
