@@ -1,0 +1,16 @@
+# Example upstream TLS probe targets for fips-runtime-smoke.sh --tls-targets-file.
+# Format: [name=]host:port or [name=]pf:ns/svc:port
+# Lines starting with # and blank lines are ignored.
+#
+# These are BEST-EFFORT examples. Verify service names/ports/namespaces against
+# your deployed chart values before use. Unreachable endpoints must be reported
+# as not_observed/unknown, never pass.
+#
+# SPIRE server gRPC (chart default service.port=8081, TLS by SPIRE)
+# spire-server=pf:spire/spire-server:8081
+#
+# Gatekeeper webhook (TLS, service port 443 -> webhook-server)
+# gatekeeper-webhook=pf:gatekeeper-system/gatekeeper-webhook-service:443
+#
+# Cilium Hubble Relay (TLS when hubble.relay.tls.server.enabled; port 443/80 per chart)
+# hubble-relay=pf:kube-system/hubble-relay:443
