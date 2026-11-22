@@ -88,7 +88,7 @@ Use [GitHub Security Advisories](<https://GitHub.com/ZTA> core-distro/security/a
 
 ### Out of Scope
 
--   Upstream dependencies (SPIRE, Cilium, OPA, Cedar, kubernetes) — report to their security processes
+-   Upstream dependencies (SPIRE, Cilium, OPA, Cedar, Kubernetes) — report to their security processes
 
 -   Infrastructure (GitHub, GHCR, Iron Bank) — report to platform vendors
 
