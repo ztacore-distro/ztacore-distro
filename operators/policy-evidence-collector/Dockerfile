@@ -1,6 +1,11 @@
 #checkov:skip=CKV_DOCKER_2: Health checks are handled by Kubernetes liveness/readiness probes
 FROM golang:1.26-alpine AS builder
 
+# Pass --build-arg GOFIPS140=v1.26.0 to link the validated Go Cryptographic Module.
+# The default keeps normal builds standard (no FIPS mode linked in).
+ARG GOFIPS140=off
+ENV GOFIPS140=${GOFIPS140}
+
 WORKDIR /workspace
 
 # Copy Go modules
