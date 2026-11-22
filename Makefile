@@ -248,8 +248,13 @@ generate: ## Generate code (CRDs, deepcopy, etc.)
 		fi; \
 	done
 
+.PHONY: verify-fips
+verify-fips: build-fips ## Verify FIPS 140-3 builds link the pinned Go Cryptographic Module
+	@echo "$(BLUE)Verifying FIPS 140-3 builds...$(NC)"
+	@bash scripts/verify-fips.sh
+
 .PHONY: verify
-verify: lint test scan ## Run full verification pipeline
+verify: lint test verify-fips scan ## Run full verification pipeline
 
 .PHONY: install-tools
 install-tools: ## Install development tools
