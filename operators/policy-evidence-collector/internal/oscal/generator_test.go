@@ -16,8 +16,32 @@ package generator
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
+
+func TestNewUUID(t *testing.T) {
+	first := newUUID("policy-evidence")
+	if again := newUUID("policy-evidence"); first != again {
+		t.Errorf("expected deterministic UUID for identical seeds, got %q and %q", first, again)
+	}
+	if other := newUUID("other-seed"); first == other {
+		t.Errorf("expected different UUIDs for different seeds, both were %q", first)
+	}
+	if len(first) != 36 {
+		t.Fatalf("expected RFC 4122 UUID length 36, got %d (%q)", len(first), first)
+	}
+	parts := strings.Split(first, "-")
+	if len(parts) != 5 || len(parts[0]) != 8 || len(parts[1]) != 4 || len(parts[2]) != 4 || len(parts[3]) != 4 || len(parts[4]) != 12 {
+		t.Fatalf("expected 8-4-4-4-12 UUID shape, got %q", first)
+	}
+	if parts[2][0] != '4' {
+		t.Errorf("expected version-4 UUID, got version nibble %q in %q", parts[2][0], first)
+	}
+	if !strings.ContainsRune("89ab", rune(parts[3][0])) {
+		t.Errorf("expected RFC 4122 variant bits in %q, got %q", first, parts[3][0])
+	}
+}
 
 func TestOSCALGenerator_Generate(t *testing.T) {
 	evidence := PolicyEvidence{
