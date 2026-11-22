@@ -109,3 +109,9 @@ python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.js
 - Uploads runtime/evidence artifacts and always deletes the kind cluster
 
 Run manually from GitHub Actions with `profile=strict` or `profile=observe`.
+
+## TLS/cipher probes
+
+`scripts/fips-tls-probe.sh` performs a best-effort read-only `openssl s_client` probe and emits JSON with `protocol`, `cipher`, `status`, and `reason`. Unavailable tools/endpoints return `not_observed`.
+
+`fips-runtime-smoke.sh` accepts `--tls-target host:port` and includes the TLS check in `dist/fips-runtime-smoke.json`.
