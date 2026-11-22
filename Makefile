@@ -11,6 +11,10 @@ BUILD_DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 # Go settings
 GO_VERSION := 1.26.12
+# Go Cryptographic Module version linked by FIPS builds (CMVP cert #5581).
+FIPS_MODULE_VERSION := v1.26.0
+# Build output directory, relative to the repo root (CLI) or each module (operators).
+BIN_DIR ?= bin
 GOOS := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
 GO_BUILD_LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(GIT_COMMIT) -X main.date=$(BUILD_DATE)
@@ -70,14 +74,19 @@ build-operators: ## Build all operators
 	@for dir in $(OPERATORS_DIR)/*/; do \
 		if [ -f "$$dir/go.mod" ]; then \
 			echo "  Building $$(basename $$dir)..."; \
-			(cd $$dir && go build -ldflags="$(GO_BUILD_LDFLAGS)" -o bin/manager ./cmd/manager); \
+			(cd $$dir && go build -ldflags="$(GO_BUILD_LDFLAGS)" -o $(BIN_DIR)/manager ./cmd/manager); \
 		fi; \
 	done
 
 .PHONY: build-cli
 build-cli: ## Build ztactl CLI
 	@echo "$(BLUE)Building CLI...$(NC)"
-	@cd $(CLI_DIR)/cmd/ztactl && go build -ldflags="$(GO_BUILD_LDFLAGS)" -o $(ROOT_DIR)/bin/ztactl .
+	@cd $(CLI_DIR)/cmd/ztactl && go build -ldflags="$(GO_BUILD_LDFLAGS)" -o $(ROOT_DIR)/$(BIN_DIR)/ztactl .
+
+.PHONY: build-fips
+build-fips: BIN_DIR = bin/fips
+build-fips: export GOFIPS140 = $(FIPS_MODULE_VERSION)
+build-fips: build-operators build-cli ## Build FIPS 140-3 variants of all binaries
 
 .PHONY: build-chart
 build-chart: ## Package Helm chart
