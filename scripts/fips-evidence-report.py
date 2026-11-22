@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate machine-readable FIPS evidence report (L0/L1 focused)."""
+"""Generate machine-readable FIPS evidence report (L0/L1 focused, optional runtime merge)."""
 from __future__ import annotations
 
 import argparse
@@ -14,6 +14,7 @@ DISCLAIMER = (
     "It does not constitute FIPS 140-3 certification of the complete system."
 )
 STATUSES = {"pass", "fail", "unknown", "not_observed", "not_applicable"}
+SEVERITY = {"fail": 4, "unknown": 3, "not_observed": 2, "not_applicable": 1, "pass": 0}
 
 
 def load_json(path: Path):
@@ -49,6 +50,49 @@ def component_name_from_binary(path: str) -> str:
     return p.stem
 
 
+def merge_status(current: str, incoming: str) -> str:
+    if SEVERITY.get(incoming, 3) > SEVERITY.get(current, 3):
+        return incoming
+    return current
+
+
+def merge_runtime_report(report_path: Path, components: list, checks: list):
+    data = load_json(report_path)
+    runtime_checks = data.get("checks", [])
+    if not isinstance(runtime_checks, list):
+        raise ValueError(f"runtime report checks must be a list: {report_path}")
+    by_name = {c.get("name"): c for c in components}
+    for rc in runtime_checks:
+        if not isinstance(rc, dict):
+            continue
+        status = rc.get("status", "unknown")
+        if status not in STATUSES:
+            status = "unknown"
+        check = dict(rc)
+        check["status"] = status
+        check.setdefault("sourceReport", str(report_path))
+        checks.append(check)
+        comp_name = rc.get("component") or rc.get("name")
+        if not comp_name:
+            continue
+        if comp_name not in by_name:
+            comp = {
+                "name": comp_name,
+                "type": "runtime-probe",
+                "image": {},
+                "claimLevel": rc.get("level", "L2"),
+                "status": status,
+                "limitations": ["Runtime-observed only; not a certification claim."],
+            }
+            components.append(comp)
+            by_name[comp_name] = comp
+        else:
+            comp = by_name[comp_name]
+            comp["status"] = merge_status(comp.get("status", "unknown"), status)
+            if rc.get("level"):
+                comp["claimLevel"] = rc.get("level")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--build-report", required=True)
@@ -56,6 +100,7 @@ def main() -> int:
     ap.add_argument("--output", required=True)
     ap.add_argument("--profile", default="fips")
     ap.add_argument("--chart-version", default="unknown")
+    ap.add_argument("--runtime-report", action="append", default=[], help="Optional runtime smoke/probe JSON to merge (repeatable)")
     args = ap.parse_args()
 
     root = Path(__file__).resolve().parent.parent
@@ -127,6 +172,12 @@ def main() -> int:
                 "status": "unknown",
             })
         components.append(comp)
+
+    for rr in args.runtime_report:
+        rr_path = Path(rr)
+        if not rr_path.exists():
+            raise SystemExit(f"fips-evidence-report: FAIL: missing runtime report: {rr_path}")
+        merge_runtime_report(rr_path, components, checks)
 
     summary = {s: 0 for s in STATUSES}
     for c in components:

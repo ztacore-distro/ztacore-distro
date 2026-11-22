@@ -12,7 +12,12 @@ on:
           - strict
           - observe
       tls_target:
-        description: "Optional host:port for TLS probe"
+        description: "Optional comma-separated [name=]host:port or [name=]pf:ns/svc:port targets for TLS probes"
+        required: false
+        default: ""
+        type: string
+      tls_targets_file:
+        description: "Optional repo path to newline-delimited TLS targets file"
         required: false
         default: ""
         type: string
@@ -91,13 +96,36 @@ jobs:
         env:
           TLS_TARGET_INPUT: ${{ github.event.inputs.tls_target || '' }}
         run: |
-          TLS_ARGS=""
-          if [ -n "${TLS_TARGET_INPUT}" ]; then TLS_ARGS="--tls-target ${TLS_TARGET_INPUT}"; fi
+          TLS_TARGETS_FILE_INPUT="${{ github.event.inputs.tls_targets_file || '' }}"
+          TLS_ARGS=()
+          if [ -n "${TLS_TARGET_INPUT}" ]; then
+            IFS=',' read -r -a TLS_TARGET_LIST <<< "${TLS_TARGET_INPUT}"
+            for t in "${TLS_TARGET_LIST[@]}"; do
+              t_trimmed="$(echo "$t" | xargs)"
+              if [ -n "$t_trimmed" ]; then TLS_ARGS+=(--tls-target "$t_trimmed"); fi
+            done
+          fi
+          if [ -n "${TLS_TARGETS_FILE_INPUT}" ]; then
+            TLS_ARGS+=(--tls-targets-file "${TLS_TARGETS_FILE_INPUT}")
+          fi
           bash scripts/fips-runtime-smoke.sh \
             --mode "${FIPS_PROFILE}" \
             --output dist/fips-runtime-smoke.json \
             --namespace ztacore-system \
-            --expected-version v1.26.0 ${TLS_ARGS}
+            --expected-version v1.26.0 "${TLS_ARGS[@]}"
+
+      - name: Merge runtime smoke into evidence report
+        if: always()
+        run: |
+          if [ -f dist/fips-runtime-smoke.json ]; then
+            python3 scripts/fips-evidence-report.py \
+              --build-report dist/fips-build-report.json \
+              --image-inventory dist/fips-image-inventory.json \
+              --runtime-report dist/fips-runtime-smoke.json \
+              --output dist/fips-evidence.json \
+              --profile fips \
+              --chart-version ${{ env.CHART_VERSION }}
+          fi
 
       - name: Upload FIPS runtime artifacts
         if: always()
@@ -109,6 +137,7 @@ jobs:
             dist/fips-image-inventory.json
             dist/fips-evidence.json
             dist/fips-runtime-smoke.json
+            dist/fips-tls-probe*.json
           retention-days: 30
 
       - name: Cleanup kind cluster
