@@ -12,7 +12,7 @@ on:
           - strict
           - observe
       tls_target:
-        description: "Optional host:port for TLS probe"
+        description: "Optional comma-separated host:port targets for TLS probes"
         required: false
         default: ""
         type: string
@@ -91,13 +91,19 @@ jobs:
         env:
           TLS_TARGET_INPUT: ${{ github.event.inputs.tls_target || '' }}
         run: |
-          TLS_ARGS=""
-          if [ -n "${TLS_TARGET_INPUT}" ]; then TLS_ARGS="--tls-target ${TLS_TARGET_INPUT}"; fi
+          TLS_ARGS=()
+          if [ -n "${TLS_TARGET_INPUT}" ]; then
+            IFS=',' read -r -a TLS_TARGET_LIST <<< "${TLS_TARGET_INPUT}"
+            for t in "${TLS_TARGET_LIST[@]}"; do
+              t_trimmed="$(echo "$t" | xargs)"
+              if [ -n "$t_trimmed" ]; then TLS_ARGS+=(--tls-target "$t_trimmed"); fi
+            done
+          fi
           bash scripts/fips-runtime-smoke.sh \
             --mode "${FIPS_PROFILE}" \
             --output dist/fips-runtime-smoke.json \
             --namespace ztacore-system \
-            --expected-version v1.26.0 ${TLS_ARGS}
+            --expected-version v1.26.0 "${TLS_ARGS[@]}"
 
       - name: Merge runtime smoke into evidence report
         if: always()
@@ -122,7 +128,7 @@ jobs:
             dist/fips-image-inventory.json
             dist/fips-evidence.json
             dist/fips-runtime-smoke.json
-            dist/fips-tls-probe.json
+            dist/fips-tls-probe*.json
           retention-days: 30
 
       - name: Cleanup kind cluster
