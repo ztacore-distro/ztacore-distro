@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Generate machine-readable FIPS evidence report (L0/L1 focused)."""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import subprocess
+from pathlib import Path
+
+
+DISCLAIMER = (
+    "This report records build, deployment, and runtime observations. "
+    "It does not constitute FIPS 140-3 certification of the complete system."
+)
+STATUSES = {"pass", "fail", "unknown", "not_observed", "not_applicable"}
+
+
+def load_json(path: Path):
+    with path.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def git_sha(root: Path) -> str:
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+def normalize_inventory(data):
+    if isinstance(data, dict) and isinstance(data.get("images"), list):
+        return data["images"]
+    if isinstance(data, list):
+        return data
+    raise ValueError("image inventory must be an object with 'images' list or a list")
+
+
+def component_name_from_binary(path: str) -> str:
+    p = Path(path)
+    if p.name == "ztactl":
+        return "ztactl"
+    # operators/<name>/bin/fips/manager
+    parts = p.parts
+    if "operators" in parts:
+        i = parts.index("operators")
+        if i + 1 < len(parts):
+            return parts[i + 1]
+    return p.stem
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--build-report", required=True)
+    ap.add_argument("--image-inventory", required=True)
+    ap.add_argument("--output", required=True)
+    ap.add_argument("--profile", default="fips")
+    ap.add_argument("--chart-version", default="unknown")
+    args = ap.parse_args()
+
+    root = Path(__file__).resolve().parent.parent
+    build_path = Path(args.build_report)
+    inv_path = Path(args.image_inventory)
+    out_path = Path(args.output)
+
+    if not build_path.exists():
+        raise SystemExit(f"fips-evidence-report: FAIL: missing build report: {build_path}")
+    if not inv_path.exists():
+        raise SystemExit(f"fips-evidence-report: FAIL: missing image inventory: {inv_path}")
+
+    build = load_json(build_path)
+    inv = normalize_inventory(load_json(inv_path))
+
+    binaries = build.get("binaries", [])
+    build_by_component = {}
+    for b in binaries:
+        name = component_name_from_binary(b.get("path", ""))
+        build_by_component[name] = b
+
+    components = []
+    checks = []
+
+    for img in inv:
+        name = img.get("component") or img.get("name") or img.get("repository", "unknown")
+        repo = img.get("repository")
+        tag = img.get("tag")
+        digest = img.get("digest")
+        b = build_by_component.get(name)
+        comp = {
+            "name": name,
+            "type": "owned" if b else "upstream",
+            "image": {"repository": repo, "tag": tag, "digest": digest},
+            "claimLevel": "L1" if b else "L1",
+            "status": "unknown",
+            "limitations": [],
+        }
+        if b:
+            gofips = b.get("goFips140")
+            l0_pass = gofips == build.get("fipsModuleVersion", "v1.26.0")
+            checks.append({
+                "id": f"{name}.build.gofips140",
+                "component": name,
+                "level": "L0",
+                "expected": build.get("fipsModuleVersion", "v1.26.0"),
+                "observed": gofips,
+                "status": "pass" if l0_pass else "fail",
+            })
+            is_fips_image = (tag == "fips") or (isinstance(digest, str) and "fips" in digest)
+            checks.append({
+                "id": f"{name}.deploy.image",
+                "component": name,
+                "level": "L1",
+                "expected": "fips image tag/digest",
+                "observed": digest or tag,
+                "status": "pass" if is_fips_image else "unknown",
+            })
+            comp["status"] = "pass" if l0_pass and is_fips_image else ("fail" if not l0_pass else "unknown")
+            comp["build"] = {"path": b.get("path"), "sha256": b.get("sha256"), "goFips140": gofips}
+        else:
+            comp["limitations"].append("No owned build report entry; upstream/runtime validation not performed in this slice.")
+            checks.append({
+                "id": f"{name}.deploy.image",
+                "component": name,
+                "level": "L1",
+                "expected": "vetted FIPS-capable image with provenance",
+                "observed": digest or tag,
+                "status": "unknown",
+            })
+        components.append(comp)
+
+    summary = {s: 0 for s in STATUSES}
+    for c in components:
+        summary[c["status"]] = summary.get(c["status"], 0) + 1
+
+    report = {
+        "schemaVersion": 1,
+        "generatedAt": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "gitSha": build.get("gitSha") or git_sha(root),
+        "chartVersion": args.chart_version,
+        "profile": args.profile,
+        "disclaimer": DISCLAIMER,
+        "components": components,
+        "checks": checks,
+        "summary": summary,
+    }
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"fips-evidence-report: wrote {out_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
