@@ -92,6 +92,14 @@ build-fips: build-operators build-cli ## Build FIPS 140-3 variants of all binari
 fips-build-report: build-fips ## Generate machine-readable FIPS build report
 	@bash scripts/fips-build-report.sh dist/fips-build-report.json
 
+.PHONY: fips-image-inventory
+fips-image-inventory: ## Generate FIPS image inventory from values-fips overlay
+	@python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --output dist/fips-image-inventory.json
+
+.PHONY: fips-evidence-report
+fips-evidence-report: fips-build-report fips-image-inventory ## Generate machine-readable FIPS evidence report
+	@python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.json --image-inventory dist/fips-image-inventory.json --output dist/fips-evidence.json --profile fips --chart-version $(CHART_VERSION)
+
 .PHONY: build-chart
 build-chart: ## Package Helm chart
 	@echo "$(BLUE)Packaging Helm chart...$(NC)"

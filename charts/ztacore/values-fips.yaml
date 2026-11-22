@@ -1,0 +1,22 @@
+# ZTA Core Distro - FIPS 140-3 values overlay (owned components)
+# Opt-in overlay: use with `helm template/install -f charts/ztacore/values-fips.yaml`.
+# Owned images here are built with GOFIPS140=v1.26.0. Pin digests in release environments.
+
+operators:
+  classificationLabeler:
+    image:
+      repository: "ghcr.io/ztacore-distro/classification-labeler"
+      tag: "fips"
+      pullPolicy: IfNotPresent
+
+  spireTrustBundleSync:
+    image:
+      repository: "ghcr.io/ztacore-distro/spire-trust-bundle-sync"
+      tag: "fips"
+      pullPolicy: IfNotPresent
+
+  policyEvidenceCollector:
+    image:
+      repository: "ghcr.io/ztacore-distro/policy-evidence-collector"
+      tag: "fips"
+      pullPolicy: IfNotPresent

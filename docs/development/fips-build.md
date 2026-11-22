@@ -75,3 +75,26 @@ The CI `build-fips` job produces `fips-artifacts` containing:
 - `dist/fips-build-report.json`
 
 The build report includes schema version, git SHA, Go version, FIPS module version, and per-binary SHA256/GOFIPS140 values.
+
+## FIPS values overlay (Slice 2)
+
+Use the opt-in overlay to deploy owned FIPS images:
+
+```bash
+helm template ztacore charts/ztacore -f charts/ztacore/values-fips.yaml
+```
+
+`charts/ztacore/values-fips.yaml` sets owned operator images to `:fips` tags. Pin digests in release environments.
+
+## FIPS evidence report
+
+Generate L0/L1 evidence artifacts:
+
+```bash
+make fips-build-report
+python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --output dist/fips-image-inventory.json
+python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.json --image-inventory dist/fips-image-inventory.json --output dist/fips-evidence.json --profile fips --chart-version $(helm show chart charts/ztacore | awk '/^version:/{print $2}')
+# or: make fips-evidence-report
+```
+
+`dist/fips-evidence.json` includes claim levels, per-check statuses (`pass|fail|unknown|not_observed|not_applicable`), and a disclaimer that it does not constitute FIPS 140-3 certification of the complete system.
