@@ -15,7 +15,7 @@
 package generator
 
 import (
-	"crypto/md5"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -126,11 +126,12 @@ type componentDefinitionDocument struct {
 	ComponentDefinition oscalComponentDefinition `json:"component-definition"`
 }
 
-// newUUID generates a deterministic RFC 4122 version-4 UUID from a seed string
+// newUUID generates a deterministic RFC 4122 version-4 UUID from a seed string.
+// SHA-256 is FIPS 140-3 approved; only the first 128 bits are used for the UUID.
 func newUUID(seed string) string {
-	sum := md5.Sum([]byte(seed))
+	sum := sha256.Sum256([]byte(seed))
 	b := make([]byte, 16)
-	copy(b, sum[:])
+	copy(b, sum[:16])
 	b[6] = (b[6] & 0x0f) | 0x40
 	b[8] = (b[8] & 0x3f) | 0x80
 	h := hex.EncodeToString(b)
