@@ -223,6 +223,12 @@ jobs:
       - name: Generate FIPS build report
         run: bash scripts/fips-build-report.sh dist/fips-build-report.json
 
+      - name: Generate FIPS image inventory
+        run: python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --output dist/fips-image-inventory.json
+
+      - name: Generate FIPS evidence report
+        run: python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.json --image-inventory dist/fips-image-inventory.json --output dist/fips-evidence.json --profile fips --chart-version ${{ env.CHART_VERSION || '0.0.0-dev' }}
+
       - name: Upload FIPS artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -231,6 +237,8 @@ jobs:
             bin/fips/
             operators/*/bin/fips/
             dist/fips-build-report.json
+            dist/fips-image-inventory.json
+            dist/fips-evidence.json
           retention-days: 90
 
   scan:
