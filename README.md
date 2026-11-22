@@ -1,94 +1,262 @@
-# ZTA core Distro
+# ZTA Core Distro
 
-Production-hardened Zero Trust distribution for DoD Impact Levels 4 and 5, combining
-SPIFFE/SPIRE workload identity, Cilium mTLS microsegmentation, OPA Gatekeeper admission
-control, Cedar runtime authorization, and OSCAL policy evidence into one version-pinned
-distribution.
+<p align="center">
+  <strong>Production-hardened Zero Trust distribution for DoD IL4/IL5 — identity,
+  microsegmentation, policy, and evidence in one version-pinned stack.</strong>
+</p>
 
-## Intent
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-22c55e?style=for-the-badge"></a>
+  <a href="VERSION"><img alt="Version 0.1.8-gtm" src="https://img.shields.io/badge/Version-0.1.8--gtm-0ea5e9?style=for-the-badge"></a>
+  <a href="go.work"><img alt="Go Workspace" src="https://img.shields.io/badge/Go-Workspace-00ADD8?style=for-the-badge&logo=go&logoColor=white"></a>
+  <a href="charts/ztacore/Chart.yaml"><img alt="Kubernetes Helm Chart" src="https://img.shields.io/badge/Kubernetes-Helm%20Chart-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white"></a>
+</p>
 
-The DoD must adopt Zero Trust by 2027 under the DoD ZTA Reference Architecture Guidance.
-Open source building blocks such as SPIRE, OPA, Cedar, and Cilium already exist, but no
-single distribution integrates them into a hardened, STIG-validated stack for Impact
-Levels 4 and 5.
+<p align="center">
+  <sub><code>╭─◆ SPIFFE/SPIRE identity ─◆ Cilium mTLS microsegmentation ─◆ OPA/Cedar policy ─◆ OSCAL evidence ◆─╮</code></sub>
+</p>
 
-## Quickstart
+---
 
-### Run the five-minute demo
+```text
+                        ╔══════════════════════════════════════════╗
+                        ║      Z T A   C O R E   D I S T R O      ║
+                        ╚══════════════════════════════════════════╝
+                  identity · segmentation · admission · runtime ABAC · evidence
+```
+
+## Contents
+
+-   [What ZTA Core Distro is](#-what-zta-core-distro-is)
+-   [Capability map](#-capability-map)
+-   [Quick start](#-quick-start)
+-   [Deployment model](#-deployment-model)
+-   [Compliance and evidence](#-compliance-and-evidence)
+-   [Project layout](#-project-layout)
+-   [Development](#-development)
+-   [Documentation](#-documentation)
+-   [License](#-license)
+
+## ▸ What ZTA Core Distro is
+
+ZTA Core Distro is a production-hardened Zero Trust distribution for DoD Impact Levels 4 and 5. It brings
+together workload identity, eBPF-based microsegmentation, admission control, runtime authorization, and
+compliance evidence into a single, version-pinned stack.
+
+The DoD Zero Trust strategy drives adoption by 2027, but the building blocks are usually integrated
+piecemeal. ZTA Core Distro packages those pieces into an opinionated baseline with policy, deployment
+overlays, and evidence generation in-repo.
+
+```text
+┌─[ zero trust fabric ]───────────────────────────────────────────────────────┐
+│                                                                             │
+│   workload / operator / deploy                                              │
+│          │                                                                  │
+│          ▼                                                                  │
+│   SPIRE identity ──► Cilium mTLS/segmentation ──► Gatekeeper/Cedar policy  │
+│          │                                                 │                │
+│          └──────────────────── evidence ───────────────────┘                │
+│                                    │                                        │
+│                                    ▼                                        │
+│                         OSCAL / STIG / NIST mappings                        │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+> [!IMPORTANT]
+> **Treat runtime and repo truth as authoritative.** Verify commands with `make help`, chart values in
+> `charts/ztacore/values.yaml`, and deployed behavior with `kubectl`, `helm`, and `ztactl` against your
+> target environment.
+
+---
+
+## ✦ Capability map
+
+| Area | What it covers |
+| --- | --- |
+| **Workload identity** | SPIFFE/SPIRE server/agent configuration, trust-domain bootstrapping, and federation support for workload identity and mutual TLS. |
+| **Microsegmentation** | Cilium-based eBPF networking, mTLS, and network policy enforcement for service-to-service controls. |
+| **Admission control** | OPA Gatekeeper policies for Kubernetes admission-time enforcement. |
+| **Runtime ABAC** | Cedar policies for runtime attribute-based authorization decisions. |
+| **Classification labeling** | `ClassificationLabeler` operator support for labeling Kubernetes resources by DoD classification. |
+| **Trust bundle sync** | `SPIRETrustBundleSync` operator support for federating SPIRE trust bundles across clusters. |
+| **Policy evidence** | `PolicyEvidenceCollector` and compliance assets for OSCAL/STIG/NIST evidence generation. |
+| **Delivery** | Helm umbrella chart, Kustomize overlays, demo environment, CLI tooling, and Make-driven build/test/scan workflows. |
+
+<details>
+<summary><strong>Included components</strong></summary>
+
+-   **SPIRE** — Workload identity and mutual TLS for services and workloads.
+-   **Cilium** — eBPF-based mTLS and microsegmentation.
+-   **OPA Gatekeeper** — Rego-based admission control.
+-   **Cedar** — Cedar-based runtime attribute-based access control.
+-   **ClassificationLabeler** — Labels Kubernetes resources by DoD classification.
+-   **SPIRETrustBundleSync** — Federates SPIRE trust bundles across clusters.
+-   **PolicyEvidenceCollector** — Emits OSCAL component definitions from policy state.
+
+</details>
+
+---
+
+## ▸ Quick start
+
+```text
+  ◆ inspect  →  ◆ demo / deploy  →  ◆ enforce policy  →  ◆ collect evidence
+      │                │                    │                    │
+      └────────────────┴──── verify with make / kubectl / ztactl ─┘
+```
+
+### Run the local demo
 
 Prerequisites: Docker, kubectl, Helm, and kind.
 
-```Bash
-git clone <https://GitHub.com/ZTA> core-distro/ZTA core-distro.git
-cd ZTA core-distro
-Make demo
+```bash
+git clone https://github.com/ztacore-distro/ztacore-distro.git
+cd ztacore-distro
+make demo
+```
 
-```text
+The demo target creates a kind cluster, installs the ZTA Core Distro chart, deploys demo workloads, and runs
+verification checks.
 
 ### Deploy to a cluster
 
-```Bash
-ztactl deploy -f values-prod.YAML --overlay prod
+```bash
+ztactl deploy -f gitops/overlays/prod/values-prod.yaml --overlay prod
+```
 
-```text
+Review the overlay values and chart defaults before deploying to a real environment.
 
 ### Generate policy evidence
 
-```Bash
-ztactl evidence -o OSCAL.JSON
+```bash
+ztactl evidence -o oscal.json
+```
+
+---
+
+## ▸ Deployment model
 
 ```text
+charts/ztacore/                 # Umbrella Helm chart and version-pinned dependencies
+gitops/overlays/*               # Environment overlays (dev/staging/prod/nipr/sipr/base)
+operators/*                     # Custom controllers/operators
+policies/                       # Gatekeeper/Rego and Cedar policy assets
+spire/                          # SPIRE server/agent/federation configuration
+cilium/                         # Cilium config and network policies
+compliance/                     # STIG, SCAP, OSCAL mappings and templates
+cli/ztactl/                     # ztactl CLI
+```
 
-## Components
+| Surface | Purpose | Notes |
+| --- | --- | --- |
+| **Helm chart** | Primary install surface | `charts/ztacore` packages the distro and pinned dependencies. |
+| **GitOps overlays** | Environment-specific config | Review `gitops/overlays/` before promoting changes. |
+| **CLI (`ztactl`)** | Operator/developer workflows | Use for demo, deploy, and evidence workflows as implemented. |
+| **Makefile** | Build/test/lint/scan/evidence | Run `make help` for the authoritative target list. |
 
--   **SPIRE**: workload identity and mutual TLS for services and workloads.
+> [!NOTE]
+> The umbrella chart pins upstream dependencies (SPIRE, Cilium, Gatekeeper, external-secrets, cert-manager).
+> Validate dependency versions and values before production rollout.
 
--   **Cilium**: eBPF-based mTLS and microsegmentation.
+---
 
--   **OPA Gatekeeper**: Rego-based admission control.
+## ▸ Compliance and evidence
 
--   **Cedar**: Cedar-based runtime attribute-based access control.
+ZTA Core Distro includes compliance-oriented assets alongside the runtime stack:
 
--   **ClassificationLabeler**: labels kubernetes resources by DoD classification.
+-   **STIG checks**: Kubernetes v1r12 and Container v1r8 artifacts under `compliance/stig/`.
+-   **NIST 800-53 Rev 5 mappings**: Control mappings under `compliance/oscal/control-mappings/`.
+-   **OSCAL templates**: Component definition, SSP, and POA&M templates under `compliance/oscal/`.
+-   **Evidence generation**: Policy evidence collection and OSCAL-oriented outputs via operators and tooling.
 
--   **SPIRETrustBundleSync**: federates SPIRE trust bundles across clusters.
+```bash
+# Generate policy evidence (when collector is built/configured)
+make evidence
 
--   **PolicyEvidenceCollector**: emits OSCAL component definitions from policy state.
+# Run security and policy scans
+make scan
+```
 
-## Repository layout
+---
 
-```text
-ZTA core-distro/
-├── charts/ZTA core/            # Umbrella Helm chart with version-pinned dependencies
-├── operators/                 # Custom operators (labeler, trust bundle sync, evidence)
-├── policies/                  # Rego (Gatekeeper) and Cedar (runtime ABAC) policies
-├── SPIRE/                     # SPIRE server/agent configs and federation
-├── Cilium/                    # Cilium network policies and configs
-├── demo/                      # kind-based demo environment and workloads
-├── compliance/                # STIG, SCAP, and OSCAL compliance automation
-├── gitops/                    # Kustomize overlays per environment
-├── cli/ztactl/                # ztactl CLI (demo, deploy, evidence)
-├── docs/                      # Architecture, operations, and compliance docs
-├── Makefile                   # Build, test, lint, scan, demo, release targets
-└── Go.work                    # Go workspace for operators and CLI
-
-```text
-
-## Compliance
-
-The distribution ships STIG kubernetes v1r12 and STIG Container v1r8 checks, NIST 800-53
-Rev 5 control mappings, and OSCAL component definition generation for continuous
-authorization evidence.
-
-## Development
-
-Run the full verification pipeline with:
-
-```Bash
-Make verify
+## ◇ Project layout
 
 ```text
+ztacore/
+├── charts/ztacore/             # Umbrella Helm chart with pinned dependencies
+├── cli/ztactl/                 # ztactl CLI source and build assets
+├── cilium/                     # Cilium configs and network policies
+├── compliance/                 # STIG, SCAP, OSCAL mappings/templates
+├── demo/                       # kind demo config, workloads, and demo Makefile
+├── docs/                       # Architecture, operations, plans, specs, runbooks
+├── gitops/                     # Kustomize base and environment overlays
+├── operators/                  # Custom operators (labeler, trust sync, evidence)
+├── policies/                   # Gatekeeper/Rego and Cedar policy definitions
+├── sales/                      # Sales/enablement materials
+├── scripts/                    # Repo scripts (FIPS verification, audits, tooling)
+├── spire/                      # SPIRE server/agent configs and federation
+├── Makefile                    # Build, test, lint, scan, demo, release targets
+├── go.work                     # Go workspace for operators and CLI
+└── README.md
+```
 
-## License
+---
 
-Apache 2.0
+## ▸ Development
+
+Run `make help` to see the full, current target list. Common targets:
+
+```bash
+# Build
+make build
+make build-cli
+make build-operators
+make build-fips
+
+# Test and lint
+make test
+make lint
+make lint-go
+make lint-markdown
+make lint-yaml
+
+# Security and verification
+make scan
+make audit-crypto
+make verify-fips
+make verify
+
+# Demo / local cluster
+make demo
+make kind-create
+make kind-delete
+```
+
+> [!TIP]
+> For FIPS-oriented work, use the dedicated targets: `make build-fips`, `make audit-crypto`, and
+> `make verify-fips`. The build pins `GOFIPS140` to the configured module version in the `Makefile`.
+
+---
+
+## ▸ Documentation
+
+| Document | Purpose |
+| --- | --- |
+| [`docs/architecture/`](docs/architecture/) | Architecture decisions, data flows, and threat model |
+| [`docs/operations/`](docs/operations/) | Operational runbooks and troubleshooting guides |
+| [`docs/dev-port-allocation.md`](docs/dev-port-allocation.md) | Local development port allocation policy |
+| [`docs/repo-maintenance-runbook.md`](docs/repo-maintenance-runbook.md) | Repository maintenance runbook |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contribution workflow and expectations |
+| [`SECURITY.md`](SECURITY.md) | Security policy and vulnerability reporting |
+| [`GOVERNANCE.md`](GOVERNANCE.md) | Project governance model |
+
+---
+
+## ▸ License
+
+Apache 2.0 — see [`LICENSE`](LICENSE).
+
+<p align="center">
+  <sub>┄┄┄  ZTA Core Distro  ·  verify before trust  ·  <code>make help</code>  ┄┄┄</sub>
+</p>
