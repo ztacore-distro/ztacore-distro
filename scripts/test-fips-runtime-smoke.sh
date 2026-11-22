@@ -101,3 +101,44 @@ probe_files=glob.glob(os.path.join(os.path.dirname(sys.argv[1]), 'fips-tls-probe
 assert len(probe_files)==2, probe_files
 print('ok')
 PY
+
+# Targets file + pf not_observed
+TMP4=$(mktemp -d)
+trap 'rm -rf "$TMP" "$TMP2" "$TMP3" "$TMP4"' EXIT
+cat > "$TMP4/kubectl" <<'K'
+#!/usr/bin/env bash
+if [[ "$1" == "get" && "$2" == "pods" ]]; then
+  echo "classification-labeler-abc 1/1 Running 0 1m"
+  echo "policy-evidence-collector-abc 1/1 Running 0 1m"
+  echo "spire-trust-bundle-sync-abc 1/1 Running 0 1m"
+  exit 0
+fi
+if [[ "$1" == "logs" ]]; then
+  echo '{"msg":"FIPS runtime status","fips.enabled":true,"fips.version":"v1.26.0"}'
+  exit 0
+fi
+if [[ "$1" == "port-forward" ]]; then sleep 2; exit 0; fi
+exit 1
+K
+chmod +x "$TMP4/kubectl"
+cat > "$TMP4/openssl" <<'O'
+#!/usr/bin/env bash
+echo "CONNECTED(00000003)"
+exit 0
+O
+chmod +x "$TMP4/openssl"
+cat > "$TMP4/targets.txt" <<'T'
+# upstream targets
+spire-server=pf:spire/spire-server:8081
+T
+PATH="$TMP4:$PATH"
+out4="$TMP4/out.json"
+bash "$ROOT_DIR/scripts/fips-runtime-smoke.sh" --mode observe --output "$out4" --namespace ztacore-system --expected-version v1.26.0 --tls-targets-file "$TMP4/targets.txt" >/dev/null || true
+python3 - <<'PY' "$out4"
+import json,sys
+d=json.load(open(sys.argv[1]))
+tls=[c for c in d['checks'] if c.get('component')=='spire-server']
+assert len(tls)==1, tls
+assert tls[0]['status'] in ('not_observed','unknown','fail'), tls[0]
+print('ok')
+PY
