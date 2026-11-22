@@ -29,6 +29,7 @@ import (
 
 	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector/api/v1alpha1"
 	"github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector/internal/controller"
+	"github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector/internal/fipsstatus"
 )
 
 var (
@@ -87,6 +88,7 @@ func main() {
 		os.Exit(1)
 	}
 
+	setupLog.Info("FIPS runtime status", fipsstatus.Fields()...)
 	setupLog.Info("starting manager")
 	if err := mgr.Start(ctrl.SetupSignalHandler()); err != nil {
 		setupLog.Error(err, "problem running manager")
