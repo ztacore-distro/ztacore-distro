@@ -11,6 +11,11 @@ on:
         options:
           - strict
           - observe
+      tls_target:
+        description: "Optional host:port for TLS probe"
+        required: false
+        default: ""
+        type: string
   schedule:
     - cron: "0 6 * * 1"
 
@@ -83,12 +88,16 @@ jobs:
             --wait --timeout 10m
 
       - name: Run FIPS runtime smoke checks
+        env:
+          TLS_TARGET_INPUT: ${{ github.event.inputs.tls_target || '' }}
         run: |
+          TLS_ARGS=""
+          if [ -n "${TLS_TARGET_INPUT}" ]; then TLS_ARGS="--tls-target ${TLS_TARGET_INPUT}"; fi
           bash scripts/fips-runtime-smoke.sh \
             --mode "${FIPS_PROFILE}" \
             --output dist/fips-runtime-smoke.json \
             --namespace ztacore-system \
-            --expected-version v1.26.0
+            --expected-version v1.26.0 ${TLS_ARGS}
 
       - name: Upload FIPS runtime artifacts
         if: always()
