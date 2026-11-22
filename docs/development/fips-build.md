@@ -98,3 +98,14 @@ python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.js
 ```
 
 `dist/fips-evidence.json` includes claim levels, per-check statuses (`pass|fail|unknown|not_observed|not_applicable`), and a disclaimer that it does not constitute FIPS 140-3 certification of the complete system.
+
+## FIPS runtime smoke workflow (Slice 3)
+
+`.github/workflows/fips-runtime.yaml` runs a manual/nightly kind smoke test:
+
+- Builds FIPS binaries/images and evidence artifacts
+- Creates a kind cluster, installs chart with `charts/ztacore/values-fips.yaml`
+- Runs `scripts/fips-runtime-smoke.sh` in `strict` or `observe` mode
+- Uploads runtime/evidence artifacts and always deletes the kind cluster
+
+Run manually from GitHub Actions with `profile=strict` or `profile=observe`.
