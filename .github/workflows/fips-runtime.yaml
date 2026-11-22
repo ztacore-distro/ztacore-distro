@@ -12,7 +12,12 @@ on:
           - strict
           - observe
       tls_target:
-        description: "Optional comma-separated [name=]host:port targets for TLS probes"
+        description: "Optional comma-separated [name=]host:port or [name=]pf:ns/svc:port targets for TLS probes"
+        required: false
+        default: ""
+        type: string
+      tls_targets_file:
+        description: "Optional repo path to newline-delimited TLS targets file"
         required: false
         default: ""
         type: string
@@ -91,6 +96,7 @@ jobs:
         env:
           TLS_TARGET_INPUT: ${{ github.event.inputs.tls_target || '' }}
         run: |
+          TLS_TARGETS_FILE_INPUT="${{ github.event.inputs.tls_targets_file || '' }}"
           TLS_ARGS=()
           if [ -n "${TLS_TARGET_INPUT}" ]; then
             IFS=',' read -r -a TLS_TARGET_LIST <<< "${TLS_TARGET_INPUT}"
@@ -98,6 +104,9 @@ jobs:
               t_trimmed="$(echo "$t" | xargs)"
               if [ -n "$t_trimmed" ]; then TLS_ARGS+=(--tls-target "$t_trimmed"); fi
             done
+          fi
+          if [ -n "${TLS_TARGETS_FILE_INPUT}" ]; then
+            TLS_ARGS+=(--tls-targets-file "${TLS_TARGETS_FILE_INPUT}")
           fi
           bash scripts/fips-runtime-smoke.sh \
             --mode "${FIPS_PROFILE}" \
