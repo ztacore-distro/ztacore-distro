@@ -17,7 +17,7 @@ permissions:
   id-token: write
 
 env:
-  GO_VERSION: '1.26.0'
+  GO_VERSION: '1.26.12'
   GORELEASER_VERSION: 'v2.3.0'
   COSIGN_VERSION: 'v2.2.0'
   SYFT_VERSION: 'v1.57.2'

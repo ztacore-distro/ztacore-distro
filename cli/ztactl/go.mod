@@ -1,6 +1,6 @@
 module github.com/ztacore-distro/ztacore-distro/cli/ztactl
 
-go 1.26.0
+go 1.26.12
 
 require github.com/spf13/cobra v1.8.1
 
