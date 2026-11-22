@@ -62,3 +62,42 @@ statuses=[c['status'] for c in d['checks'] if c.get('component')=='tls-endpoint'
 assert statuses and statuses[0] in ('not_observed','unknown','fail')
 print('ok')
 PY
+
+# Multiple TLS targets
+TMP3=$(mktemp -d)
+trap 'rm -rf "$TMP" "$TMP2" "$TMP3"' EXIT
+cat > "$TMP3/kubectl" <<'K'
+#!/usr/bin/env bash
+if [[ "$1" == "get" && "$2" == "pods" ]]; then
+  echo "classification-labeler-abc 1/1 Running 0 1m"
+  echo "policy-evidence-collector-abc 1/1 Running 0 1m"
+  echo "spire-trust-bundle-sync-abc 1/1 Running 0 1m"
+  exit 0
+fi
+if [[ "$1" == "logs" ]]; then
+  echo '{"msg":"FIPS runtime status","fips.enabled":true,"fips.version":"v1.26.0"}'
+  exit 0
+fi
+exit 1
+K
+chmod +x "$TMP3/kubectl"
+cat > "$TMP3/openssl" <<'O'
+#!/usr/bin/env bash
+echo "Protocol  : TLSv1.3"
+echo "Cipher    : TLS_AES_256_GCM_SHA384"
+exit 0
+O
+chmod +x "$TMP3/openssl"
+PATH="$TMP3:$PATH"
+out3="$TMP3/out.json"
+bash "$ROOT_DIR/scripts/fips-runtime-smoke.sh" --mode observe --output "$out3" --namespace ztacore-system --expected-version v1.26.0 --tls-target 127.0.0.1:443 --tls-target 127.0.0.1:8443 >/dev/null || true
+python3 - <<'PY' "$out3"
+import json,sys,glob,os
+d=json.load(open(sys.argv[1]))
+tls_checks=[c for c in d['checks'] if c.get('component')=='tls-endpoint' or str(c.get('id','')).startswith('tls.')]
+assert len(tls_checks)==2, tls_checks
+assert all(c['status'] in ('pass','fail','unknown','not_observed') for c in tls_checks)
+probe_files=glob.glob(os.path.join(os.path.dirname(sys.argv[1]), 'fips-tls-probe-*.json'))
+assert len(probe_files)==2, probe_files
+print('ok')
+PY
