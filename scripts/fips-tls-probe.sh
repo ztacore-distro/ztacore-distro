@@ -28,7 +28,7 @@ fi
 python3 - "$OUTPUT" "$status" "$reason" "$protocol" "$cipher" "$HOST" "$PORT" <<'PY'
 import json,sys,datetime
 out,status,reason,protocol,cipher,host,port=sys.argv[1:]
-d={"id":f"tls.{host}.{port}","level":"L2","status":status,"reason":reason,"protocol":protocol,"cipher":cipher,"target":{"host":host,"port":int(port)},"generatedAt":datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00','Z')}
+d={"component":"tls-endpoint","id":f"tls.{host}.{port}","level":"L2","expected":"TLS1.2+/FIPS-approved cipher","observed":f"{protocol} {cipher}".strip(),"status":status,"reason":reason,"protocol":protocol,"cipher":cipher,"target":{"host":host,"port":int(port)},"generatedAt":datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace('+00:00','Z')}
 open(out,'w').write(json.dumps(d,indent=2,sort_keys=True)+'\n')
 print(out)
 PY
