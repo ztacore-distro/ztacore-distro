@@ -123,4 +123,6 @@ Output is JSON with `protocol`, `cipher`, `status`, `reason`, and `policy`. Stat
 
 `fips-runtime-smoke.sh` accepts repeatable `--tls-target [name=]host:port` arguments, repeatable `--tls-targets-file` (newline-delimited, `#` comments allowed), or comma-separated targets in the `fips-runtime.yaml` workflow input, and includes TLS checks in `dist/fips-runtime-smoke.json`. For multiple targets, per-target probe artifacts are written as `dist/fips-tls-probe-<host>_<port>.json`. `fips-evidence-report.py` accepts `--runtime-report` (repeatable) to merge runtime/probe checks into `dist/fips-evidence.json`.
 
+For in-cluster services, use port-forward targets: `[name=]pf:ns/svc:port` (requires `kubectl`; best-effort). See `scripts/fips-upstream-tls-targets.example` for commented upstream examples (SPIRE/Gatekeeper/Hubble Relay). Verify service names/ports/namespaces against deployed chart values; unreachable or non-TLS endpoints must be reported as `not_observed`/`unknown`, never `pass`.
+
 The probe is best-effort and does not constitute FIPS 140-3 certification.
