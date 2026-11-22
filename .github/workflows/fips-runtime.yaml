@@ -99,6 +99,19 @@ jobs:
             --namespace ztacore-system \
             --expected-version v1.26.0 ${TLS_ARGS}
 
+      - name: Merge runtime smoke into evidence report
+        if: always()
+        run: |
+          if [ -f dist/fips-runtime-smoke.json ]; then
+            python3 scripts/fips-evidence-report.py \
+              --build-report dist/fips-build-report.json \
+              --image-inventory dist/fips-image-inventory.json \
+              --runtime-report dist/fips-runtime-smoke.json \
+              --output dist/fips-evidence.json \
+              --profile fips \
+              --chart-version ${{ env.CHART_VERSION }}
+          fi
+
       - name: Upload FIPS runtime artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -109,6 +122,7 @@ jobs:
             dist/fips-image-inventory.json
             dist/fips-evidence.json
             dist/fips-runtime-smoke.json
+            dist/fips-tls-probe.json
           retention-days: 30
 
       - name: Cleanup kind cluster

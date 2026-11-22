@@ -112,6 +112,15 @@ Run manually from GitHub Actions with `profile=strict` or `profile=observe`.
 
 ## TLS/cipher probes
 
-`scripts/fips-tls-probe.sh` performs a best-effort read-only `openssl s_client` probe and emits JSON with `protocol`, `cipher`, `status`, and `reason`. Unavailable tools/endpoints return `not_observed`.
+`scripts/fips-tls-probe.sh` performs a best-effort read-only `openssl s_client` probe and evaluates the observed protocol/cipher against an explicit FIPS allowlist (TLS 1.2/1.3 + approved AES-GCM/ECDHE cipher suites aligned with Go Cryptographic Module / NIST SP 800-52r2 policy).
 
-`fips-runtime-smoke.sh` accepts `--tls-target host:port` and includes the TLS check in `dist/fips-runtime-smoke.json`.
+Output is JSON with `protocol`, `cipher`, `status`, `reason`, and `policy`. Statuses are honest:
+
+- `pass`: protocol and cipher are both in the configured allowlist
+- `fail`: observed protocol/cipher outside configured allowlist
+- `unknown`: incomplete observation (e.g. protocol seen but cipher missing)
+- `not_observed`: tool/endpoint unavailable or no TLS protocol/cipher observed
+
+`fips-runtime-smoke.sh` accepts `--tls-target host:port` and includes the TLS check in `dist/fips-runtime-smoke.json`. `fips-evidence-report.py` accepts `--runtime-report` (repeatable) to merge runtime/probe checks into `dist/fips-evidence.json`.
+
+The probe is best-effort and does not constitute FIPS 140-3 certification.
