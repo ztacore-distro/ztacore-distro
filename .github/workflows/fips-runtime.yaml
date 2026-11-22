@@ -1,0 +1,107 @@
+name: FIPS Runtime Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Strictness mode"
+        required: false
+        default: "strict"
+        type: choice
+        options:
+          - strict
+          - observe
+  schedule:
+    - cron: "0 6 * * 1"
+
+env:
+  GO_VERSION: "1.26.12"
+  KIND_VERSION: "v0.31.0"
+  CHART_VERSION: "0.1.8-gtm"
+
+jobs:
+  fips-runtime-smoke:
+    name: FIPS Runtime Smoke (kind)
+    runs-on: ubuntu-latest
+    env:
+      FIPS_PROFILE: ${{ github.event.inputs.profile || 'strict' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      - name: Install kind
+        run: |
+          curl -sSfL https://kind.sigs.k8s.io/dl/${{ env.KIND_VERSION }}/kind-linux-amd64 -o "$(go env GOPATH)/bin/kind"
+          chmod +x "$(go env GOPATH)/bin/kind"
+
+      - name: Build FIPS images
+        run: |
+          make build-fips
+          bash scripts/fips-build-report.sh dist/fips-build-report.json
+          python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --output dist/fips-image-inventory.json
+          python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.json --image-inventory dist/fips-image-inventory.json --output dist/fips-evidence.json --profile fips --chart-version ${{ env.CHART_VERSION }}
+
+      - name: Build FIPS Docker images
+        run: |
+          for dir in operators/*/; do
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename "$dir")
+              docker buildx build --load --build-arg GOFIPS140=v1.26.0 \
+                -t "ghcr.io/ztacore-distro/${name}:fips" "$dir"
+            fi
+          done
+
+      - name: Create kind cluster
+        run: |
+          kind create cluster --name ztacore-fips --config demo/kind-config.yaml
+          kubectl cluster-info --context kind-ztacore-fips
+
+      - name: Load FIPS images into kind
+        run: |
+          for name in classification-labeler policy-evidence-collector spire-trust-bundle-sync; do
+            kind load docker-image --name ztacore-fips "ghcr.io/ztacore-distro/${name}:fips"
+          done
+
+      - name: Install chart with FIPS overlay
+        run: |
+          helm dependency update charts/ztacore
+          helm upgrade --install ztacore charts/ztacore \
+            -n ztacore-system --create-namespace \
+            -f charts/ztacore/values-fips.yaml \
+            --wait --timeout 10m
+
+      - name: Run FIPS runtime smoke checks
+        run: |
+          bash scripts/fips-runtime-smoke.sh \
+            --mode "${FIPS_PROFILE}" \
+            --output dist/fips-runtime-smoke.json \
+            --namespace ztacore-system \
+            --expected-version v1.26.0
+
+      - name: Upload FIPS runtime artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fips-runtime-smoke
+          path: |
+            dist/fips-build-report.json
+            dist/fips-image-inventory.json
+            dist/fips-evidence.json
+            dist/fips-runtime-smoke.json
+          retention-days: 30
+
+      - name: Cleanup kind cluster
+        if: always()
+        run: kind delete cluster --name ztacore-fips || true
