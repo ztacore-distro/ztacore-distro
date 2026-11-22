@@ -12,7 +12,7 @@ on:
           - strict
           - observe
       tls_target:
-        description: "Optional comma-separated host:port targets for TLS probes"
+        description: "Optional comma-separated [name=]host:port targets for TLS probes"
         required: false
         default: ""
         type: string

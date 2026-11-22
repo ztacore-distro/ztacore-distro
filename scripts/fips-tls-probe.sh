@@ -21,10 +21,12 @@ HOST="127.0.0.1"
 PORT="443"
 OUTPUT="dist/fips-tls-probe.json"
 SERVERNAME=""
+COMPONENT="tls-endpoint"
+CHECK_ID=""
 
 usage() {
   cat <<'USAGE'
-usage: fips-tls-probe.sh [--host HOST] [--port PORT] [--output FILE] [--servername NAME]
+usage: fips-tls-probe.sh [--host HOST] [--port PORT] [--output FILE] [--servername NAME] [--component NAME] [--id ID]
 
 Best-effort read-only TLS probe. Emits JSON with protocol/cipher observation and
 status: pass|fail|unknown|not_observed. Unavailable tools/endpoints are not_observed.
@@ -37,6 +39,8 @@ while [[ $# -gt 0 ]]; do
     --port) PORT="$2"; shift 2 ;;
     --output) OUTPUT="$2"; shift 2 ;;
     --servername) SERVERNAME="$2"; shift 2 ;;
+    --component) COMPONENT="$2"; shift 2 ;;
+    --id) CHECK_ID="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown arg: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -94,6 +98,8 @@ export FIPS_TLS_PROTOCOL="$protocol"
 export FIPS_TLS_CIPHER="$cipher"
 export FIPS_TLS_HOST="$HOST"
 export FIPS_TLS_PORT="$PORT"
+export FIPS_TLS_COMPONENT="$COMPONENT"
+export FIPS_TLS_ID="${CHECK_ID:-tls.${HOST}.${PORT}}"
 export FIPS_TLS_ALLOWED_PROTOCOLS="$(IFS=,; echo "${ALLOWED_PROTOCOLS[*]}")"
 export FIPS_TLS_ALLOWED_CIPHERS="$(IFS=,; echo "${ALLOWED_CIPHERS[*]}")"
 
@@ -101,8 +107,8 @@ python3 - <<'PY'
 import json, os, datetime
 out = os.environ["FIPS_TLS_OUTPUT"]
 d = {
-    "component": "tls-endpoint",
-    "id": f"tls.{os.environ['FIPS_TLS_HOST']}.{os.environ['FIPS_TLS_PORT']}",
+    "component": os.environ["FIPS_TLS_COMPONENT"],
+    "id": os.environ["FIPS_TLS_ID"],
     "level": "L2",
     "expected": "TLSv1.2+ with FIPS-approved cipher allowlist",
     "observed": f"{os.environ['FIPS_TLS_PROTOCOL']} {os.environ['FIPS_TLS_CIPHER']}".strip(),
