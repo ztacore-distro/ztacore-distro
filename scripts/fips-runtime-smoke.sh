@@ -6,6 +6,7 @@ OUTPUT="dist/fips-runtime-smoke.json"
 NAMESPACE="ztacore-system"
 EXPECTED_VERSION="v1.26.0"
 TLS_TARGETS=()
+TLS_TARGETS_FILES=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -14,13 +15,28 @@ while [[ $# -gt 0 ]]; do
     --namespace) NAMESPACE="$2"; shift 2 ;;
     --expected-version) EXPECTED_VERSION="$2"; shift 2 ;;
     --tls-target) TLS_TARGETS+=("$2"); shift 2 ;;
-    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--tls-target host:port]..."; exit 0 ;;
+    --tls-targets-file) TLS_TARGETS_FILES+=("$2"); shift 2 ;;
+    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--tls-target [name=]host:port]... [--tls-targets-file file]..."; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 mkdir -p "$(dirname "$OUTPUT")"
+if [[ ${#TLS_TARGETS_FILES[@]} -gt 0 ]]; then
+  for tf in "${TLS_TARGETS_FILES[@]}"; do
+    if [[ -f "$tf" ]]; then
+      while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%%#*}"
+        line="$(echo "$line" | xargs)"
+        [[ -z "$line" ]] && continue
+        TLS_TARGETS+=("$line")
+      done < "$tf"
+    else
+      echo "fips-runtime-smoke: WARN: tls targets file not found: $tf" >&2
+    fi
+  done
+fi
 TLS_TARGETS_CSV="$(IFS=,; echo "${TLS_TARGETS[*]-}")"
 export TLS_TARGETS_CSV ROOT_DIR
 
