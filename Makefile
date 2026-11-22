@@ -10,7 +10,7 @@ GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 BUILD_DATE ?= $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 # Go settings
-GO_VERSION := 1.26.0
+GO_VERSION := 1.26.12
 GOOS := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
 GO_BUILD_LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(GIT_COMMIT) -X main.date=$(BUILD_DATE)
