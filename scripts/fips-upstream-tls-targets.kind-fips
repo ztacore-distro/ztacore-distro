@@ -1,0 +1,15 @@
+# Vetted best-effort upstream TLS targets for ztacore FIPS kind smoke.
+# Derived from chart templates/values in charts/ztacore (spire 0.13.0, gatekeeper 3.23.1, cilium 1.20.5).
+# Verify against deployed release before treating as authoritative.
+#
+# Format: [name=]pf:ns/svc:port  (port-forward; requires kubectl in-cluster access)
+# Unreachable/non-TLS endpoints are reported as not_observed/unknown, never pass.
+
+# SPIRE server gRPC (spire.enabled=true, namespace=spire, service.port=8081, TLS)
+spire-server=pf:spire/spire-server:8081
+
+# Gatekeeper admission webhook (gatekeeper.enabled=true, namespace=gatekeeper-system, service 443/TLS)
+gatekeeper-webhook=pf:gatekeeper-system/gatekeeper-webhook-service:443
+
+# Cilium Hubble Relay: enable only when hubble.relay.tls.server.enabled is true in deployed values.
+# hubble-relay=pf:kube-system/hubble-relay:443
