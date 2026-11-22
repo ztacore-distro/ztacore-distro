@@ -47,6 +47,15 @@ done
 
 # 6. Negative control: the standard build must remain unfrozen.
 std="$ROOT_DIR/bin/ztactl"
+if [ ! -f "$std" ]; then
+  # Clean-tree baseline: the standard binary is what the negative control
+  # checks, so build it (standard linkage, GOFIPS140 unset) when the gate
+  # runs on a tree without one.
+  echo "verify-fips: building standard binary $std for the negative control" >&2
+  mkdir -p "$ROOT_DIR/bin"
+  (cd "$ROOT_DIR/cli/ztactl/cmd/ztactl" && env -u GOFIPS140 go build -o "$std" .) ||
+    fail "could not build standard binary $std"
+fi
 [[ -f "$std" ]] || fail "missing standard binary: bin/ztactl"
 if go version -m "$std" | grep -q 'GOFIPS140'; then
   fail "standard binary bin/ztactl was linked with a FIPS module"
