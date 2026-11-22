@@ -290,24 +290,35 @@ jobs:
 
       - name: Prepare Iron Bank package
         run: |
+          set -euo pipefail
           VERSION=${RELEASE_VERSION#v}
           mkdir -p dist/ironbank
-          
+
           # Copy Helm chart with Iron Bank values
           cp charts/ztacore/values-ironbank.yaml dist/ironbank/
-          cp dist/ztacore-${VERSION}.tgz dist/ironbank/
-          
-          # Copy SBOMs
-          cp dist/*.sbom.*.json dist/ironbank/
-          
-          # Copy cosign signatures and certificates
-          cp dist/*.sig dist/ironbank/ 2>/dev/null || true
-          cp dist/*.pem dist/ironbank/ 2>/dev/null || true
-          
+          CHART="dist/ztacore-${VERSION}.tgz"
+          if [ ! -f "${CHART}" ]; then
+            CHART=$(find dist -maxdepth 2 -name "ztacore-*.tgz" | head -n1 || true)
+          fi
+          [ -n "${CHART}" ] && [ -f "${CHART}" ] || { echo "::error::Helm chart artifact not found in dist/"; ls -la dist || true; exit 1; }
+          cp "${CHART}" dist/ironbank/
+
+          # Copy SBOMs (artifacts may be flattened by merge-multiple)
+          mapfile -t SBOMS < <(find dist -maxdepth 2 -type f -name '*.sbom.*.json' | sort)
+          if [ "${#SBOMS[@]}" -eq 0 ]; then
+            echo "::error::No SBOM artifacts found in dist/"
+            ls -la dist || true
+            exit 1
+          fi
+          cp "${SBOMS[@]}" dist/ironbank/
+
+          # Copy cosign signatures and certificates if present
+          find dist -maxdepth 2 -type f \( -name '*.sig' -o -name '*.pem' \) -exec cp {} dist/ironbank/ \;
+
           # Generate submission manifest
           cat > dist/ironbank/submission.yaml <<EOF
           version: ${VERSION}
-          chart: ztacore-${VERSION}.tgz
+          chart: $(basename "${CHART}")
           values: values-ironbank.yaml
           sboms:
             - ztacore-${VERSION}.sbom.spdx.json
@@ -333,7 +344,7 @@ jobs:
             stig-container: v1r8
             nist-800-53: rev5
           EOF
-          
+
           echo "Iron Bank package prepared in dist/ironbank/"
           tar -czf "dist/ztacore-ironbank-${VERSION}.tar.gz" -C dist ironbank
 
