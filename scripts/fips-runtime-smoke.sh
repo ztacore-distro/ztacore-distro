@@ -62,22 +62,30 @@ for comp in components:
 tls_targets_csv=os.environ.get('TLS_TARGETS_CSV','')
 tls_targets=[t.strip() for t in tls_targets_csv.split(',') if t.strip()]
 for idx, tls_target in enumerate(tls_targets):
-    safe=tls_target.replace(':','_').replace('/','_')
+    component_name='tls-endpoint'
+    target_spec=tls_target
+    if '=' in tls_target:
+        maybe_name, maybe_target = tls_target.split('=',1)
+        if maybe_name and ':' in maybe_target:
+            component_name, target_spec = maybe_name, maybe_target
+    safe=target_spec.replace(':','_').replace('/','_').replace('=','_')
     probe_out=os.path.join(os.path.dirname(out), f'fips-tls-probe-{safe}.json' if len(tls_targets)>1 else 'fips-tls-probe.json')
-    if ':' in tls_target:
-        host,port=tls_target.rsplit(':',1)
-        subprocess.run(['bash',os.path.join(os.environ.get('ROOT_DIR','.'),'scripts/fips-tls-probe.sh'),'--host',host,'--port',port,'--output',probe_out], capture_output=True, text=True)
+    if ':' in target_spec:
+        host,port=target_spec.rsplit(':',1)
+        check_id=f'tls.{component_name}.{host}.{port}' if component_name!='tls-endpoint' else f'tls.{host}.{port}'
+        cmd=['bash',os.path.join(os.environ.get('ROOT_DIR','.'),'scripts/fips-tls-probe.sh'),'--host',host,'--port',port,'--output',probe_out,'--component',component_name,'--id',check_id]
+        subprocess.run(cmd, capture_output=True, text=True)
         try:
             td=json.load(open(probe_out))
-            td['component']=td.get('component','tls-endpoint')
-            td.setdefault('id', f'tls.{host}.{port}')
+            td['component']=td.get('component',component_name)
+            td.setdefault('id', check_id)
             checks.append(td)
             results.append({'name':td.get('id',f'tls-endpoint-{idx}'),'status':td.get('status','not_observed')})
         except Exception:
-            checks.append({'id':f'tls.{host}.{port}','component':'tls-endpoint','level':'L2','expected':'TLS probe','observed':'probe failed','status':'not_observed','reason':'probe output unreadable','target':{'host':host,'port':int(port)}})
-            results.append({'name':f'tls.{host}.{port}','status':'not_observed'})
+            checks.append({'id':check_id,'component':component_name,'level':'L2','expected':'TLS probe','observed':'probe failed','status':'not_observed','reason':'probe output unreadable','target':{'host':host,'port':int(port)}})
+            results.append({'name':check_id,'status':'not_observed'})
     else:
-        checks.append({'id':f'tls.invalid.{idx}','component':'tls-endpoint','level':'L2','expected':'host:port','observed':tls_target,'status':'fail','reason':'invalid --tls-target format, expected host:port'})
+        checks.append({'id':f'tls.invalid.{idx}','component':component_name,'level':'L2','expected':'[name=]host:port','observed':tls_target,'status':'fail','reason':'invalid --tls-target format, expected [name=]host:port'})
         results.append({'name':f'tls.invalid.{idx}','status':'fail'})
 
 summary={"pass":0,"fail":0,"unknown":0,"not_observed":0,"not_applicable":0}
