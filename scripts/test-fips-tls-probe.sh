@@ -118,6 +118,25 @@ O
   assert_json "$out" "d['status']=='unknown'"
 }
 
+test_not_observed_port_forward_no_kubectl() {
+  local tmp out
+  tmp=$(mktemp -d); trap 'rm -rf "${tmp:-}"' RETURN
+  mkdir -p "$tmp/bin"
+  for cmd in bash env cat mkdir dirname printf sed head tr timeout python3 sleep; do
+    ln -s "$(command -v "$cmd")" "$tmp/bin/$cmd" 2>/dev/null || true
+  done
+  cat > "$tmp/bin/openssl" <<'O'
+#!/usr/bin/env bash
+echo "Protocol  : TLSv1.3"
+echo "Cipher    : TLS_AES_256_GCM_SHA384"
+exit 0
+O
+  chmod +x "$tmp/bin/openssl"
+  out="$tmp/out.json"
+  PATH="$tmp/bin" bash "$ROOT/scripts/fips-tls-probe.sh" --port-forward spire/spire-server:8081 --output "$out" >/dev/null
+  assert_json "$out" "d['status']=='not_observed' and 'kubectl' in d['reason']"
+}
+
 run_case "pass tls1.3 approved cipher" test_pass_tls13
 run_case "pass tls1.2 approved cipher" test_pass_tls12
 run_case "fail disallowed cipher" test_fail_disallowed_cipher
@@ -125,6 +144,7 @@ run_case "fail disallowed protocol" test_fail_disallowed_protocol
 run_case "not_observed when openssl missing" test_not_observed_no_openssl
 run_case "not_observed when no protocol/cipher" test_not_observed_no_protocol
 run_case "unknown on incomplete observation" test_unknown_incomplete_observation
+run_case "not_observed port-forward without kubectl" test_not_observed_port_forward_no_kubectl
 
 echo "$pass passed, $fail failed"
 [[ $fail -eq 0 ]]
