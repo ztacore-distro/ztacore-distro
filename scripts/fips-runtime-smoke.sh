@@ -34,7 +34,12 @@ checks=[]
 results=[]
 for comp in components:
     pod_line = subprocess.run(["kubectl","get","pods","-n",ns,"-o","name"], capture_output=True, text=True)
-    pods=[p.strip().split('/',1)[1] for p in pod_line.stdout.splitlines() if p.startswith(f"pod/{comp}-")]
+    raw=[p.strip() for p in pod_line.stdout.splitlines() if p.strip()]
+    pods=[]
+    for p in raw:
+        name=p.split('/',1)[1] if p.startswith('pod/') else p.split()[0]
+        if name.startswith(f"{comp}-"):
+            pods.append(name)
     status='fail'
     observed='pod not found'
     if pods:
