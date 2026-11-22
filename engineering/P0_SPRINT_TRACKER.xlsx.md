@@ -3,7 +3,7 @@
 **Version:** 1.0  
 **Format:** Markdown tables (importable to Excel, GitHub Projects, Notion, Airtable)  
 **Rendered workbook:** `P0_SPRINT_TRACKER.xlsx` — 12 formatted sheets generated from this file  
-**Last Updated:** 2026-11-21
+**Last Updated:** 2026-11-22
 
 ---
 
@@ -60,16 +60,16 @@
 
 | ID | Task | Owner | Sprint | Effort (Days) | Status | Blocker | Dependencies | Acceptance Criteria | Notes |
 |----|------|-------|--------|---------------|--------|---------|--------------|---------------------|-------|
-| FP-01 | Go 1.23 upgrade all modules | Backend | 1 | 3 | Not Started | | | `go.mod` updated; all tests pass | Go 1.23+ required for boringcrypto |
-| FP-02 | BoringCrypto build tags (-tags=boringcrypto) | Backend | 1 | 2 | Not Started | | FP-01 | `go build -tags=boringcrypto` succeeds for all bins | operators, CLI, controllers |
-| FP-03 | FIPS verification script | Backend | 1 | 1 | Not Started | | FP-02 | Script confirms `GOEXPERIMENT=boringcrypto` active | `go version -m \| grep FIPS` |
-| FP-04 | CI build matrix (std + fips) | DevOps | 1 | 2 | Not Started | | FP-02 | GitHub Action runs both; artifacts separated | Separate image tags |
-| FP-05 | Crypto primitives audit (no md5/sha1/rc4) | SecEng | 1 | 2 | Not Started | | FP-01 | No non-FIPS crypto in codebase | `grep -r` for weak algos |
-| FP-06 | SPIRE BoringSSL integration | Backend | 2 | 3 | Not Started | | FP-02 | SPIRE server/agent start with BoringSSL; mTLS works | gRPC + Workload API |
-| FP-07 | Operator gRPC with BoringSSL | Backend | 2 | 2 | Not Started | | FP-02 | All 3 operators serve gRPC over FIPS TLS | Labeler, TrustSync, Evidence |
-| FP-08 | ztactl CLI FIPS build | Backend | 2 | 1 | Not Started | | FP-02 | `ztactl` binary built with boringcrypto; works | All subcommands |
-| FP-09 | TLS cipher suite validation | SecEng | 2 | 2 | Not Started | | FP-06 | Only FIPS-approved suites negotiated | Test with `openssl s_client` |
-| FP-10 | FIPS build documentation | TechWriter | 2 | 1 | Not Started | | FP-06 | `docs/development/fips-build.md` published | For contributors |
+| FP-01 | Go 1.26.12 toolchain floor for validated FIPS module | Backend | 1 | 3 | Complete | | | `go.mod`/CI/Makefile pinned to 1.26.12; all tests pass | Native Go FIPS mode; CMVP cert #5581 requires Go >= 1.26.12 for v1.26.0 module |
+| FP-02 | Native FIPS build target (`GOFIPS140=v1.26.0`) | Backend | 1 | 2 | Complete | | FP-01 | `make build-fips` produces FIPS-linked binaries for operators + ztactl | Replaced deprecated boringcrypto plan; no `GOEXPERIMENT=boringcrypto` |
+| FP-03 | FIPS verification script | Backend | 1 | 1 | Complete | | FP-02 | `scripts/verify-fips.sh` asserts toolchain floor, exact `GOFIPS140=v1.26.0`, probe enabled/version, and standard-binary negative control | `make verify-fips` wired into verify |
+| FP-04 | CI build matrix (std + fips) | DevOps | 1 | 2 | Complete | CI billing/spending limit blocked recent main runs; code/workflow landed | FP-02 | GitHub Action builds both; artifacts/tags separated (`build-artifacts` vs `fips-artifacts`, `:latest` vs `:fips`) | Verify next green CI run on main |
+| FP-05 | Crypto primitives audit (no md5/sha1/rc4/des) | SecEng | 1 | 2 | Complete | | FP-01 | No non-FIPS crypto imports in production Go; md5 replaced with sha256 in OSCAL UUID seed | `scripts/audit-crypto.sh` + `make audit-crypto` |
+| FP-06 | SPIRE FIPS runtime validation (native Go module) | Backend | 2 | 3 | Not Started | | FP-02 | SPIRE server/agent start with FIPS-linked build; mTLS works with FIPS-approved crypto | Re-scope from BoringSSL to native `GOFIPS140`; see design/plan docs |
+| FP-07 | Operator gRPC FIPS runtime validation | Backend | 2 | 2 | Not Started | | FP-02 | All 3 operators serve gRPC/TLS using FIPS-approved crypto in FIPS-linked builds | Labeler, TrustSync, Evidence; re-scope from BoringSSL |
+| FP-08 | ztactl FIPS runtime validation | Backend | 2 | 1 | In Progress | | FP-02 | `ztactl` FIPS binary reports runtime markers and works for subcommands against FIPS-enabled stack | First slice in `docs/superpowers/plans/2026-11-22-fips-owned-runtime-markers-plan.md` |
+| FP-09 | TLS cipher suite validation | SecEng | 2 | 2 | Not Started | | FP-06 | Only FIPS-approved suites negotiated in FIPS mode | Test with `openssl s_client`/integration tests; include `GODEBUG=fips140=on` audit runs only in test env |
+| FP-10 | FIPS build/runtime documentation | TechWriter | 2 | 1 | In Progress | | FP-06 | `docs/development/fips-build.md` published | First slice landed; extend with runtime validation/evidence |
 | FP-11 | UBI 9 FIPS base images for all components | DevOps | 3 | 2 | Not Started | | FP-02 | All Dockerfiles use `registry.access.redhat.com/ubi9/fips` | Or distroless-fips |
 | FP-12 | Cilium BoringSSL build | Backend | 3 | 3 | Not Started | | FP-11 | Cilium image builds with BoringSSL; datapath encrypts | Operator + envoy too |
 | FP-13 | Gatekeeper/OPA boringcrypto build | Backend | 3 | 2 | Not Started | | FP-11 | Gatekeeper image builds; admission webhook works | OPA 0.68+ supports |
