@@ -133,3 +133,7 @@ Output is JSON with `protocol`, `cipher`, `status`, `reason`, and `policy`. Stat
 For in-cluster services, use port-forward targets: `[name=]pf:ns/svc:port` (requires `kubectl`; best-effort). See `scripts/fips-upstream-tls-targets.example` for commented examples and `scripts/fips-upstream-tls-targets.kind-fips` for chart-derived kind smoke defaults (SPIRE/Gatekeeper; Hubble Relay commented pending TLS enablement). Verify service names/ports/namespaces against deployed chart values; unreachable or non-TLS endpoints must be reported as `not_observed`/`unknown`, never `pass`.
 
 The probe is best-effort and does not constitute FIPS 140-3 certification.
+
+## Runtime validation
+
+For in-cluster runtime smoke, TLS/cipher probes, and evidence interpretation, see [FIPS Runtime Validation Runbook](../operations/fips-runtime-validation.md).
