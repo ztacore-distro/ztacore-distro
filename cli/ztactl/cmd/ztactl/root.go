@@ -45,6 +45,7 @@ Examples:
 	rootCmd.AddCommand(demoCmd)
 	rootCmd.AddCommand(deployCmd)
 	rootCmd.AddCommand(evidenceCmd)
+	rootCmd.AddCommand(newFipsCmd())
 	rootCmd.AddCommand(newVersionCmd(version, commit, date, builtBy))
 
 	// Set version template to include commit and date
