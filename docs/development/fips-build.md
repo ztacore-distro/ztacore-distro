@@ -57,6 +57,7 @@ Owned components expose additive FIPS runtime markers:
 
 - `ztactl version --json` includes `goVersion`, `fipsEnabled`, and `fipsVersion`.
 - `ztactl version` human output includes an additive `fips: ...` line.
+- `ztactl fips check --evidence <file> [--runtime-report <file>] [--strict] [--json]` performs read-only validation of FIPS evidence/runtime report statuses (fails on `fail`; `--strict` also fails on `unknown`).
 - Operator managers log `FIPS runtime status` with `fips.enabled` and `fips.version` at startup.
 
 These are observations from `crypto/fips140`; they do not certify the full deployment.
