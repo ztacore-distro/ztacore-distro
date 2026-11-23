@@ -38,9 +38,9 @@
 | IB-15 | Checkov DoD policy gate (Zero Critical/High) | SecEng | 2 | 1 | In Progress | CI billing blocked | IB-13 | CI fails on critical/high; all charts pass | Checkov hard-fail-on HIGH,CRITICAL added; DoD policy pack still TBD; verify on CI unblock |
 | IB-16 | Create values-ironbank.yaml | Platform | 2 | 2 | In Progress | | IB-06-12 | IB registry, FIPS opts, resource limits | Added FIPS operator image tags; validate against full IB checklist |
 | IB-17 | Helm lint + kube-score > 9/10 | Platform | 3 | 2 | In Progress | CI billing blocked | IB-16 | All charts score > 9/10 in CI | kube-score gate wired in CI (helm setup+dep update); verify score/threshold on CI unblock |
-| IB-18 | JSON schema generation (values.schema.json) | Platform | 3 | 2 | Not Started | | IB-16 | `helm schema` generates valid JSON for all | For VALUES.md generation |
+| IB-18 | JSON schema generation (values.schema.json) | Platform | 3 | 2 | In Progress | Coverage/generation workflow needs verification | IB-16 | `helm schema` generates valid JSON for all | Existing values.schema.json valid; top-level keys match values.yaml; verify deep coverage and reproducible generation |
 | IB-19 | IB registry mirror test environment | DevOps | 3 | 3 | Not Started | | IB-16 | Kind pulls from IB mirror; full deploy succeeds | Simulate IB network |
-| IB-20 | Values documentation generator | TechWriter | 3 | 2 | Not Started | | IB-18 | Auto-generated VALUES.md with 200+ params | `helm-docs` or custom |
+| IB-20 | Values documentation generator | TechWriter | 3 | 2 | In Progress | helm-docs not installed | IB-18 | Auto-generated VALUES.md with 200+ params | Draft charts/ztacore/VALUES.md generated from values.yaml; replace/enrich with helm-docs or fuller generator |
 | IB-21 | Dependency pinning audit | Platform | 3 | 1 | In Progress | IB catalog access needed | IB-16 | All subcharts pinned to IB-available versions | Audit doc added (docs/operations/ib21-dependency-pinning-audit.md); versions/lock pinned, IB catalog availability TBD |
 | IB-22 | STIG scan automation (kube-bench + Checkov + Trivy) | SecEng | 4 | 2 | Not Started | | IB-19 | `make stig-scan` produces SARIF + HTML | Daily scheduled run |
 | IB-23 | OSCAL evidence generation (ztactl evidence) | Backend | 4 | 2 | Not Started | | IB-19 | `ztactl evidence -o oscal.json` valid OSCAL 1.1.3 | Component definition |
