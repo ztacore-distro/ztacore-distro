@@ -30,7 +30,7 @@
 | IB-07 | Rebase Cilium on distroless-fips | Backend | 2 | 3 | Not Started | | IB-02 | Cilium image builds; connectivity test passes | Operator + envoy too |
 | IB-08 | Rebase Gatekeeper/OPA on UBI 9 FIPS | Backend | 2 | 2 | Not Started | | IB-02 | Gatekeeper image builds; admits test pod | Controller + audit + webhook |
 | IB-09 | Rebase Cedar sidecar on distroless-fips | Backend | 2 | 2 | Not Started | | IB-02 | Cedar image builds; policy eval works | Use aws-lc-rs |
-| IB-10 | Rebase 3 operators (Labeler, TrustSync, Evidence) | Backend | 2 | 3 | Not Started | | IB-02 | All 3 images build; start cleanly | Classification, Trust, Evidence |
+| IB-10 | Rebase 3 operators (Labeler, TrustSync, Evidence) | Backend | 2 | 3 | In Progress | Docker build env blocked | IB-02 | All 3 images build; start cleanly | Go builds/hadolint pass for all 3; docker image build blocked in sandbox (runc/sysfs); verify image build/start in CI/host |
 | IB-11 | Rebase cert-manager (3 images) | Backend | 2 | 2 | Not Started | | IB-02 | All 3 images build; cert issuance works | Controller, cainjector, webhook |
 | IB-12 | Rebase external-secrets (3 images) | Backend | 2 | 2 | Not Started | | IB-02 | All 3 images build; secret sync works | Core, webhook, cert-controller |
 | IB-13 | Hardening checklist per image | SecEng | 2 | 2 | Not Started | | IB-06-12 | Non-root, ro-rootfs, caps dropped, no shell | Document per image |
