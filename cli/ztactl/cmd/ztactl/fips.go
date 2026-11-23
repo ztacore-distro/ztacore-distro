@@ -37,10 +37,18 @@ type fipsCheckReport struct {
 	Issues  []string             `json:"issues,omitempty"`
 }
 
+type fipsOscalReport struct {
+	Source     string   `json:"source"`
+	Valid      bool     `json:"valid"`
+	Components int      `json:"components"`
+	Issues     []string `json:"issues,omitempty"`
+}
+
 type fipsCheckResult struct {
 	OK      bool              `json:"ok"`
 	Strict  bool              `json:"strict"`
-	Reports []fipsCheckReport `json:"reports"`
+	Reports []fipsCheckReport `json:"reports,omitempty"`
+	OSCAL   []fipsOscalReport `json:"oscal,omitempty"`
 	Issues  []string          `json:"issues,omitempty"`
 }
 
@@ -57,17 +65,18 @@ func newFipsCmd() *cobra.Command {
 func newFipsCheckCmd() *cobra.Command {
 	var evidencePath string
 	var runtimeReportPath string
+	var oscalPath string
 	var jsonOut bool
 	var strict bool
 
 	cmd := &cobra.Command{
 		Use:   "check",
 		Short: "Check FIPS evidence/report status (read-only)",
-		Long:  "Validate FIPS evidence or runtime smoke report statuses. Fails on fail statuses; --strict also fails on unknown.",
+		Long:  "Validate FIPS evidence, runtime smoke, or OSCAL fragment statuses. Fails on fail statuses; --strict also fails on unknown.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
-			if evidencePath == "" && runtimeReportPath == "" {
-				return fmt.Errorf("provide --evidence and/or --runtime-report")
+			if evidencePath == "" && runtimeReportPath == "" && oscalPath == "" {
+				return fmt.Errorf("provide --evidence, --runtime-report, and/or --oscal")
 			}
 
 			result := fipsCheckResult{OK: true, Strict: strict}
@@ -85,6 +94,13 @@ func newFipsCheckCmd() *cobra.Command {
 				}
 				result.Reports = append(result.Reports, rep)
 			}
+			if oscalPath != "" {
+				rep, err := loadFipsOscal(oscalPath)
+				if err != nil {
+					return err
+				}
+				result.OSCAL = append(result.OSCAL, rep)
+			}
 
 			for _, rep := range result.Reports {
 				if rep.Summary.Fail > 0 {
@@ -96,6 +112,14 @@ func newFipsCheckCmd() *cobra.Command {
 					result.Issues = append(result.Issues, fmt.Sprintf("%s: %d unknown (strict)", rep.Source, rep.Summary.Unknown))
 				}
 			}
+			for _, rep := range result.OSCAL {
+				if !rep.Valid {
+					result.OK = false
+					for _, issue := range rep.Issues {
+						result.Issues = append(result.Issues, fmt.Sprintf("%s: %s", rep.Source, issue))
+					}
+				}
+			}
 
 			if jsonOut {
 				return json.NewEncoder(cmd.OutOrStdout()).Encode(result)
@@ -104,6 +128,13 @@ func newFipsCheckCmd() *cobra.Command {
 			for _, rep := range result.Reports {
 				fmt.Fprintf(cmd.OutOrStdout(), "%s: pass=%d fail=%d unknown=%d not_observed=%d not_applicable=%d\n",
 					rep.Source, rep.Summary.Pass, rep.Summary.Fail, rep.Summary.Unknown, rep.Summary.NotObserved, rep.Summary.NotApplicable)
+			}
+			for _, rep := range result.OSCAL {
+				state := "valid"
+				if !rep.Valid {
+					state = "invalid"
+				}
+				fmt.Fprintf(cmd.OutOrStdout(), "%s: oscal %s components=%d\n", rep.Source, state, rep.Components)
 			}
 			if result.OK {
 				fmt.Fprintln(cmd.OutOrStdout(), "FIPS check: OK")
@@ -118,6 +149,7 @@ func newFipsCheckCmd() *cobra.Command {
 
 	cmd.Flags().StringVar(&evidencePath, "evidence", "", "Path to fips-evidence.json")
 	cmd.Flags().StringVar(&runtimeReportPath, "runtime-report", "", "Path to fips-runtime-smoke.json")
+	cmd.Flags().StringVar(&oscalPath, "oscal", "", "Path to fips-evidence.oscal.json")
 	cmd.Flags().BoolVar(&jsonOut, "json", false, "Output JSON")
 	cmd.Flags().BoolVar(&strict, "strict", false, "Fail on unknown statuses as well as fail")
 	return cmd
@@ -159,7 +191,6 @@ func loadFipsReport(path string) (fipsCheckReport, error) {
 			NotApplicable: raw.Summary.NotApplicable,
 		},
 	}
-	// If summary is empty but checks/components exist, compute from checks.
 	if rep.Summary == (fipsCheckStatusCount{}) && (len(raw.Checks) > 0 || len(raw.Components) > 0) {
 		counts := map[string]*int{
 			"pass":           &rep.Summary.Pass,
@@ -180,6 +211,47 @@ func loadFipsReport(path string) (fipsCheckReport, error) {
 				}
 			}
 		}
+	}
+	return rep, nil
+}
+
+func loadFipsOscal(path string) (fipsOscalReport, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return fipsOscalReport{}, fmt.Errorf("read %s: %w", path, err)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return fipsOscalReport{}, fmt.Errorf("parse %s: %w", path, err)
+	}
+	rep := fipsOscalReport{Source: path, Valid: true}
+	cd, ok := raw["component-definition"].(map[string]any)
+	if !ok {
+		rep.Valid = false
+		rep.Issues = append(rep.Issues, "missing component-definition")
+		return rep, nil
+	}
+	meta, _ := cd["metadata"].(map[string]any)
+	props, _ := meta["props"].([]any)
+	hasDisclaimer := false
+	for _, p := range props {
+		pm, ok := p.(map[string]any)
+		if !ok {
+			continue
+		}
+		if pm["name"] == "fips-evidence-disclaimer" && fmt.Sprint(pm["value"]) != "" {
+			hasDisclaimer = true
+		}
+	}
+	if !hasDisclaimer {
+		rep.Valid = false
+		rep.Issues = append(rep.Issues, "missing fips-evidence-disclaimer prop")
+	}
+	comps, _ := cd["components"].([]any)
+	rep.Components = len(comps)
+	if len(comps) == 0 {
+		rep.Valid = false
+		rep.Issues = append(rep.Issues, "no components")
 	}
 	return rep, nil
 }
