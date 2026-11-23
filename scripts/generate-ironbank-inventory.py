@@ -11,6 +11,7 @@ Usage: python3 scripts/generate-ironbank-inventory.py [-o OUTPUT.csv]
 import argparse
 import csv
 import glob
+import json
 import os
 import re
 import subprocess
@@ -43,13 +44,13 @@ BASE_IMAGE_POLICY = [
 
 # Short repository prefixes that map to canonical registry paths.
 REPO_ALIASES = {
-    "spiffe/": "ghcr.io/",
-    "openpolicyagent/": "docker.io/",
-    "curlimages/": "docker.io/",
+    "spiffe/": "ghcr.io/spiffe/",
+    "openpolicyagent/": "docker.io/openpolicyagent/",
+    "curlimages/": "docker.io/curlimages/",
     "chainguard/": "cgr.dev/chainguard/",
-    "nginxinc/": "docker.io/",
-    "nginx/": "docker.io/",
-    "rancher/": "docker.io/",
+    "nginxinc/": "docker.io/nginxinc/",
+    "nginx/": "docker.io/nginx/",
+    "rancher/": "docker.io/rancher/",
     "sig-storage/": "registry.k8s.io/sig-storage/",
 }
 
@@ -88,13 +89,40 @@ def from_subcharts():
             with tarfile.open(tgz) as tf:
                 tf.extractall(tmp, filter="data")
         for dirpath, _, files in os.walk(tmp):
-            if "values.yaml" not in files:
-                continue
-            try:
-                data = yaml.safe_load(open(os.path.join(dirpath, "values.yaml"), encoding="utf-8"))
-            except yaml.YAMLError:
-                continue
-            walk_yaml(data, found)
+            if "values.yaml" in files:
+                try:
+                    data = yaml.safe_load(open(os.path.join(dirpath, "values.yaml"), encoding="utf-8"))
+                except yaml.YAMLError:
+                    data = None
+                if data is not None:
+                    walk_yaml(data, found)
+            for fn in files:
+                if not fn.endswith((".yaml", ".yml", ".tpl")):
+                    continue
+                path = os.path.join(dirpath, fn)
+                try:
+                    text = open(path, encoding="utf-8", errors="ignore").read()
+                except OSError:
+                    continue
+                # Capture hardcoded image refs in templates/manifests. Skip obvious
+                # example/comment/doc lines to avoid false positives.
+                for line in text.splitlines():
+                    stripped = line.lstrip()
+                    if stripped.startswith("#"):
+                        continue
+                    m = re.search(r'^\s*image:\s*["\']?([^\s"\'{}#]+)["\']?', line)
+                    if not m:
+                        continue
+                    ref = m.group(1)
+                    if "{{" in ref or ref in ("null",):
+                        continue
+                    if "/" not in ref and ":" not in ref:
+                        continue
+                    # Heuristic: skip well-known doc/example images.
+                    if any(x in ref for x in ("hello-world", "credential-helper")):
+                        continue
+                    if ":" in ref or "@sha256:" in ref:
+                        found.add(ref)
     return found
 
 
@@ -139,13 +167,30 @@ def dedupe(refs):
         tagged = ":" in base and not base.endswith(":latest")
         score = (2 if tagged else 0) + (1 if digest else 0)
         if short not in best or score > best[short][0]:
-            best[short] = (score, ref, digest[:12])
+            best[short] = (score, ref, digest)
     return [(name, ref, digest) for name, (_, ref, digest) in sorted(best.items())]
+
+
+def resolve_digest(ref):
+    """Resolve a full digest for ref via skopeo, returning sha256:... or ''."""
+    image = ref.split("@sha256:")[0]
+    try:
+        p = subprocess.run(
+            ["skopeo", "inspect", "--no-tags", f"docker://{image}"],
+            capture_output=True, text=True, timeout=30,
+        )
+        if p.returncode != 0:
+            return ""
+        data = json.loads(p.stdout)
+        return data.get("Digest", "")
+    except Exception:
+        return ""
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-o", "--output", default=os.path.join(ROOT, "docs", "operations", "ironbank-image-inventory.csv"))
+    ap.add_argument("--resolve-digests", action="store_true", help="Resolve missing digests via skopeo inspect")
     args = ap.parse_args()
 
     refs = set()
@@ -157,6 +202,11 @@ def main():
 
     rows = []
     for i, (short, ref, digest) in enumerate(dedupe(refs), 1):
+        if args.resolve_digests and not digest:
+            resolved = resolve_digest(ref)
+            if resolved:
+                digest = resolved
+                print(f"resolved {short}: {digest}")
         registry = ref.split("/", 1)[0]
         base, rationale = policy_for(short)
         rows.append({
@@ -186,9 +236,10 @@ def main():
         ]
         for r in rows:
             digest = r["Pinned Digest"] or "—"
+            digest_display = digest[:12] if digest.startswith("sha256:") else digest
             lines.append(
                 f"| {r['#']} | {r['Component']} | `{r['Current Image']}` | "
-                f"`{digest}` | {r['Proposed Base Image']} | `{r['IB Target Registry']}` |"
+                f"`{digest_display}` | {r['Proposed Base Image']} | `{r['IB Target Registry']}` |"
             )
         doc = open(MD_PATH, encoding="utf-8").read()
         start, end = doc.index(BEGIN) + len(BEGIN), doc.index(END)
