@@ -33,7 +33,7 @@
 | IB-10 | Rebase 3 operators (Labeler, TrustSync, Evidence) | Backend | 2 | 3 | In Progress | Docker build env blocked | IB-02 | All 3 images build; start cleanly | Go builds/hadolint pass for all 3; docker image build blocked in sandbox (runc/sysfs); verify image build/start in CI/host |
 | IB-11 | Rebase cert-manager (3 images) | Backend | 2 | 2 | Not Started | | IB-02 | All 3 images build; cert issuance works | Controller, cainjector, webhook |
 | IB-12 | Rebase external-secrets (3 images) | Backend | 2 | 2 | Not Started | | IB-02 | All 3 images build; secret sync works | Core, webhook, cert-controller |
-| IB-13 | Hardening checklist per image | SecEng | 2 | 2 | Not Started | | IB-06-12 | Non-root, ro-rootfs, caps dropped, no shell | Document per image |
+| IB-13 | Hardening checklist per image | SecEng | 2 | 2 | In Progress | Upstream verification needed | IB-06-12 | Non-root, ro-rootfs, caps dropped, no shell | Draft checklist in docs/operations/ib13-image-hardening-checklist.md; owned images verified, upstream TBD |
 | IB-14 | Trivy scan gate in CI (Zero > Medium) | SecEng | 2 | 1 | In Progress | CI billing blocked | IB-13 | CI fails on CVE > Medium; all pass | CI trivy fs/image now MEDIUM,HIGH,CRITICAL + daily schedule; verify on CI unblock |
 | IB-15 | Checkov DoD policy gate (Zero Critical/High) | SecEng | 2 | 1 | In Progress | CI billing blocked | IB-13 | CI fails on critical/high; all charts pass | Checkov hard-fail-on HIGH,CRITICAL added; DoD policy pack still TBD; verify on CI unblock |
 | IB-16 | Create values-ironbank.yaml | Platform | 2 | 2 | In Progress | | IB-06-12 | IB registry, FIPS opts, resource limits | Added FIPS operator image tags; validate against full IB checklist |
