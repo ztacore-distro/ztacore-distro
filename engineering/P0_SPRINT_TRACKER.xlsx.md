@@ -86,7 +86,7 @@
 | FP-24 | mTLS verification (FIPS ciphers) | Backend | 5 | 2 | Not Started | | FP-23 | Workload-to-workload mTLS uses FIPS ciphers | `cilium connectivity test` |
 | FP-25 | Policy eval verification (Cedar + Gatekeeper) | Backend | 5 | 1 | Not Started | | FP-23 | Cedar + Gatekeeper evaluate policies correctly | Test suite |
 | FP-26 | STIG scan in FIPS mode | SecEng | 5 | 2 | Not Started | | FP-23 | Scan passes; no FIPS-related findings | Same as std + FIPS checks |
-| FP-27 | OSCAL evidence in FIPS mode | Backend | 5 | 1 | Not Started | | FP-23 | `ztactl evidence` works; valid OSCAL output | Continuous mode |
+| FP-27 | OSCAL evidence in FIPS mode | Backend | 5 | 1 | In Progress | | FP-23 | `ztactl evidence` works; valid OSCAL output | Additive `scripts/fips-evidence-to-oscal.py` converts fips-evidence.json to OSCAL component-definition fragment; wired into fips-runtime workflow and make fips-evidence-oscal. Full PolicyEvidenceCollector/ztactl FIPS-mode OSCAL integration and CRD-safe ingestion still pending. |
 | FP-28 | Customer FIPS evidence package | Compliance | 6 | 3 | Not Started | | FP-26-27 | PDF: config, CAVP results, STIG report, OSCAL | For AO review |
 | FP-29 | Lab engagement decision (Go/No-Go) | PM | 6 | 1 | Not Started | | FP-28 | Decision on third-party validation | Budget-dependent |
 | FP-30 | Docs FIPS status update | TechWriter | 6 | 1 | Not Started | | FP-28 | All READMEs, guides reflect FIPS GA status | Badges, tags |

@@ -99,6 +99,13 @@ python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.js
 
 `dist/fips-evidence.json` includes claim levels, per-check statuses (`pass|fail|unknown|not_observed|not_applicable`), and a disclaimer that it does not constitute FIPS 140-3 certification of the complete system.
 
+Convert the evidence report to an additive OSCAL component-definition fragment (best-effort, not a certification claim):
+
+```bash
+python3 scripts/fips-evidence-to-oscal.py --input dist/fips-evidence.json --output dist/fips-evidence.oscal.json
+# or: make fips-evidence-oscal
+```
+
 ## FIPS runtime smoke workflow (Slice 3)
 
 `.github/workflows/fips-runtime.yaml` runs a manual/nightly kind smoke test:
