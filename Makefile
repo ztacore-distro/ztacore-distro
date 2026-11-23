@@ -100,6 +100,10 @@ fips-image-inventory: ## Generate FIPS image inventory from values-fips overlay
 fips-evidence-report: fips-build-report fips-image-inventory ## Generate machine-readable FIPS evidence report
 	@python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.json --image-inventory dist/fips-image-inventory.json --output dist/fips-evidence.json --profile fips --chart-version $(CHART_VERSION)
 
+.PHONY: fips-evidence-oscal
+fips-evidence-oscal: ## Convert dist/fips-evidence.json to OSCAL component-definition fragment
+	@python3 scripts/fips-evidence-to-oscal.py --input dist/fips-evidence.json --output dist/fips-evidence.oscal.json
+
 .PHONY: fips-runtime-smoke
 fips-runtime-smoke: ## Run best-effort FIPS runtime smoke (requires kubectl context; MODE=strict|observe, TLS_TARGETS_FILE=...)
 	@bash scripts/fips-runtime-smoke.sh --mode $(or $(MODE),observe) --output dist/fips-runtime-smoke.json --namespace $(or $(NAMESPACE),ztacore-system) --expected-version $(FIPS_MODULE_VERSION) $(if $(TLS_TARGETS_FILE),--tls-targets-file $(TLS_TARGETS_FILE),)

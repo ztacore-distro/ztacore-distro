@@ -127,6 +127,15 @@ jobs:
               --chart-version ${{ env.CHART_VERSION }}
           fi
 
+      - name: Generate FIPS OSCAL evidence fragment
+        if: always()
+        run: |
+          if [ -f dist/fips-evidence.json ]; then
+            python3 scripts/fips-evidence-to-oscal.py \
+              --input dist/fips-evidence.json \
+              --output dist/fips-evidence.oscal.json
+          fi
+
       - name: Upload FIPS runtime artifacts
         if: always()
         uses: actions/upload-artifact@v4
@@ -138,6 +147,7 @@ jobs:
             dist/fips-evidence.json
             dist/fips-runtime-smoke.json
             dist/fips-tls-probe*.json
+            dist/fips-evidence.oscal.json
           retention-days: 30
 
       - name: Cleanup kind cluster
