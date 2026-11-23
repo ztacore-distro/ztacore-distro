@@ -124,11 +124,11 @@
 
 | ID | Task | Owner | Sprint | Effort (Days) | Status | Blocker | Dependencies | Acceptance Criteria | Notes |
 |----|------|-------|--------|---------------|--------|---------|--------------|---------------------|-------|
-| AG-01 | Bundle manifest schema (JSON) | Platform | 1 | 2 | Not Started | | | `bundle-schema.json` with all required fields | images, charts, binaries, SBOMs, licenses |
+| AG-01 | Bundle manifest schema (JSON) | Platform | 1 | 2 | In Progress | | | `bundle-schema.json` with all required fields | Draft at docs/architecture/airgap-bundle-schema.json; validate against real bundle build |
 | AG-02 | Versioning strategy doc | Platform | 1 | 1 | Not Started | | AG-01 | `docs/architecture/airgap-bundle-versioning.md` | bundle version = distro version |
 | AG-03 | Cosign keypair generation (HSM-backed) | SecEng | 1 | 1 | Not Started | | AG-01 | Keypair in Cloud HSM; public key published | For bundle signing |
 | AG-04 | Bundle manifest validator (Go lib) | Backend | 1 | 2 | Not Started | | AG-01 | Validates manifest against schema | Unit tests |
-| AG-05 | Example bundle manifest (v0.2.0) | Platform | 1 | 1 | Not Started | | AG-01 | `bundle-v0.2.0.yaml` for v0.2.0 release | Template |
+| AG-05 | Example bundle manifest (v0.2.0) | Platform | 1 | 1 | In Progress | | AG-01 | `bundle-v0.2.0.yaml` for v0.2.0 release | Example at docs/architecture/bundle-v0.2.0.example.yaml; replace placeholders with real digests on release |
 | AG-06 | Build pipeline GitHub Action | DevOps | 2 | 3 | Not Started | | AG-04 | `.github/workflows/build-airgap-bundle.yml` runs on tag | Multi-step |
 | AG-07 | Image build + SBOM step | DevOps | 2 | 2 | Not Started | | AG-06 | All images built; syft SBOMs attached as artifacts | Parallel |
 | AG-08 | Chart build + packaging | DevOps | 2 | 1 | Not Started | | AG-06 | `helm package` for all charts; `.tgz` artifacts | Versioned |
