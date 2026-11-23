@@ -36,11 +36,7 @@ by component name, preferring explicitly-tagged and digest-pinned references.
 | Proposed `distroless-fips` | see CSV |
 | Proposed `ubi9-minimal/fips` | see CSV |
 
-> **Note:** The P0 tracker's original "47 images" figure was an estimate. The
-> generator discovers 40 unique component images in the currently vendored
-> chart set. The delta is expected to be optional/arch-specific variants that
-> are not present in the vendored subchart values. Reconcile against the Iron
-> Bank catalog during IB-02 review; the CSV is the living source of truth.
+> **Reconciliation (2026-11-23):** The P0 tracker originally estimated 47 images. The generator currently discovers **40 unique component images** from vendored subchart values, templates, and `helm template` renders, plus owned images. Template-scan false positives (doc/example refs like `hello-world`, `rolesanywhere/credential-helper`) are excluded. Remaining delta likely reflects estimate variance and/or optional images not enabled in current renders; reconcile against Iron Bank catalog and deployment profiles during IB-02/IB-06+ review. The CSV is the living source of truth.
 
 ## Full inventory
 

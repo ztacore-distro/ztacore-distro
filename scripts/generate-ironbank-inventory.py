@@ -89,13 +89,40 @@ def from_subcharts():
             with tarfile.open(tgz) as tf:
                 tf.extractall(tmp, filter="data")
         for dirpath, _, files in os.walk(tmp):
-            if "values.yaml" not in files:
-                continue
-            try:
-                data = yaml.safe_load(open(os.path.join(dirpath, "values.yaml"), encoding="utf-8"))
-            except yaml.YAMLError:
-                continue
-            walk_yaml(data, found)
+            if "values.yaml" in files:
+                try:
+                    data = yaml.safe_load(open(os.path.join(dirpath, "values.yaml"), encoding="utf-8"))
+                except yaml.YAMLError:
+                    data = None
+                if data is not None:
+                    walk_yaml(data, found)
+            for fn in files:
+                if not fn.endswith((".yaml", ".yml", ".tpl")):
+                    continue
+                path = os.path.join(dirpath, fn)
+                try:
+                    text = open(path, encoding="utf-8", errors="ignore").read()
+                except OSError:
+                    continue
+                # Capture hardcoded image refs in templates/manifests. Skip obvious
+                # example/comment/doc lines to avoid false positives.
+                for line in text.splitlines():
+                    stripped = line.lstrip()
+                    if stripped.startswith("#"):
+                        continue
+                    m = re.search(r'^\s*image:\s*["\']?([^\s"\'{}#]+)["\']?', line)
+                    if not m:
+                        continue
+                    ref = m.group(1)
+                    if "{{" in ref or ref in ("null",):
+                        continue
+                    if "/" not in ref and ":" not in ref:
+                        continue
+                    # Heuristic: skip well-known doc/example images.
+                    if any(x in ref for x in ("hello-world", "credential-helper")):
+                        continue
+                    if ":" in ref or "@sha256:" in ref:
+                        found.add(ref)
     return found
 
 
