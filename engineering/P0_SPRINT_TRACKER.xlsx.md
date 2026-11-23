@@ -41,7 +41,7 @@
 | IB-18 | JSON schema generation (values.schema.json) | Platform | 3 | 2 | In Progress | Coverage/generation workflow needs verification | IB-16 | `helm schema` generates valid JSON for all | Existing values.schema.json valid; top-level keys match values.yaml; verify deep coverage and reproducible generation |
 | IB-19 | IB registry mirror test environment | DevOps | 3 | 3 | Not Started | | IB-16 | Kind pulls from IB mirror; full deploy succeeds | Simulate IB network |
 | IB-20 | Values documentation generator | TechWriter | 3 | 2 | In Progress | helm-docs not installed | IB-18 | Auto-generated VALUES.md with 200+ params | Draft charts/ztacore/VALUES.md generated from values.yaml; replace/enrich with helm-docs or fuller generator |
-| IB-21 | Dependency pinning audit | Platform | 3 | 1 | Not Started | | IB-16 | All subcharts pinned to IB-available versions | Check IB catalog |
+| IB-21 | Dependency pinning audit | Platform | 3 | 1 | In Progress | IB catalog access needed | IB-16 | All subcharts pinned to IB-available versions | Audit doc added (docs/operations/ib21-dependency-pinning-audit.md); versions/lock pinned, IB catalog availability TBD |
 | IB-22 | STIG scan automation (kube-bench + Checkov + Trivy) | SecEng | 4 | 2 | Not Started | | IB-19 | `make stig-scan` produces SARIF + HTML | Daily scheduled run |
 | IB-23 | OSCAL evidence generation (ztactl evidence) | Backend | 4 | 2 | Not Started | | IB-19 | `ztactl evidence -o oscal.json` valid OSCAL 1.1.3 | Component definition |
 | IB-24 | NIST 800-53 mapping validation | Compliance | 4 | 2 | Not Started | | IB-23 | All controls mapped; no orphan components | 41+ controls |
@@ -124,11 +124,11 @@
 
 | ID | Task | Owner | Sprint | Effort (Days) | Status | Blocker | Dependencies | Acceptance Criteria | Notes |
 |----|------|-------|--------|---------------|--------|---------|--------------|---------------------|-------|
-| AG-01 | Bundle manifest schema (JSON) | Platform | 1 | 2 | Not Started | | | `bundle-schema.json` with all required fields | images, charts, binaries, SBOMs, licenses |
+| AG-01 | Bundle manifest schema (JSON) | Platform | 1 | 2 | In Progress | | | `bundle-schema.json` with all required fields | Draft at docs/architecture/airgap-bundle-schema.json; validate against real bundle build |
 | AG-02 | Versioning strategy doc | Platform | 1 | 1 | Not Started | | AG-01 | `docs/architecture/airgap-bundle-versioning.md` | bundle version = distro version |
 | AG-03 | Cosign keypair generation (HSM-backed) | SecEng | 1 | 1 | Not Started | | AG-01 | Keypair in Cloud HSM; public key published | For bundle signing |
 | AG-04 | Bundle manifest validator (Go lib) | Backend | 1 | 2 | Not Started | | AG-01 | Validates manifest against schema | Unit tests |
-| AG-05 | Example bundle manifest (v0.2.0) | Platform | 1 | 1 | Not Started | | AG-01 | `bundle-v0.2.0.yaml` for v0.2.0 release | Template |
+| AG-05 | Example bundle manifest (v0.2.0) | Platform | 1 | 1 | In Progress | | AG-01 | `bundle-v0.2.0.yaml` for v0.2.0 release | Example at docs/architecture/bundle-v0.2.0.example.yaml; replace placeholders with real digests on release |
 | AG-06 | Build pipeline GitHub Action | DevOps | 2 | 3 | Not Started | | AG-04 | `.github/workflows/build-airgap-bundle.yml` runs on tag | Multi-step |
 | AG-07 | Image build + SBOM step | DevOps | 2 | 2 | Not Started | | AG-06 | All images built; syft SBOMs attached as artifacts | Parallel |
 | AG-08 | Chart build + packaging | DevOps | 2 | 1 | Not Started | | AG-06 | `helm package` for all charts; `.tgz` artifacts | Versioned |

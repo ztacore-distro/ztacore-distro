@@ -1,0 +1,50 @@
+apiVersion: ztacore.io/v1alpha1
+kind: AirgapBundle
+metadata:
+  name: ztacore-airgap
+  version: v0.2.0
+  createdAt: "2026-11-23T00:00:00Z"
+  description: Example ZTA Core air-gapped bundle manifest (AG-05 template)
+  source:
+    repository: https://github.com/ztacore-distro/ztacore-distro
+    tag: v0.2.0
+images:
+  - name: classification-labeler
+    source: ghcr.io/ztacore-distro/classification-labeler:v0.2.0
+    target: registry.local/ztacore/classification-labeler:v0.2.0
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000001
+    platforms: [linux/amd64, linux/arm64]
+    sbomRefs: [classification-labeler.spdx.json, classification-labeler.cyclonedx.json]
+charts:
+  - name: ztacore
+    version: 0.2.0
+    archive: charts/ztacore-0.2.0.tgz
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000002
+    repository: oci://registry.local/ztacore
+binaries:
+  - name: ztactl
+    version: v0.2.0
+    os: linux
+    arch: amd64
+    path: bin/ztactl-linux-amd64
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000003
+sboms:
+  - name: classification-labeler.spdx.json
+    format: spdx-json
+    path: sboms/classification-labeler.spdx.json
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000004
+    subject: classification-labeler
+  - name: classification-labeler.cyclonedx.json
+    format: cyclonedx-json
+    path: sboms/classification-labeler.cyclonedx.json
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000005
+    subject: classification-labeler
+licenses:
+  - name: Apache-2.0
+    spdxId: Apache-2.0
+    path: licenses/LICENSE
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000006
+signatures:
+  - type: cosign-keyless
+    subject: ztacore-airgap-v0.2.0
+    path: signatures/bundle.sig
