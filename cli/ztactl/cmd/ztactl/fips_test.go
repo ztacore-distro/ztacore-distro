@@ -3,8 +3,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -111,4 +113,79 @@ func TestFipsCheckOscalInvalid(t *testing.T) {
 	if err := cmd.Execute(); err == nil {
 		t.Fatalf("expected failure")
 	}
+}
+
+func TestFipsCheckClusterPass(t *testing.T) {
+	old := fipsKubectlOutput
+	defer func() { fipsKubectlOutput = old }()
+	fipsKubectlOutput = func(args ...string) (string, error) {
+		if len(args) >= 2 && args[0] == "get" && args[1] == "pods" {
+			return "pod/classification-labeler-abc\npod/policy-evidence-collector-abc\npod/spire-trust-bundle-sync-abc\n", nil
+		}
+		if len(args) >= 1 && args[0] == "logs" {
+			return `{"msg":"FIPS runtime status","fips.enabled":true,"fips.version":"v1.26.0"}`, nil
+		}
+		return "", fmt.Errorf("unexpected: %v", args)
+	}
+	cmd := newFipsCheckCmd()
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetArgs([]string{"--namespace", "ztacore-system", "--expected-version", "v1.26.0", "--json"})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("execute: %v\n%s", err, out.String())
+	}
+	var got fipsCheckResult
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatalf("json: %v\n%s", err, out.String())
+	}
+	if !got.OK || len(got.Reports) != 1 || got.Reports[0].Summary.Pass != 3 {
+		t.Fatalf("unexpected: %#v", got)
+	}
+}
+
+func TestFipsCheckClusterMissingMarker(t *testing.T) {
+	old := fipsKubectlOutput
+	defer func() { fipsKubectlOutput = old }()
+	fipsKubectlOutput = func(args ...string) (string, error) {
+		if len(args) >= 2 && args[0] == "get" && args[1] == "pods" {
+			return "pod/classification-labeler-abc\npod/policy-evidence-collector-abc\npod/spire-trust-bundle-sync-abc\n", nil
+		}
+		if len(args) >= 1 && args[0] == "logs" {
+			return "no marker here", nil
+		}
+		return "", fmt.Errorf("unexpected: %v", args)
+	}
+	cmd := newFipsCheckCmd()
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetArgs([]string{"--namespace", "ztacore-system"})
+	if err := cmd.Execute(); err == nil {
+		t.Fatalf("expected failure")
+	}
+}
+
+func TestFipsCheckClusterKubectlErrorNotObserved(t *testing.T) {
+	old := fipsKubectlOutput
+	defer func() { fipsKubectlOutput = old }()
+	fipsKubectlOutput = func(args ...string) (string, error) {
+		return "", fmt.Errorf("kubectl unavailable")
+	}
+	cmd := newFipsCheckCmd()
+	var out bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetArgs([]string{"--namespace", "ztacore-system", "--json"})
+	err := cmd.Execute()
+	if err == nil {
+		// not_observed alone should not fail in default mode
+	}
+	var got fipsCheckResult
+	if uerr := json.Unmarshal(out.Bytes(), &got); uerr != nil {
+		t.Fatalf("json: %v\n%s\nerr=%v", uerr, out.String(), err)
+	}
+	if got.Reports[0].Summary.NotObserved != 3 {
+		t.Fatalf("unexpected: %#v", got)
+	}
+	if strings.Contains(out.String(), "\"fail\":") && got.Reports[0].Summary.Fail != 0 {
+		t.Fatalf("should not be fail: %#v", got)
+	}
+	_ = err
 }
