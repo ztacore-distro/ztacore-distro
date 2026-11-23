@@ -41,7 +41,7 @@
 | IB-18 | JSON schema generation (values.schema.json) | Platform | 3 | 2 | Not Started | | IB-16 | `helm schema` generates valid JSON for all | For VALUES.md generation |
 | IB-19 | IB registry mirror test environment | DevOps | 3 | 3 | Not Started | | IB-16 | Kind pulls from IB mirror; full deploy succeeds | Simulate IB network |
 | IB-20 | Values documentation generator | TechWriter | 3 | 2 | Not Started | | IB-18 | Auto-generated VALUES.md with 200+ params | `helm-docs` or custom |
-| IB-21 | Dependency pinning audit | Platform | 3 | 1 | Not Started | | IB-16 | All subcharts pinned to IB-available versions | Check IB catalog |
+| IB-21 | Dependency pinning audit | Platform | 3 | 1 | In Progress | IB catalog access needed | IB-16 | All subcharts pinned to IB-available versions | Audit doc added (docs/operations/ib21-dependency-pinning-audit.md); versions/lock pinned, IB catalog availability TBD |
 | IB-22 | STIG scan automation (kube-bench + Checkov + Trivy) | SecEng | 4 | 2 | Not Started | | IB-19 | `make stig-scan` produces SARIF + HTML | Daily scheduled run |
 | IB-23 | OSCAL evidence generation (ztactl evidence) | Backend | 4 | 2 | Not Started | | IB-19 | `ztactl evidence -o oscal.json` valid OSCAL 1.1.3 | Component definition |
 | IB-24 | NIST 800-53 mapping validation | Compliance | 4 | 2 | Not Started | | IB-23 | All controls mapped; no orphan components | 41+ controls |
