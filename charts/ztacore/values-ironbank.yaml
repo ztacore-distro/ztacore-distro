@@ -40,3 +40,21 @@ cilium:
 spire:
   spiffe-csi-driver:
     enabled: false
+
+# FIPS 140-3: owned components built with GOFIPS140=v1.26.0. Pin release digests.
+operators:
+  classificationLabeler:
+    image:
+      repository: "registry1.dso.mil/ironbank/ztacore/classification-labeler"
+      tag: "fips"
+      pullPolicy: IfNotPresent
+  spireTrustBundleSync:
+    image:
+      repository: "registry1.dso.mil/ironbank/ztacore/spire-trust-bundle-sync"
+      tag: "fips"
+      pullPolicy: IfNotPresent
+  policyEvidenceCollector:
+    image:
+      repository: "registry1.dso.mil/ironbank/ztacore/policy-evidence-collector"
+      tag: "fips"
+      pullPolicy: IfNotPresent
