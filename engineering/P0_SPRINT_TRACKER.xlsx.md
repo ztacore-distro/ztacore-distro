@@ -23,9 +23,9 @@
 |----|------|-------|--------|---------------|--------|---------|--------------|---------------------|-------|
 | IB-01 | Complete image inventory (47 images) | DevOps | 1 | 2 | Not Started | | | Spreadsheet with: component, current registry, IB registry, base image, digest | Use `crane ls` + `helm dependency list` |
 | IB-02 | Base image migration decision (UBI 9 vs distroless) | DevOps | 1 | 3 | Not Started | | IB-01 | Decision doc per component | Check IB approved list first |
-| IB-03 | Multi-arch build pipeline (amd64/arm64) | DevOps | 1 | 3 | Not Started | | IB-02 | GitHub Action builds both archs for test component | Use `docker buildx` |
-| IB-04 | SBOM generation pipeline (syft) | DevOps | 1 | 2 | Not Started | | IB-03 | SPDX + CycloneDX for all images in CI | Attach as artifacts |
-| IB-05 | Cosign keyless signing (GitHub OIDC → Fulcio → Rekor) | DevOps | 1 | 2 | Not Started | | IB-04 | Images signed; verified in Rekor | Test with `cosign verify` |
+| IB-03 | Multi-arch build pipeline (amd64/arm64) | DevOps | 1 | 3 | In Progress | CI billing blocked | IB-02 | GitHub Action builds both archs for test component | CI build job now does amd64+arm64 buildx for all components; verify on CI unblock |
+| IB-04 | SBOM generation pipeline (syft) | DevOps | 1 | 2 | In Progress | CI billing blocked | IB-03 | SPDX + CycloneDX for all images in CI | CI generates SPDX+CycloneDX SBOMs and uploads artifacts; verify on CI unblock |
+| IB-05 | Cosign keyless signing (GitHub OIDC → Fulcio → Rekor) | DevOps | 1 | 2 | In Progress | CI billing blocked | IB-04 | Images signed; verified in Rekor | CI push-to-main path signs/verifies via cosign+Rekor; verify on CI unblock |
 | IB-06 | Rebase SPIRE on UBI 9 FIPS | Backend | 2 | 3 | Not Started | | IB-02 | SPIRE image builds; passes smoke test | Server + agent + oidc-provider |
 | IB-07 | Rebase Cilium on distroless-fips | Backend | 2 | 3 | Not Started | | IB-02 | Cilium image builds; connectivity test passes | Operator + envoy too |
 | IB-08 | Rebase Gatekeeper/OPA on UBI 9 FIPS | Backend | 2 | 2 | Not Started | | IB-02 | Gatekeeper image builds; admits test pod | Controller + audit + webhook |
