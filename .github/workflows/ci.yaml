@@ -7,13 +7,15 @@ on:
   pull_request:
     branches: [main, develop]
   schedule:
-    - cron: '0 2 * * 1'  # Weekly on Monday 2 AM UTC
+    - cron: '0 2 * * *'  # Daily at 2 AM UTC
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
   security-events: write
+  packages: write
+  id-token: write
 
 env:
   GO_VERSION: '1.26.12'
@@ -24,6 +26,8 @@ env:
   CHECKOV_VERSION: '3.2.151'
   KIND_VERSION: 'v0.24.0'
   HELM_VERSION: 'v3.14.0'
+  COSIGN_VERSION: 'v2.2.0'
+  SYFT_VERSION: 'v1.57.2'
   GHCR_REGISTRY: 'ghcr.io'
   PROJECT_NAME: 'ztacore-distro'
 
@@ -158,16 +162,124 @@ jobs:
       - name: Package Helm chart
         run: helm package charts/ztacore -d dist
 
-      - name: Build Docker images
+      - name: Build Docker images (amd64, local)
         run: |
+          set -euo pipefail
           for dir in operators/*/; do
             if [ -f "$dir/Dockerfile" ]; then
-              name=$(basename $dir)
-              docker buildx build --load -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:latest $dir
+              name=$(basename "$dir")
+              docker buildx build --load --platform linux/amd64 \
+                -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${name}:ci" "$dir"
             fi
           done
           if [ -f "cli/ztactl/Dockerfile" ]; then
-            docker buildx build --load -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:latest cli/ztactl
+            docker buildx build --load --platform linux/amd64 \
+              -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:ci" cli/ztactl
+          fi
+
+      - name: Build Docker images (multi-arch, IB-03)
+        run: |
+          set -euo pipefail
+          for dir in operators/*/; do
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename "$dir")
+              docker buildx build --platform linux/amd64,linux/arm64 \
+                -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${name}:ci" "$dir"
+            fi
+          done
+          if [ -f "cli/ztactl/Dockerfile" ]; then
+            docker buildx build --platform linux/amd64,linux/arm64 \
+              -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:ci" cli/ztactl
+          fi
+
+      - name: Install syft
+        run: |
+          set -euo pipefail
+          ASSET="syft_${SYFT_VERSION#v}_linux_amd64.tar.gz"
+          curl -sSfL "https://github.com/anchore/syft/releases/download/${SYFT_VERSION}/${ASSET}" \
+            | tar -xz -C "$(go env GOPATH)/bin" syft
+          syft version | head -2
+
+      - name: Generate image SBOMs (IB-04)
+        run: |
+          set -euo pipefail
+          mkdir -p dist/sbom
+          for dir in operators/*/; do
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename "$dir")
+              image="${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${name}:ci"
+              syft "docker:${image}" -o spdx-json > "dist/sbom/${name}.spdx.json"
+              syft "docker:${image}" -o cyclonedx-json > "dist/sbom/${name}.cyclonedx.json"
+            fi
+          done
+          if [ -f "cli/ztactl/Dockerfile" ]; then
+            image="${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:ci"
+            syft "docker:${image}" -o spdx-json > "dist/sbom/ztactl.spdx.json"
+            syft "docker:${image}" -o cyclonedx-json > "dist/sbom/ztactl.cyclonedx.json"
+          fi
+
+      - name: Login to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.GHCR_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push multi-arch images for signing (IB-05)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          for dir in operators/*/; do
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename "$dir")
+              docker buildx build --push --platform linux/amd64,linux/arm64 \
+                -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${name}:ci-${GITHUB_SHA}" "$dir"
+            fi
+          done
+          if [ -f "cli/ztactl/Dockerfile" ]; then
+            docker buildx build --push --platform linux/amd64,linux/arm64 \
+              -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:ci-${GITHUB_SHA}" cli/ztactl
+          fi
+
+      - name: Install cosign
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: go install github.com/sigstore/cosign/v2/cmd/cosign@${{ env.COSIGN_VERSION }}
+
+      - name: Sign images with cosign (IB-05)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+        run: |
+          set -euo pipefail
+          for dir in operators/*/; do
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename "$dir")
+              cosign sign --yes "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${name}:ci-${GITHUB_SHA}"
+            fi
+          done
+          if [ -f "cli/ztactl/Dockerfile" ]; then
+            cosign sign --yes "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:ci-${GITHUB_SHA}"
+          fi
+
+      - name: Verify cosign signatures in Rekor (IB-05)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          COSIGN_EXPERIMENTAL: "1"
+        run: |
+          set -euo pipefail
+          for dir in operators/*/; do
+            if [ -f "$dir/Dockerfile" ]; then
+              name=$(basename "$dir")
+              cosign verify "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${name}:ci-${GITHUB_SHA}" \
+                --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+                --certificate-identity-regexp "https://github.com/${{ github.repository }}/.*"
+            fi
+          done
+          if [ -f "cli/ztactl/Dockerfile" ]; then
+            cosign verify "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:ci-${GITHUB_SHA}" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity-regexp "https://github.com/${{ github.repository }}/.*"
           fi
 
       - name: Upload build artifacts
@@ -279,18 +391,22 @@ jobs:
       - name: Run Trivy filesystem scan
         run: |
           mkdir -p dist/sarif/trivy
-          trivy fs --severity HIGH,CRITICAL --exit-code 1 --format sarif -o dist/sarif/trivy/trivy-fs.sarif .
+          trivy fs --severity MEDIUM,HIGH,CRITICAL --exit-code 1 --format sarif -o dist/sarif/trivy/trivy-fs.sarif .
 
       - name: Run Trivy image scans
         run: |
           mkdir -p dist/sarif/trivy
           for dir in operators/*/; do
             if [ -f "$dir/Dockerfile" ]; then
-              name=$(basename $dir)
-              docker build -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:scan $dir
-              trivy image --severity HIGH,CRITICAL --exit-code 1 --format sarif -o dist/sarif/trivy/trivy-${name}.sarif ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/$name:scan
+              name=$(basename "$dir")
+              docker build -t ${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${name}:scan "$dir"
+              trivy image --severity MEDIUM,HIGH,CRITICAL --exit-code 1 --format sarif -o "dist/sarif/trivy/trivy-${name}.sarif" "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/${name}:scan"
             fi
           done
+          if [ -f "cli/ztactl/Dockerfile" ]; then
+            docker build -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:scan" cli/ztactl
+            trivy image --severity MEDIUM,HIGH,CRITICAL --exit-code 1 --format sarif -o dist/sarif/trivy/trivy-ztactl.sarif "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:scan"
+          fi
 
       - name: Upload Trivy results
         uses: github/codeql-action/upload-sarif@v3
@@ -303,7 +419,7 @@ jobs:
         run: pip3 install checkov==${{ env.CHECKOV_VERSION }}
 
       - name: Run Checkov
-        run: checkov -d . --framework kubernetes,helm,dockerfile --quiet --compact --output sarif --output-file-path checkov.sarif
+        run: checkov -d . --framework kubernetes,helm,dockerfile --quiet --compact --hard-fail-on HIGH,CRITICAL --output sarif --output-file-path checkov.sarif
 
       - name: Upload Checkov results
         uses: github/codeql-action/upload-sarif@v3
@@ -316,11 +432,17 @@ jobs:
         run: |
           curl -sSfL https://github.com/zegl/kube-score/releases/download/${{ env.KUBESCORE_VERSION }}/kube-score_${KUBESCORE_VERSION#v}_linux_amd64.tar.gz | tar -xz -C $(go env GOPATH)/bin
 
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Update Helm dependencies for kube-score
+        run: helm dependency update charts/ztacore
+
       - name: Run kube-score
         run: |
-          # kube-score findings from vendored upstream subcharts are informational;
-          # fail only on defects in this distribution's own templates.
-          helm template test-release charts/ztacore --namespace ztacore | kube-score score - --output-format ci || true
+          helm template test-release charts/ztacore --namespace ztacore | kube-score score - --output-format ci
 
   integration:
     name: Integration Tests
