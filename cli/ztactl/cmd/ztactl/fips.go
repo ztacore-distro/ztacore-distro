@@ -18,9 +18,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
+
+var fipsKubectlOutput = func(args ...string) (string, error) {
+	cmd := exec.Command("kubectl", args...)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
 
 type fipsCheckStatusCount struct {
 	Pass          int `json:"pass"`
@@ -66,17 +74,19 @@ func newFipsCheckCmd() *cobra.Command {
 	var evidencePath string
 	var runtimeReportPath string
 	var oscalPath string
+	var namespace string
+	var expectedVersion string
 	var jsonOut bool
 	var strict bool
 
 	cmd := &cobra.Command{
 		Use:   "check",
 		Short: "Check FIPS evidence/report status (read-only)",
-		Long:  "Validate FIPS evidence, runtime smoke, or OSCAL fragment statuses. Fails on fail statuses; --strict also fails on unknown.",
+		Long:  "Validate FIPS evidence, runtime smoke, OSCAL fragment, or cluster pod markers. Fails on fail statuses; --strict also fails on unknown.",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
-			if evidencePath == "" && runtimeReportPath == "" && oscalPath == "" {
-				return fmt.Errorf("provide --evidence, --runtime-report, and/or --oscal")
+			if evidencePath == "" && runtimeReportPath == "" && oscalPath == "" && namespace == "" {
+				return fmt.Errorf("provide --evidence, --runtime-report, --oscal, and/or --namespace")
 			}
 
 			result := fipsCheckResult{OK: true, Strict: strict}
@@ -100,6 +110,10 @@ func newFipsCheckCmd() *cobra.Command {
 					return err
 				}
 				result.OSCAL = append(result.OSCAL, rep)
+			}
+			if namespace != "" {
+				rep := checkFipsCluster(namespace, expectedVersion)
+				result.Reports = append(result.Reports, rep)
 			}
 
 			for _, rep := range result.Reports {
@@ -150,9 +164,64 @@ func newFipsCheckCmd() *cobra.Command {
 	cmd.Flags().StringVar(&evidencePath, "evidence", "", "Path to fips-evidence.json")
 	cmd.Flags().StringVar(&runtimeReportPath, "runtime-report", "", "Path to fips-runtime-smoke.json")
 	cmd.Flags().StringVar(&oscalPath, "oscal", "", "Path to fips-evidence.oscal.json")
+	cmd.Flags().StringVar(&namespace, "namespace", "", "Kubernetes namespace to inspect for owned operator FIPS markers (read-only)")
+	cmd.Flags().StringVar(&expectedVersion, "expected-version", "v1.26.0", "Expected FIPS module version for cluster checks")
 	cmd.Flags().BoolVar(&jsonOut, "json", false, "Output JSON")
 	cmd.Flags().BoolVar(&strict, "strict", false, "Fail on unknown statuses as well as fail")
 	return cmd
+}
+
+func checkFipsCluster(namespace, expectedVersion string) fipsCheckReport {
+	components := []string{"classification-labeler", "policy-evidence-collector", "spire-trust-bundle-sync"}
+	rep := fipsCheckReport{Source: "cluster:" + namespace}
+	podsOut, err := fipsKubectlOutput("get", "pods", "-n", namespace, "-o", "name")
+	if err != nil {
+		rep.Summary.NotObserved = len(components)
+		rep.Issues = append(rep.Issues, fmt.Sprintf("kubectl get pods failed: %v", err))
+		return rep
+	}
+	podNames := []string{}
+	for _, line := range strings.Split(podsOut, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		name := strings.TrimPrefix(line, "pod/")
+		podNames = append(podNames, name)
+	}
+	for _, comp := range components {
+		pod := ""
+		for _, n := range podNames {
+			if strings.HasPrefix(n, comp+"-") {
+				pod = n
+				break
+			}
+		}
+		if pod == "" {
+			rep.Summary.Fail++
+			rep.Issues = append(rep.Issues, comp+": pod not found")
+			continue
+		}
+		logs, err := fipsKubectlOutput("logs", "-n", namespace, pod, "--tail=200")
+		if err != nil {
+			rep.Summary.NotObserved++
+			rep.Issues = append(rep.Issues, comp+": log read failed")
+			continue
+		}
+		hasMarker := strings.Contains(logs, "FIPS runtime status") && strings.Contains(logs, "fips.enabled")
+		hasVersion := expectedVersion == "" || strings.Contains(logs, expectedVersion)
+		switch {
+		case hasMarker && hasVersion:
+			rep.Summary.Pass++
+		case hasMarker:
+			rep.Summary.Fail++
+			rep.Issues = append(rep.Issues, comp+": fips marker present but expected version missing")
+		default:
+			rep.Summary.Fail++
+			rep.Issues = append(rep.Issues, comp+": fips marker missing")
+		}
+	}
+	return rep
 }
 
 func loadFipsReport(path string) (fipsCheckReport, error) {
