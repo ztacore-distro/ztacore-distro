@@ -21,8 +21,8 @@
 
 | ID | Task | Owner | Sprint | Effort (Days) | Status | Blocker | Dependencies | Acceptance Criteria | Notes |
 |----|------|-------|--------|---------------|--------|---------|--------------|---------------------|-------|
-| IB-01 | Complete image inventory (47 images) | DevOps | 1 | 2 | Not Started | | | Spreadsheet with: component, current registry, IB registry, base image, digest | Use `crane ls` + `helm dependency list` |
-| IB-02 | Base image migration decision (UBI 9 vs distroless) | DevOps | 1 | 3 | Not Started | | IB-01 | Decision doc per component | Check IB approved list first |
+| IB-01 | Complete image inventory (47 images) | DevOps | 1 | 2 | In Progress | IB catalog verification | | Spreadsheet with: component, current registry, IB registry, base image, digest | PR #134 refreshes canonical generator+CSV/MD with skopeo digest resolution; reconcile 40 vs 47 target |
+| IB-02 | Base image migration decision (UBI 9 vs distroless) | DevOps | 1 | 3 | In Progress | IB approved list verification | IB-01 | Decision doc per component | PR #135 draft decision record; verify IB approved base images/FIPS posture |
 | IB-03 | Multi-arch build pipeline (amd64/arm64) | DevOps | 1 | 3 | Not Started | | IB-02 | GitHub Action builds both archs for test component | Use `docker buildx` |
 | IB-04 | SBOM generation pipeline (syft) | DevOps | 1 | 2 | Not Started | | IB-03 | SPDX + CycloneDX for all images in CI | Attach as artifacts |
 | IB-05 | Cosign keyless signing (GitHub OIDC → Fulcio → Rekor) | DevOps | 1 | 2 | Not Started | | IB-04 | Images signed; verified in Rekor | Test with `cosign verify` |
@@ -34,10 +34,10 @@
 | IB-11 | Rebase cert-manager (3 images) | Backend | 2 | 2 | Not Started | | IB-02 | All 3 images build; cert issuance works | Controller, cainjector, webhook |
 | IB-12 | Rebase external-secrets (3 images) | Backend | 2 | 2 | Not Started | | IB-02 | All 3 images build; secret sync works | Core, webhook, cert-controller |
 | IB-13 | Hardening checklist per image | SecEng | 2 | 2 | Not Started | | IB-06-12 | Non-root, ro-rootfs, caps dropped, no shell | Document per image |
-| IB-14 | Trivy scan gate in CI (Zero > Medium) | SecEng | 2 | 1 | Not Started | | IB-13 | CI fails on CVE > Medium; all pass | Schedule daily |
-| IB-15 | Checkov DoD policy gate (Zero Critical/High) | SecEng | 2 | 1 | Not Started | | IB-13 | CI fails on critical/high; all charts pass | Use DoD policy pack |
-| IB-16 | Create values-ironbank.yaml | Platform | 2 | 2 | Not Started | | IB-06-12 | IB registry, FIPS opts, resource limits | See IRONBANK_SUBMISSION_CHECKLIST.md |
-| IB-17 | Helm lint + kube-score > 9/10 | Platform | 3 | 2 | Not Started | | IB-16 | All charts score > 9/10 in CI | Automate in PR checks |
+| IB-14 | Trivy scan gate in CI (Zero > Medium) | SecEng | 2 | 1 | In Progress | CI billing blocked | IB-13 | CI fails on CVE > Medium; all pass | CI trivy fs/image now MEDIUM,HIGH,CRITICAL + daily schedule; verify on CI unblock |
+| IB-15 | Checkov DoD policy gate (Zero Critical/High) | SecEng | 2 | 1 | In Progress | CI billing blocked | IB-13 | CI fails on critical/high; all charts pass | Checkov hard-fail-on HIGH,CRITICAL added; DoD policy pack still TBD; verify on CI unblock |
+| IB-16 | Create values-ironbank.yaml | Platform | 2 | 2 | In Progress | | IB-06-12 | IB registry, FIPS opts, resource limits | Added FIPS operator image tags; validate against full IB checklist |
+| IB-17 | Helm lint + kube-score > 9/10 | Platform | 3 | 2 | In Progress | CI billing blocked | IB-16 | All charts score > 9/10 in CI | kube-score gate wired in CI (helm setup+dep update); verify score/threshold on CI unblock |
 | IB-18 | JSON schema generation (values.schema.json) | Platform | 3 | 2 | Not Started | | IB-16 | `helm schema` generates valid JSON for all | For VALUES.md generation |
 | IB-19 | IB registry mirror test environment | DevOps | 3 | 3 | Not Started | | IB-16 | Kind pulls from IB mirror; full deploy succeeds | Simulate IB network |
 | IB-20 | Values documentation generator | TechWriter | 3 | 2 | Not Started | | IB-18 | Auto-generated VALUES.md with 200+ params | `helm-docs` or custom |
