@@ -142,3 +142,41 @@ assert len(tls)==1, tls
 assert tls[0]['status'] in ('not_observed','unknown','fail'), tls[0]
 print('ok')
 PY
+
+# Strict mode: missing FIPS markers must fail
+TMP5=$(mktemp -d)
+trap 'rm -rf "$TMP" "$TMP2" "$TMP3" "$TMP4" "$TMP5"' EXIT
+cat > "$TMP5/kubectl" <<'K'
+#!/usr/bin/env bash
+if [[ "$1" == "get" && "$2" == "pods" ]]; then
+  echo "classification-labeler-abc 1/1 Running 0 1m"
+  echo "policy-evidence-collector-abc 1/1 Running 0 1m"
+  echo "spire-trust-bundle-sync-abc 1/1 Running 0 1m"
+  exit 0
+fi
+if [[ "$1" == "logs" ]]; then
+  echo '{"msg":"startup complete"}'
+  exit 0
+fi
+exit 1
+K
+chmod +x "$TMP5/kubectl"
+PATH="$TMP5:$PATH"
+out5="$TMP5/out.json"
+set +e
+bash "$ROOT_DIR/scripts/fips-runtime-smoke.sh" --mode strict --output "$out5" --namespace ztacore-system --expected-version v1.26.0 >/dev/null 2>&1
+rc=$?
+set -e
+if [[ $rc -eq 0 ]]; then
+  echo "expected strict mode to fail when FIPS markers are missing" >&2
+  exit 1
+fi
+python3 - <<'PY' "$out5"
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d['mode']=='strict'
+assert d['summary']['fail'] > 0, d['summary']
+missing=[c for c in d['checks'] if c['status']=='fail']
+assert missing, 'expected failed checks for missing markers'
+print('ok')
+PY
