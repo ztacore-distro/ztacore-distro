@@ -1,6 +1,6 @@
 # FIPS TLS/Cipher Runtime Probes Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add best-effort TLS/cipher runtime probe scripts and wire them into FIPS evidence/runtime smoke outputs so owned and upstream components report explicit `pass|fail|unknown|not_observed` crypto observations.
 
@@ -42,11 +42,11 @@
 - Consumes: target host:port or `--kubectl-port-forward ns/svc:port`, expected min TLS, allowed cipher regex/list.
 - Produces: JSON check object with `status`, `observed`, `reason`, `protocol`, `cipher`.
 
-- [ ] **Step 1: Write failing test fixture**
-- [ ] **Step 2: Run test to verify fail**
-- [ ] **Step 3: Implement read-only probe using openssl/kubectl port-forward; return not_observed when tools/endpoints unavailable**
-- [ ] **Step 4: Run test pass**
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Write failing test fixture**
+- [x] **Step 2: Run test to verify fail**
+- [x] **Step 3: Implement read-only probe using openssl/kubectl port-forward; return not_observed when tools/endpoints unavailable**
+- [x] **Step 4: Run test pass**
+- [x] **Step 5: Commit**
 
 ### Task 2: Wire probes into runtime smoke and evidence
 
@@ -59,11 +59,11 @@
 **Interfaces:**
 - Produces: runtime smoke and evidence include TLS/cipher checks with explicit statuses.
 
-- [ ] **Step 1: Add failing tests for TLS check inclusion**
-- [ ] **Step 2: Run tests to verify fail**
-- [ ] **Step 3: Implement additive TLS check merge/reporting**
-- [ ] **Step 4: Run tests pass**
-- [ ] **Step 5: Commit**
+- [x] **Step 1: Add failing tests for TLS check inclusion**
+- [x] **Step 2: Run tests to verify fail**
+- [x] **Step 3: Implement additive TLS check merge/reporting**
+- [x] **Step 4: Run tests pass**
+- [x] **Step 5: Commit**
 
 ### Task 3: Workflow/docs/tracker updates
 
@@ -75,7 +75,7 @@
 **Interfaces:**
 - Produces: workflow runs TLS probes in best-effort mode; docs and tracker reflect FP-06/07/09 progress.
 
-- [ ] **Step 1: Update workflow/docs**
-- [ ] **Step 2: Validate YAML and grep for fips140=only**
-- [ ] **Step 3: `git diff --check`**
-- [ ] **Step 4: Commit**
+- [x] **Step 1: Update workflow/docs**
+- [x] **Step 2: Validate YAML and grep for fips140=only**
+- [x] **Step 3: `git diff --check`**
+- [x] **Step 4: Commit**

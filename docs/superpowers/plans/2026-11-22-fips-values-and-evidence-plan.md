@@ -1,6 +1,6 @@
 # FIPS Values Profile and Evidence Report Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a `values-fips.yaml` Helm overlay for owned ZTA Core components and generate a machine-readable `fips-evidence.json` that combines FIPS build report data with deployment/image metadata for L0/L1 evidence.
 
@@ -42,27 +42,27 @@
 - Consumes: existing chart values structure in `charts/ztacore/values.yaml`.
 - Produces: Helm overlay file setting owned operator images to FIPS-tagged images (`ghcr.io/ztacore-distro/<component>:fips` by default) and documenting digest-pinning override; standard values remain untouched.
 
-- [ ] **Step 1: Write the failing smoke test**
+- [x] **Step 1: Write the failing smoke test**
 
 Create `scripts/test-values-fips.sh` that runs `helm template` (or `yq`/`python` fallback if helm unavailable in unit env; prefer helm if present, else static YAML checks) and asserts:
 - default values output does not contain `classification-labeler:fips`
 - overlay output contains `ghcr.io/ztacore-distro/classification-labeler:fips`, `spire-trust-bundle-sync:fips`, `policy-evidence-collector:fips`
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bash scripts/test-values-fips.sh`
 Expected: FAIL because `charts/ztacore/values-fips.yaml` missing.
 
-- [ ] **Step 3: Implement `values-fips.yaml`**
+- [x] **Step 3: Implement `values-fips.yaml`**
 
 Add overlay with owned operator image tags set to `fips` and `pullPolicy: IfNotPresent` preserved where appropriate. Include comments: FIPS images are GOFIPS140=v1.26.0 builds; pin digests in release environments; overlay is opt-in.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bash scripts/test-values-fips.sh`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add charts/ztacore/values-fips.yaml scripts/test-values-fips.sh
@@ -80,25 +80,25 @@ git commit -m "feat(chart): add FIPS values overlay for owned components"
 - Consumes: `dist/fips-build-report.json` (schemaVersion 1 from Slice 1), optional image inventory JSON path, git SHA, chart version.
 - Produces: `dist/fips-evidence.json` with `schemaVersion`, `generatedAt`, `gitSha`, `profile`, `disclaimer`, `components[]`, `checks[]`, `summary`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create a Python unittest that feeds a minimal build report fixture and image inventory fixture; expects output JSON with required keys, `disclaimer` containing "does not constitute FIPS 140-3 certification", owned components with L0/L1 checks, and unknown upstream components marked `unknown`.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `python3 -m unittest scripts/test-fips-evidence-report.py -v`
 Expected: FAIL because generator missing.
 
-- [ ] **Step 3: Implement generator**
+- [x] **Step 3: Implement generator**
 
 Implement `scripts/fips-evidence-report.py` with argparse: `--build-report`, `--image-inventory`, `--output`, `--profile`, `--chart-version`. Validate inputs; emit stable sorted JSON. Status enum: `pass|fail|unknown|not_observed|not_applicable`. Claim levels L0-L3 as strings/ints per design. Do not read secrets.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `python3 -m unittest scripts/test-fips-evidence-report.py -v`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/fips-evidence-report.py scripts/test-fips-evidence-report.py
@@ -115,21 +115,21 @@ git commit -m "feat: generate machine-readable FIPS evidence report"
 - Consumes: `fips-build-report` target and `scripts/fips-evidence-report.py`.
 - Produces: `make fips-evidence-report` target; CI build-fips job generates and uploads `dist/fips-evidence.json`.
 
-- [ ] **Step 1: Write failing check**
+- [x] **Step 1: Write failing check**
 
 Run: `make fips-evidence-report` before target exists.
 Expected: FAIL with "No rule to make target".
 
-- [ ] **Step 2: Implement Makefile/CI wiring**
+- [x] **Step 2: Implement Makefile/CI wiring**
 
 Add `fips-evidence-report` target depending on `fips-build-report` and generating image inventory from chart template where possible (or a minimal owned-components inventory file). In CI build-fips job, generate evidence report and include `dist/fips-evidence.json` in `fips-artifacts`.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `make build-fips && bash scripts/fips-build-report.sh dist/fips-build-report.json && python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.json --image-inventory charts/ztacore/values-fips.yaml --output dist/fips-evidence.json --profile fips --chart-version 0.1.8-gtm`
 Expected: `dist/fips-evidence.json` created with required keys.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add Makefile .github/workflows/ci.yaml
@@ -146,20 +146,20 @@ git commit -m "ci: generate and upload FIPS evidence report"
 - Consumes: implemented values-fips overlay and evidence generator.
 - Produces: doc section for values-fips/evidence report; tracker notes for FP-06/07/08/09 pointing at Slice 2.
 
-- [ ] **Step 1: Update docs**
+- [x] **Step 1: Update docs**
 
 Add how to render/deploy with `values-fips.yaml` and generate `fips-evidence.json`; restate not-a-certification disclaimer.
 
-- [ ] **Step 2: Update tracker**
+- [x] **Step 2: Update tracker**
 
 Mark FP-08 progress notes if appropriate, and add Slice 2 references for FP-06-09 runtime/evidence work.
 
-- [ ] **Step 3: Verify**
+- [x] **Step 3: Verify**
 
 Run: `git diff --check`
 Expected: clean.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/development/fips-build.md engineering/P0_SPRINT_TRACKER.xlsx.md
