@@ -65,14 +65,50 @@ for comp in components:
     if pods:
         logs = subprocess.run(["kubectl","logs","-n",ns,pods[0],"--tail=200"], capture_output=True, text=True)
         txt=logs.stdout + logs.stderr
-        has_marker='FIPS runtime status' in txt and 'fips.enabled' in txt
-        has_version=expected in txt or f'fips.version\":\"{expected}\"' in txt or f"fips.version={expected}" in txt
-        if has_marker and has_version:
+        marker_seen = False
+        marker_enabled = False
+        marker_version = ''
+        for line in txt.splitlines():
+            if 'FIPS runtime status' not in line or 'fips.enabled' not in line:
+                continue
+            marker_seen = True
+            enabled = None
+            if '"fips.enabled":true' in line or 'fips.enabled=true' in line:
+                enabled = True
+            elif '"fips.enabled":false' in line or 'fips.enabled=false' in line:
+                enabled = False
+            version = ''
+            for pat in [f'"fips.version":"{expected}"', f'fips.version={expected}', f'fips.version":"{expected}"']:
+                if pat in line:
+                    version = expected
+                    break
+            if version == '':
+                # capture any observed version value best-effort
+                for key in ['"fips.version":"', 'fips.version=']:
+                    if key in line:
+                        rest = line.split(key,1)[1]
+                        if key.startswith('"'):
+                            version = rest.split('"',1)[0]
+                        else:
+                            version = rest.split()[0].rstrip(',}')
+                        break
+            if enabled is True and version == expected:
+                marker_enabled = True
+                marker_version = version
+                break
+            if enabled is not None and marker_version == '':
+                marker_version = version
+            if enabled is True:
+                marker_enabled = True
+        if marker_enabled and marker_version == expected:
             status='pass'
             observed='fips marker present'
-        elif has_marker:
+        elif marker_seen and marker_enabled:
             status='fail'
-            observed='fips marker present but expected version missing'
+            observed=f'fips marker present but expected version missing (observed {marker_version!r})'
+        elif marker_seen:
+            status='fail'
+            observed=f'fips marker present but not enabled or version mismatch (observed {marker_version!r})'
         else:
             status='fail'
             observed='fips marker missing'

@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"runtime"
+	"runtime/debug"
 
 	"github.com/spf13/cobra"
 )
@@ -29,6 +30,7 @@ type versionInfo struct {
 	Date        string `json:"date"`
 	BuiltBy     string `json:"builtBy"`
 	GoVersion   string `json:"goVersion"`
+	GOFIPS140   string `json:"goFips140,omitempty"`
 	FIPSEnabled bool   `json:"fipsEnabled"`
 	FIPSVersion string `json:"fipsVersion,omitempty"`
 }
@@ -47,12 +49,22 @@ func newVersionCmd(version, commit, date, builtBy string) *cobra.Command {
 		if !fipsEnabled || fipsVersion == "latest" {
 			fipsVersion = ""
 		}
+		goFips140 := ""
+		if bi, ok := debug.ReadBuildInfo(); ok {
+			for _, s := range bi.Settings {
+				if s.Key == "GOFIPS140" {
+					goFips140 = s.Value
+					break
+				}
+			}
+		}
 		info := versionInfo{
 			Version:     version,
 			Commit:      commit,
 			Date:        date,
 			BuiltBy:     builtBy,
 			GoVersion:   runtime.Version(),
+			GOFIPS140:   goFips140,
 			FIPSEnabled: fipsEnabled,
 			FIPSVersion: fipsVersion,
 		}
