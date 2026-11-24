@@ -28,6 +28,7 @@ type PolicyEvidence struct {
 	CedarPolicies         []CedarPolicy
 	CiliumPolicies        []CiliumPolicy
 	SPIREEntries          []SPIREEntry
+	FIPSEvidence          *FIPSEvidence `json:"fipsEvidence,omitempty"`
 }
 
 // GatekeeperConstraint represents a Gatekeeper constraint and its mapped control
@@ -52,6 +53,102 @@ type CiliumPolicy struct {
 type SPIREEntry struct {
 	SpiffeID  string
 	ControlID string
+}
+
+// ParseFIPSEvidence converts a fips-evidence.json document into the merged
+// FIPSEvidence shape used by the OSCAL generator.
+func ParseFIPSEvidence(data []byte, source string) (*FIPSEvidence, error) {
+	type rawComponent struct {
+		Name       string `json:"name"`
+		Type       string `json:"type"`
+		ClaimLevel string `json:"claimLevel"`
+		Status     string `json:"status"`
+	}
+	type rawCheck struct {
+		ID        string `json:"id"`
+		Component string `json:"component"`
+		Level     string `json:"level"`
+		Expected  string `json:"expected"`
+		Observed  string `json:"observed"`
+		Status    string `json:"status"`
+	}
+	type rawSummary struct {
+		Pass        int `json:"pass"`
+		Fail        int `json:"fail"`
+		Unknown     int `json:"unknown"`
+		NotObserved int `json:"not_observed"`
+	}
+	type rawEvidence struct {
+		Components []rawComponent `json:"components"`
+		Checks     []rawCheck     `json:"checks"`
+		Summary    rawSummary     `json:"summary"`
+	}
+	var raw rawEvidence
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("parse fips evidence: %w", err)
+	}
+	out := &FIPSEvidence{
+		Source:     source,
+		Components: make([]FIPSEvidenceComponent, 0, len(raw.Components)),
+		Checks:     make([]FIPSEvidenceCheck, 0, len(raw.Checks)),
+	}
+	for _, c := range raw.Components {
+		out.Components = append(out.Components, FIPSEvidenceComponent{
+			Name:   c.Name,
+			Type:   c.Type,
+			Status: c.Status,
+		})
+	}
+	for _, chk := range raw.Checks {
+		out.Checks = append(out.Checks, FIPSEvidenceCheck{
+			ID:       chk.ID,
+			Level:    chk.Level,
+			Status:   chk.Status,
+			Expected: chk.Expected,
+			Observed: chk.Observed,
+		})
+	}
+	if raw.Summary.Fail > 0 {
+		out.Status = "fail"
+	} else if raw.Summary.Unknown > 0 || raw.Summary.NotObserved > 0 {
+		out.Status = "partial"
+	} else {
+		out.Status = "pass"
+	}
+	for _, c := range raw.Components {
+		if c.ClaimLevel != "" {
+			out.ClaimLevel = c.ClaimLevel
+			break
+		}
+	}
+	return out, nil
+}
+
+// FIPSEvidence represents FIPS 140-3 build/deployment/runtime evidence merged into OSCAL
+type FIPSEvidence struct {
+	Status     string                  `json:"status"`
+	ClaimLevel string                  `json:"claimLevel"`
+	GoFips140  string                  `json:"goFips140,omitempty"`
+	Source     string                  `json:"source,omitempty"`
+	Components []FIPSEvidenceComponent `json:"components,omitempty"`
+	Checks     []FIPSEvidenceCheck     `json:"checks,omitempty"`
+}
+
+// FIPSEvidenceComponent describes a single component's FIPS evidence
+type FIPSEvidenceComponent struct {
+	Name      string `json:"name"`
+	Type      string `json:"type"`
+	Status    string `json:"status"`
+	GoFips140 string `json:"goFips140,omitempty"`
+}
+
+// FIPSEvidenceCheck describes a single FIPS check result
+type FIPSEvidenceCheck struct {
+	ID       string `json:"id"`
+	Level    string `json:"level"`
+	Status   string `json:"status"`
+	Expected string `json:"expected,omitempty"`
+	Observed string `json:"observed,omitempty"`
 }
 
 const (
@@ -159,7 +256,45 @@ func buildMetadata(lastModified, version string) oscalMetadata {
 }
 
 // buildComponent assembles the software component within the component definition
-func buildComponent(uuid, lastAssessed string) oscalComponent {
+func buildComponent(uuid, lastAssessed string, fips *FIPSEvidence) oscalComponent {
+	props := []oscalProp{
+		{Name: "repo", Value: "https://github.com/ztacore-distro/ztacore-distro", NS: "https://ztacore.io/oscal"},
+		{Name: "license", Value: "Apache-2.0", NS: "https://ztacore.io/oscal"},
+	}
+	if fips != nil {
+		props = append(props,
+			oscalProp{Name: "fips-status", Value: fips.Status, NS: "https://ztacore.io/fips-evidence"},
+			oscalProp{Name: "fips-claim-level", Value: fips.ClaimLevel, NS: "https://ztacore.io/fips-evidence"},
+		)
+		if fips.GoFips140 != "" {
+			props = append(props, oscalProp{Name: "go-fips140", Value: fips.GoFips140, NS: "https://ztacore.io/fips-evidence"})
+		}
+		if fips.Source != "" {
+			props = append(props, oscalProp{Name: "fips-evidence-source", Value: fips.Source, NS: "https://ztacore.io/fips-evidence"})
+		}
+		for _, c := range fips.Components {
+			props = append(props,
+				oscalProp{Name: fmt.Sprintf("fips-component:%s:status", c.Name), Value: c.Status, NS: "https://ztacore.io/fips-evidence"},
+				oscalProp{Name: fmt.Sprintf("fips-component:%s:type", c.Name), Value: c.Type, NS: "https://ztacore.io/fips-evidence"},
+			)
+			if c.GoFips140 != "" {
+				props = append(props, oscalProp{Name: fmt.Sprintf("fips-component:%s:go-fips140", c.Name), Value: c.GoFips140, NS: "https://ztacore.io/fips-evidence"})
+			}
+		}
+		for _, chk := range fips.Checks {
+			props = append(props,
+				oscalProp{Name: fmt.Sprintf("fips-check:%s:status", chk.ID), Value: chk.Status, NS: "https://ztacore.io/fips-evidence"},
+				oscalProp{Name: fmt.Sprintf("fips-check:%s:level", chk.ID), Value: chk.Level, NS: "https://ztacore.io/fips-evidence"},
+			)
+			if chk.Expected != "" {
+				props = append(props, oscalProp{Name: fmt.Sprintf("fips-check:%s:expected", chk.ID), Value: chk.Expected, NS: "https://ztacore.io/fips-evidence"})
+			}
+			if chk.Observed != "" {
+				props = append(props, oscalProp{Name: fmt.Sprintf("fips-check:%s:observed", chk.ID), Value: chk.Observed, NS: "https://ztacore.io/fips-evidence"})
+			}
+		}
+	}
+
 	return oscalComponent{
 		UUID:        uuid,
 		Type:        componentType,
@@ -274,21 +409,22 @@ func buildComponent(uuid, lastAssessed string) oscalComponent {
 				},
 			},
 		},
-		Props: []oscalProp{
-			{Name: "repo", Value: "https://github.com/ztacore-distro/ztacore-distro", NS: "https://ztacore.io/oscal"},
-			{Name: "license", Value: "Apache-2.0", NS: "https://ztacore.io/oscal"},
-		},
+		Props: props,
 	}
 }
 
 // GenerateComponentDefinition builds an OSCAL component definition from policy evidence
 func GenerateComponentDefinition(evidence PolicyEvidence) string {
+	var fips *FIPSEvidence
+	if evidence.FIPSEvidence != nil {
+		fips = evidence.FIPSEvidence
+	}
 	componentDefinition := componentDefinitionDocument{
 		ComponentDefinition: oscalComponentDefinition{
 			UUID:     newUUID("ztacore-distro:" + defaultVersion + ":" + fmt.Sprintf("%d", len(evidence.GatekeeperConstraints))),
 			Metadata: buildMetadata(time.Now().UTC().Format(time.RFC3339), defaultVersion),
 			Components: []oscalComponent{
-				buildComponent(newUUID("ztacore-distro-component"), time.Now().UTC().Format(time.RFC3339)),
+				buildComponent(newUUID("ztacore-distro-component"), time.Now().UTC().Format(time.RFC3339), fips),
 			},
 		},
 	}
@@ -309,7 +445,7 @@ func GenerateOSCALComponentDefinition(collector interface{}) string {
 			UUID:     newUUID("ztacore-distro:" + fmt.Sprintf("%v", collector) + ":" + defaultVersion),
 			Metadata: buildMetadata(time.Now().UTC().Format(time.RFC3339), defaultVersion),
 			Components: []oscalComponent{
-				buildComponent(newUUID("ztacore-distro-component"), time.Now().UTC().Format(time.RFC3339)),
+				buildComponent(newUUID("ztacore-distro-component"), time.Now().UTC().Format(time.RFC3339), nil),
 			},
 		},
 	}
