@@ -15,7 +15,9 @@
 package main
 
 import (
+	"crypto/fips140"
 	"flag"
+	"fmt"
 	"os"
 
 	"k8s.io/apimachinery/pkg/runtime"
@@ -46,11 +48,13 @@ func main() {
 	var metricsAddr string
 	var enableLeaderElection bool
 	var probeAddr string
+	var fipsRequired bool
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8080", "The address the metric endpoint binds to.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
 	flag.BoolVar(&enableLeaderElection, "leader-elect", false,
 		"Enable leader election for controller manager. "+
 			"Enabling this will ensure there is only one active controller manager.")
+	flag.BoolVar(&fipsRequired, "fips-required", false, "Exit if FIPS 140-3 runtime is not enabled")
 	flag.Parse()
 
 	ctrl.SetLogger(zap.New(zap.UseDevMode(true)))
@@ -86,6 +90,10 @@ func main() {
 	}
 
 	setupLog.Info("FIPS runtime status", fipsstatus.Fields()...)
+	if fipsRequired && !fips140.Enabled() {
+		setupLog.Error(fmt.Errorf("FIPS 140-3 runtime not enabled"), "fips-required is set but crypto/fips140 is not enabled")
+		os.Exit(1)
+	}
 	setupLog.Info("starting manager")
 	if err := mgr.Start(ctrl.SetupSignalHandler()); err != nil {
 		setupLog.Error(err, "problem running manager")
