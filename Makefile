@@ -26,6 +26,7 @@ CLI_DIR := $(ROOT_DIR)/cli/ztactl
 CHARTS_DIR := $(ROOT_DIR)/charts/ztacore
 DEMO_DIR := $(ROOT_DIR)/demo
 COMPLIANCE_DIR := $(ROOT_DIR)/compliance
+CHART_VERSION ?= $(shell awk '/^version:/{print $$2; exit}' $(CHARTS_DIR)/Chart.yaml 2>/dev/null || echo "$(VERSION)")
 
 # Tool versions
 GOLANGCI_LINT_VERSION := v2.15.0
