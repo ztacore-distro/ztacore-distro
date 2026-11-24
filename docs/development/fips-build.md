@@ -74,6 +74,8 @@ The CI `build-fips` job produces `fips-artifacts` containing:
 - `bin/fips/`
 - `operators/*/bin/fips/`
 - `dist/fips-build-report.json`
+- `dist/fips-image-inventory.json`
+- `dist/fips-evidence.json`
 
 The build report includes schema version, git SHA, Go version, FIPS module version, and per-binary SHA256/GOFIPS140 values.
 
