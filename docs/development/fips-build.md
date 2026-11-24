@@ -59,6 +59,7 @@ Owned components expose additive FIPS runtime markers:
 - `ztactl version` human output includes an additive `fips: ...` line.
 - `ztactl fips check --evidence <file> [--runtime-report <file>] [--oscal <file>] [--namespace <ns> --expected-version v1.26.0] [--strict] [--json]` performs read-only validation of FIPS evidence/runtime report statuses, OSCAL fragment shape, and (optionally) live cluster pod FIPS markers via kubectl (fails on `fail`; `--strict` also fails on `unknown`).
 - Operator managers log `FIPS runtime status` with `fips.enabled` and `fips.version` at startup.
+- Operator managers accept `--fips-required`; when set, they exit before startup if `crypto/fips140` is not enabled (opt-in strict deployment guard).
 
 These are observations from `crypto/fips140`; they do not certify the full deployment.
 
@@ -74,6 +75,8 @@ The CI `build-fips` job produces `fips-artifacts` containing:
 - `bin/fips/`
 - `operators/*/bin/fips/`
 - `dist/fips-build-report.json`
+- `dist/fips-image-inventory.json`
+- `dist/fips-evidence.json`
 
 The build report includes schema version, git SHA, Go version, FIPS module version, and per-binary SHA256/GOFIPS140 values.
 

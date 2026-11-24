@@ -315,6 +315,9 @@ jobs:
           make verify-fips
           make audit-crypto
 
+      - name: Test FIPS scripts
+        run: make test-fips-scripts
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 

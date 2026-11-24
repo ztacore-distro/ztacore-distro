@@ -159,7 +159,25 @@ func (r *PolicyEvidenceCollectorReconciler) collectEvidence(_ context.Context, c
 	// 5. Generate OSCAL component definition
 
 	// For now, generate a minimal OSCAL component definition
-	evidence := generator.GenerateOSCALComponentDefinition(collector)
+	var oscalEvidence string
+	if collector.Spec.IncludeFipsEvidence {
+		pe := generator.PolicyEvidence{}
+		if collector.Spec.FipsEvidenceSource != "" {
+			if data, err := os.ReadFile(collector.Spec.FipsEvidenceSource); err == nil {
+				if fips, perr := generator.ParseFIPSEvidence(data, collector.Spec.FipsEvidenceSource); perr == nil {
+					pe.FIPSEvidence = fips
+				} else {
+					return "", fmt.Errorf("failed to parse FIPS evidence: %w", perr)
+				}
+			} else {
+				return "", fmt.Errorf("failed to read FIPS evidence source %q: %w", collector.Spec.FipsEvidenceSource, err)
+			}
+		}
+		oscalEvidence = generator.GenerateComponentDefinition(pe)
+	} else {
+		oscalEvidence = generator.GenerateOSCALComponentDefinition(collector)
+	}
+	evidence := oscalEvidence
 	if r.OutputDir != "" {
 		if err := os.MkdirAll(r.OutputDir, 0o755); err != nil {
 			return "", fmt.Errorf("failed to create evidence output directory: %w", err)

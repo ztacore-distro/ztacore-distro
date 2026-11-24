@@ -51,7 +51,8 @@ def main() -> int:
     ap.add_argument("--output", required=True)
     args = ap.parse_args()
     data = load_yaml(Path(args.values))
-    ops = (data or {}).get("operators", {})
+    vals = data or {}
+    ops = vals.get("operators", {})
     images = []
     mapping = {
         "classificationLabeler": "classification-labeler",
@@ -62,9 +63,40 @@ def main() -> int:
         img = (ops.get(key) or {}).get("image") or {}
         images.append({
             "component": component,
+            "type": "owned",
             "repository": img.get("repository"),
             "tag": img.get("tag"),
             "digest": img.get("digest"),
+            "source": "values-fips.yaml",
+        })
+
+    def norm_repo(img: dict):
+        repo = img.get("repository")
+        registry = img.get("registry")
+        if repo and registry and not str(repo).startswith(str(registry)):
+            return f"{registry}/{repo}".strip("/")
+        return repo
+
+    upstream = [
+        ("spire-server", (vals.get("spire") or {}).get("spire-server", {}).get("image") or {}),
+        ("spire-agent", (vals.get("spire") or {}).get("spire-agent", {}).get("image") or {}),
+        ("gatekeeper", (vals.get("gatekeeper") or {}).get("image") or {}),
+        ("cilium", (vals.get("cilium") or {}).get("image") or {}),
+    ]
+    for component, img in upstream:
+        if not img:
+            continue
+        repo = norm_repo(img)
+        tag = img.get("tag")
+        digest = img.get("digest")
+        if not any([repo, tag, digest]):
+            continue
+        images.append({
+            "component": component,
+            "type": "upstream",
+            "repository": repo,
+            "tag": tag,
+            "digest": digest,
             "source": "values-fips.yaml",
         })
     out = Path(args.output)

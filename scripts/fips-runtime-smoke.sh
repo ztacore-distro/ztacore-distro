@@ -7,6 +7,7 @@ NAMESPACE="ztacore-system"
 EXPECTED_VERSION="v1.26.0"
 TLS_TARGETS=()
 TLS_TARGETS_FILES=()
+UPSTREAM_COMPONENTS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -16,7 +17,8 @@ while [[ $# -gt 0 ]]; do
     --expected-version) EXPECTED_VERSION="$2"; shift 2 ;;
     --tls-target) TLS_TARGETS+=("$2"); shift 2 ;;
     --tls-targets-file) TLS_TARGETS_FILES+=("$2"); shift 2 ;;
-    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--tls-target [name=]host:port|[name=]pf:ns/svc:port]... [--tls-targets-file file]..."; exit 0 ;;
+    --upstream-component) UPSTREAM_COMPONENTS+=("$2"); shift 2 ;;
+    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--tls-target [name=]host:port|[name=]pf:ns/svc:port]... [--tls-targets-file file]... [--upstream-component name=namespace[:pod-prefix]]..."; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -38,7 +40,8 @@ if [[ ${#TLS_TARGETS_FILES[@]} -gt 0 ]]; then
   done
 fi
 TLS_TARGETS_CSV="$(IFS=,; echo "${TLS_TARGETS[*]-}")"
-export TLS_TARGETS_CSV ROOT_DIR
+UPSTREAM_COMPONENTS_CSV="$(IFS=,; echo "${UPSTREAM_COMPONENTS[*]-}")"
+export TLS_TARGETS_CSV UPSTREAM_COMPONENTS_CSV ROOT_DIR
 
 components=(classification-labeler policy-evidence-collector spire-trust-bundle-sync)
 tmp=$(mktemp)
@@ -62,19 +65,82 @@ for comp in components:
     if pods:
         logs = subprocess.run(["kubectl","logs","-n",ns,pods[0],"--tail=200"], capture_output=True, text=True)
         txt=logs.stdout + logs.stderr
-        has_marker='FIPS runtime status' in txt and 'fips.enabled' in txt
-        has_version=expected in txt or f'fips.version\":\"{expected}\"' in txt or f"fips.version={expected}" in txt
-        if has_marker and has_version:
+        marker_seen = False
+        marker_enabled = False
+        marker_version = ''
+        for line in txt.splitlines():
+            if 'FIPS runtime status' not in line or 'fips.enabled' not in line:
+                continue
+            marker_seen = True
+            enabled = None
+            if '"fips.enabled":true' in line or 'fips.enabled=true' in line:
+                enabled = True
+            elif '"fips.enabled":false' in line or 'fips.enabled=false' in line:
+                enabled = False
+            version = ''
+            for pat in [f'"fips.version":"{expected}"', f'fips.version={expected}', f'fips.version":"{expected}"']:
+                if pat in line:
+                    version = expected
+                    break
+            if version == '':
+                # capture any observed version value best-effort
+                for key in ['"fips.version":"', 'fips.version=']:
+                    if key in line:
+                        rest = line.split(key,1)[1]
+                        if key.startswith('"'):
+                            version = rest.split('"',1)[0]
+                        else:
+                            version = rest.split()[0].rstrip(',}')
+                        break
+            if enabled is True and version == expected:
+                marker_enabled = True
+                marker_version = version
+                break
+            if enabled is not None and marker_version == '':
+                marker_version = version
+            if enabled is True:
+                marker_enabled = True
+        if marker_enabled and marker_version == expected:
             status='pass'
             observed='fips marker present'
-        elif has_marker:
+        elif marker_seen and marker_enabled:
             status='fail'
-            observed='fips marker present but expected version missing'
+            observed=f'fips marker present but expected version missing (observed {marker_version!r})'
+        elif marker_seen:
+            status='fail'
+            observed=f'fips marker present but not enabled or version mismatch (observed {marker_version!r})'
         else:
             status='fail'
             observed='fips marker missing'
     checks.append({"id":f"{comp}.runtime.fips","component":comp,"level":"L2","expected":expected,"observed":observed,"status":status})
     results.append({"name":comp,"status":status})
+upstream_csv=os.environ.get('UPSTREAM_COMPONENTS_CSV','')
+upstream_specs=[u.strip() for u in upstream_csv.split(',') if u.strip()]
+for spec in upstream_specs:
+    # format: name=namespace[:pod-prefix]
+    if '=' not in spec:
+        checks.append({"id":f"upstream.{spec}.runtime","component":spec,"level":"L2","expected":"name=namespace[:pod-prefix]","observed":spec,"status":"fail","reason":"invalid --upstream-component format"})
+        results.append({"name":spec,"status":"fail"})
+        continue
+    name, rest = spec.split('=',1)
+    if ':' in rest:
+        uns, pod_prefix = rest.split(':',1)
+    else:
+        uns, pod_prefix = rest, name
+    pod_line = subprocess.run(["kubectl","get","pods","-n",uns,"-o","name"], capture_output=True, text=True)
+    raw=[p.strip() for p in pod_line.stdout.splitlines() if p.strip()]
+    pods=[]
+    for p in raw:
+        pname=p.split('/',1)[1] if p.startswith('pod/') else p.split()[0]
+        if pname.startswith(pod_prefix):
+            pods.append(pname)
+    if not pods:
+        checks.append({"id":f"{name}.runtime.presence","component":name,"level":"L2","expected":f"pod prefix {pod_prefix} in ns {uns}","observed":"pod not found","status":"not_observed","reason":"upstream component not deployed or not observable"})
+        results.append({"name":name,"status":"not_observed"})
+    else:
+        checks.append({"id":f"{name}.runtime.presence","component":name,"level":"L2","expected":f"upstream pod running with vetted FIPS-capable image/provenance","observed":f"pod present: {pods[0]}","status":"unknown","reason":"upstream component present; owned FIPS runtime marker not applicable, vendor/probe validation required"})
+        results.append({"name":name,"status":"unknown"})
+
 tls_targets_csv=os.environ.get('TLS_TARGETS_CSV','')
 tls_targets=[t.strip() for t in tls_targets_csv.split(',') if t.strip()]
 for idx, tls_target in enumerate(tls_targets):
