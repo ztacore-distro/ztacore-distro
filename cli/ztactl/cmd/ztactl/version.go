@@ -42,14 +42,19 @@ func newVersionCmd(version, commit, date, builtBy string) *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&jsonOut, "json", false, "Output version information as JSON")
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		fipsEnabled := fips140.Enabled()
+		fipsVersion := fips140.Version()
+		if !fipsEnabled || fipsVersion == "latest" {
+			fipsVersion = ""
+		}
 		info := versionInfo{
 			Version:     version,
 			Commit:      commit,
 			Date:        date,
 			BuiltBy:     builtBy,
 			GoVersion:   runtime.Version(),
-			FIPSEnabled: fips140.Enabled(),
-			FIPSVersion: fips140.Version(),
+			FIPSEnabled: fipsEnabled,
+			FIPSVersion: fipsVersion,
 		}
 		if jsonOut {
 			return json.NewEncoder(cmd.OutOrStdout()).Encode(info)

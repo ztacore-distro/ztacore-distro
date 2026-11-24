@@ -108,6 +108,13 @@ fips-evidence-oscal: ## Convert dist/fips-evidence.json to OSCAL component-defin
 fips-runtime-smoke: ## Run best-effort FIPS runtime smoke (requires kubectl context; MODE=strict|observe, TLS_TARGETS_FILE=...)
 	@bash scripts/fips-runtime-smoke.sh --mode $(or $(MODE),observe) --output dist/fips-runtime-smoke.json --namespace $(or $(NAMESPACE),ztacore-system) --expected-version $(FIPS_MODULE_VERSION) $(if $(TLS_TARGETS_FILE),--tls-targets-file $(TLS_TARGETS_FILE),)
 
+.PHONY: test-fips-scripts
+test-fips-scripts: ## Run FIPS script smoke tests
+	@bash scripts/test-fips-runtime-smoke.sh
+	@bash scripts/test-fips-tls-probe.sh
+	@python3 scripts/test-fips-evidence-report.py
+	@python3 scripts/test-fips-evidence-to-oscal.py
+
 .PHONY: build-chart
 build-chart: ## Package Helm chart
 	@echo "$(BLUE)Packaging Helm chart...$(NC)"
