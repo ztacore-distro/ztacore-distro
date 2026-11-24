@@ -17,13 +17,10 @@ if [[ ${#bins[@]} -eq 0 ]]; then
   exit 1
 fi
 
-tmp=$(mktemp)
-trap 'rm -f "$tmp"' EXIT
-
-python3 - "$OUT" "$FIPS_MODULE_VERSION" "$EXPECTED_SETTING" "$ROOT_DIR" "${bins[@]}" <<'PY'
+python3 - "$OUT" "$FIPS_MODULE_VERSION" "$ROOT_DIR" "${bins[@]}" <<'PY'
 import datetime, hashlib, json, os, subprocess, sys
 
-out, fips_version, expected, root, *bins = sys.argv[1:]
+out, fips_version, root, *bins = sys.argv[1:]
 generated = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 git_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
 go_version = subprocess.check_output(["go", "env", "GOVERSION"], cwd=root, text=True).strip()

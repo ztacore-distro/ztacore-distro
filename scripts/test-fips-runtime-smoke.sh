@@ -180,3 +180,77 @@ missing=[c for c in d['checks'] if c['status']=='fail']
 assert missing, 'expected failed checks for missing markers'
 print('ok')
 PY
+
+# Upstream component checks: present -> unknown, missing -> not_observed
+TMP6=$(mktemp -d)
+trap 'rm -rf "$TMP" "$TMP2" "$TMP3" "$TMP4" "$TMP5" "$TMP6"' EXIT
+cat > "$TMP6/kubectl" <<'K'
+#!/usr/bin/env bash
+if [[ "$1" == "get" && "$2" == "pods" && "$4" == "ztacore-system" ]]; then
+  echo "classification-labeler-abc 1/1 Running 0 1m"
+  echo "policy-evidence-collector-abc 1/1 Running 0 1m"
+  echo "spire-trust-bundle-sync-abc 1/1 Running 0 1m"
+  exit 0
+fi
+if [[ "$1" == "get" && "$2" == "pods" && "$4" == "spire" ]]; then
+  echo "spire-server-0 2/2 Running 0 1m"
+  exit 0
+fi
+if [[ "$1" == "get" && "$2" == "pods" ]]; then
+  echo ""
+  exit 0
+fi
+if [[ "$1" == "logs" ]]; then
+  echo '{"msg":"FIPS runtime status","fips.enabled":true,"fips.version":"v1.26.0"}'
+  exit 0
+fi
+exit 1
+K
+chmod +x "$TMP6/kubectl"
+PATH="$TMP6:$PATH"
+out6="$TMP6/out.json"
+bash "$ROOT_DIR/scripts/fips-runtime-smoke.sh" --mode observe --output "$out6" --namespace ztacore-system --expected-version v1.26.0 --upstream-component spire-server=spire --upstream-component gatekeeper-controller-manager=gatekeeper-system >/dev/null
+python3 - <<'PY' "$out6"
+import json,sys
+d=json.load(open(sys.argv[1]))
+by={c['component']:c for c in d['checks'] if c.get('id','').endswith('.runtime.presence')}
+assert by['spire-server']['status']=='unknown', by['spire-server']
+assert by['gatekeeper-controller-manager']['status']=='not_observed', by['gatekeeper-controller-manager']
+print('ok')
+PY
+
+# False-positive guard: fips.enabled=false with expected version elsewhere must fail in strict mode
+TMP7=$(mktemp -d)
+trap 'rm -rf "$TMP" "$TMP2" "$TMP3" "$TMP4" "$TMP5" "$TMP6" "$TMP7"' EXIT
+cat > "$TMP7/kubectl" <<'K'
+#!/usr/bin/env bash
+if [[ "$1" == "get" && "$2" == "pods" ]]; then
+  echo "classification-labeler-abc 1/1 Running 0 1m"
+  echo "policy-evidence-collector-abc 1/1 Running 0 1m"
+  echo "spire-trust-bundle-sync-abc 1/1 Running 0 1m"
+  exit 0
+fi
+if [[ "$1" == "logs" ]]; then
+  echo '{"msg":"FIPS runtime status","fips.enabled":false,"fips.version":""}'
+  echo 'some other log v1.26.0'
+  exit 0
+fi
+exit 1
+K
+chmod +x "$TMP7/kubectl"
+PATH="$TMP7:$PATH"
+out7="$TMP7/out.json"
+set +e
+bash "$ROOT_DIR/scripts/fips-runtime-smoke.sh" --mode strict --output "$out7" --namespace ztacore-system --expected-version v1.26.0 >/dev/null 2>&1
+rc=$?
+set -e
+if [[ $rc -eq 0 ]]; then
+  echo "expected strict mode to fail when fips.enabled=false" >&2
+  exit 1
+fi
+python3 - <<'PY' "$out7"
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d['summary']['fail'] > 0
+print('ok')
+PY

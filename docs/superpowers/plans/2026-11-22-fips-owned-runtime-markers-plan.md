@@ -4,6 +4,8 @@
 
 **Goal:** Add observable FIPS runtime/build markers for ZTA Core-owned components (`ztactl`, three operators) and emit a machine-readable FIPS build report, establishing L0/L2 evidence primitives from the FIPS runtime validation design.
 
+**Status:** Implemented and verified on 2026-11-24 on `feat/fips-owned-runtime-markers`. Core deliverables present in tree (`ztactl` FIPS JSON/human version markers, operator `fipsstatus` startup markers, `scripts/fips-build-report.sh`, Makefile/CI wiring, `docs/development/fips-build.md`); `dist/fips-build-report.json` generated locally (gitignored). Follow-up hardening applied for false-positive smoke checks and `goFips140` reporting.
+
 **Architecture:** Use Go stdlib `crypto/fips140` to report `Enabled()` and `Version()` at operator startup and in `ztactl version --json`. Keep behavior additive: standard builds still run normally. Extend Makefile/CI to emit a `dist/fips-build-report.json` for FIPS builds containing toolchain, GOFIPS140 build setting, and binary checksums.
 
 **Tech Stack:** Go 1.26.12+, `crypto/fips140`, Cobra CLI, controller-runtime, GNU Make, Bash, GitHub Actions.

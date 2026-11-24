@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-22-fips-runtime-validation-design.md` (Sections 2, 3, 4, 5; rollout items 5-6).
 
+**Status:** Implemented and verified on 2026-11-24. Core deliverables present (`scripts/fips-tls-probe.sh`, `scripts/test-fips-tls-probe.sh`, runtime smoke integration, evidence merge, workflow inputs, docs). Tests pass (8 passed, 0 failed).
+
 ## Global Constraints
 
 - Toolchain floor: Go **1.26.12** — Go Cryptographic Module v1.26.0 (CMVP cert #5581) is only complete from that release; earlier 1.26.x links an earlier iteration.

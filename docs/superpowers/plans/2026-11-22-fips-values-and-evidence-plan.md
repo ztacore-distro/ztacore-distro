@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-22-fips-runtime-validation-design.md` (Sections 1, 2, 4, 5; rollout items 3 and 4).
 
+**Status:** Implemented and verified on 2026-11-24. Core deliverables present (`charts/ztacore/values-fips.yaml`, `scripts/fips-image-inventory.py`, `scripts/fips-evidence-report.py`, `scripts/fips-evidence-to-oscal.py`, Makefile/CI wiring, `docs/development/fips-build.md`, `docs/operations/fips-runtime-validation.md`). Added `scripts/test-values-fips.sh` smoke test. Optional thin wrapper `scripts/fips-evidence-report.sh` not added (Python entrypoint used directly).
+
 ## Global Constraints
 
 - Toolchain floor: Go **1.26.12** — Go Cryptographic Module v1.26.0 (CMVP cert #5581) is only complete from that release; earlier 1.26.x links an earlier iteration.

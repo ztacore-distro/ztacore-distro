@@ -133,9 +133,9 @@ def main() -> int:
         b = build_by_component.get(name)
         comp = {
             "name": name,
-            "type": "owned" if b else "upstream",
+            "type": "owned" if b else (img.get("type") or "upstream"),
             "image": {"repository": repo, "tag": tag, "digest": digest},
-            "claimLevel": "L1" if b else "L1",
+            "claimLevel": "L1",
             "status": "unknown",
             "limitations": [],
         }
@@ -162,13 +162,15 @@ def main() -> int:
             comp["status"] = "pass" if l0_pass and is_fips_image else ("fail" if not l0_pass else "unknown")
             comp["build"] = {"path": b.get("path"), "sha256": b.get("sha256"), "goFips140": gofips}
         else:
-            comp["limitations"].append("No owned build report entry; upstream/runtime validation not performed in this slice.")
+            comp["limitations"].append(
+                "Upstream component: no ZTA Core-owned build report. FIPS capability requires vetted image provenance/vendor attestation; runtime checks may be not_observed."
+            )
             checks.append({
                 "id": f"{name}.deploy.image",
                 "component": name,
                 "level": "L1",
-                "expected": "vetted FIPS-capable image with provenance",
-                "observed": digest or tag,
+                "expected": "vetted FIPS-capable image with provenance/digest",
+                "observed": digest or tag or repo,
                 "status": "unknown",
             })
         components.append(comp)
