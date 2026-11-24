@@ -1,6 +1,6 @@
 # FIPS Owned-Component Runtime Markers Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add observable FIPS runtime/build markers for ZTA Core-owned components (`ztactl`, three operators) and emit a machine-readable FIPS build report, establishing L0/L2 evidence primitives from the FIPS runtime validation design.
 
@@ -43,7 +43,7 @@
 - Consumes: existing package vars `version`, `commit`, `date`, `builtBy` in `package main`.
 - Produces: `ztactl version` keeps existing human-readable lines; `ztactl version --json` prints a JSON object with fields `version`, `commit`, `date`, `builtBy`, `goVersion`, `fipsEnabled`, `fipsVersion`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```go
 func TestVersionCommandJSON(t *testing.T) {
@@ -67,12 +67,12 @@ func TestVersionCommandJSON(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd cli/ztactl && go test ./cmd/ztactl -run TestVersionCommandJSON -v`
 Expected: FAIL because `newVersionCmd`/`--json` does not exist yet.
 
-- [ ] **Step 3: Implement minimal version command**
+- [x] **Step 3: Implement minimal version command**
 
 In `cli/ztactl/cmd/ztactl/version.go`, add:
 
@@ -108,12 +108,12 @@ func newVersionCmd(version, commit, date, builtBy string) *cobra.Command {
 
 Wire `root.go` to use `newVersionCmd(...)` or keep package vars but avoid global mutable command state in tests. Prefer passing build info into command constructor.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run: `cd cli/ztactl && go test ./cmd/ztactl -run TestVersionCommandJSON -v`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add cli/ztactl/cmd/ztactl/version.go cli/ztactl/cmd/ztactl/version_test.go cli/ztactl/cmd/ztactl/root.go
@@ -137,16 +137,16 @@ git commit -m "feat(ztactl): add FIPS fields to version output"
 - Consumes: Go stdlib `crypto/fips140`.
 - Produces: `fipsstatus.Fields() []any` in each operator module returns stable log key/value pairs `fips.enabled`, `fips140.Enabled()`, `fips.version`, `fips140.Version()`; each manager logs them at startup before `starting manager`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 In `operators/classification-labeler/internal/fipsstatus/status_test.go`, assert `Fields()` length is 4, keys are `fips.enabled` and `fips.version`, and enabled value is a bool.
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `cd operators/classification-labeler && go test ./internal/fipsstatus -v`
 Expected: FAIL (package missing).
 
-- [ ] **Step 3: Implement helper and wire startup logs**
+- [x] **Step 3: Implement helper and wire startup logs**
 
 Create identical `fipsstatus` package in each operator module (modules are separate; no cross-module import). In each `cmd/manager/main.go`, add `crypto/fips140` or `fipsstatus` import and log before startup:
 
@@ -156,12 +156,12 @@ setupLog.Info("FIPS runtime status", fipsstatus.Fields()...)
 
 No GODEBUG, no behavior change for standard builds.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `make test`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add operators/*/cmd/manager/main.go operators/*/internal/fipsstatus
@@ -180,24 +180,24 @@ git commit -m "feat(operators): log FIPS runtime status at startup"
 - Consumes: FIPS binaries in `bin/fips/` and `operators/*/bin/fips/`; `go version -m`.
 - Produces: `dist/fips-build-report.json` with `schemaVersion`, `generatedAt`, `gitSha`, `goVersion`, `fipsModuleVersion`, `binaries[]` (`path`, `sha256`, `goFips140`).
 
-- [ ] **Step 1: Write a failing smoke test/script invocation**
+- [x] **Step 1: Write a failing smoke test/script invocation**
 
 Add a Make target test or manual check in plan: run script against temp fake binaries? Prefer simple: script exits nonzero if no binaries found; test by running after `make build-fips`.
 
-- [ ] **Step 2: Implement script**
+- [x] **Step 2: Implement script**
 
 Script uses `set -euo pipefail`, finds binaries, extracts GOFIPS140 via `go version -m`, computes sha256, emits JSON with python3 or jq if available; use python3 for portability in CI. Fail if GOFIPS140 missing or not exact `v1.26.0`.
 
-- [ ] **Step 3: Wire Makefile/CI**
+- [x] **Step 3: Wire Makefile/CI**
 
 Add `fips-build-report` target depending on `build-fips`; call in CI build-fips job and upload `dist/fips-build-report.json` in `fips-artifacts`.
 
-- [ ] **Step 4: Verify**
+- [x] **Step 4: Verify**
 
 Run: `make build-fips && bash scripts/fips-build-report.sh dist/fips-build-report.json`
 Expected: JSON file created; contains all four FIPS binaries and `fipsModuleVersion":"v1.26.0"`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add scripts/fips-build-report.sh Makefile .github/workflows/ci.yaml
@@ -214,20 +214,20 @@ git commit -m "feat: emit machine-readable FIPS build report"
 - Consumes: implemented behavior from Tasks 1-3.
 - Produces: developer doc for build-time FIPS mode and runtime markers; tracker notes for FP-06-09 pointing at design/first slice.
 
-- [ ] **Step 1: Write doc**
+- [x] **Step 1: Write doc**
 
 Document `GOFIPS140` build-time setting, `make build-fips`, `make verify-fips`, `make audit-crypto`, runtime markers, and explicit warning that GODEBUG fips140 modes are test/audit only. No system certification claims.
 
-- [ ] **Step 2: Update tracker**
+- [x] **Step 2: Update tracker**
 
 Add note in FP-06-09 rows referencing `docs/superpowers/specs/2026-11-22-fips-runtime-validation-design.md` and this plan as first execution slice.
 
-- [ ] **Step 3: Verify markdown formatting**
+- [x] **Step 3: Verify markdown formatting**
 
 Run: `git diff --check`
 Expected: no whitespace/errors.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/development/fips-build.md engineering/P0_SPRINT_TRACKER.xlsx.md
