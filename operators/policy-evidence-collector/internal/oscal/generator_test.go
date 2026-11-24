@@ -132,3 +132,107 @@ func TestOSCALGenerator_GenerateOSCALComponentDefinition(t *testing.T) {
 		t.Errorf("expected top-level OSCAL key 'component-definition', got %v", doc)
 	}
 }
+
+// componentProps decodes an OSCAL component definition and returns the first
+// component's props keyed by prop name.
+func componentProps(t *testing.T, oscal string) map[string]map[string]interface{} {
+	t.Helper()
+
+	var doc struct {
+		ComponentDefinition struct {
+			Components []struct {
+				Props []struct {
+					Name  string `json:"name"`
+					Value string `json:"value"`
+					NS    string `json:"ns"`
+				} `json:"props"`
+			} `json:"components"`
+		} `json:"component-definition"`
+	}
+	if err := json.Unmarshal([]byte(oscal), &doc); err != nil {
+		t.Fatalf("generated OSCAL component definition is not valid JSON: %v", err)
+	}
+	if len(doc.ComponentDefinition.Components) == 0 {
+		t.Fatal("expected at least one component in component definition")
+	}
+
+	props := map[string]map[string]interface{}{}
+	for _, p := range doc.ComponentDefinition.Components[0].Props {
+		props[p.Name] = map[string]interface{}{"value": p.Value, "ns": p.NS}
+	}
+	return props
+}
+
+func TestGenerateComponentDefinitionFIPSProps(t *testing.T) {
+	evidence := PolicyEvidence{
+		FIPSEvidence: &FIPSEvidence{
+			Status:     "pass",
+			ClaimLevel: "L1",
+			GoFips140:  "GOFIPS140=latest",
+			Source:     "fips-evidence.json",
+			Components: []FIPSEvidenceComponent{
+				{Name: "ztactl", Type: "owned", Status: "pass", GoFips140: "GOFIPS140=latest"},
+				{Name: "etcd", Type: "upstream", Status: "not_observed"},
+			},
+			Checks: []FIPSEvidenceCheck{
+				{ID: "ztactl.build.gofips140", Level: "L1", Status: "pass", Expected: "GOFIPS140=latest", Observed: "GOFIPS140=latest"},
+				{ID: "etcd.tls.cipher", Level: "L2", Status: "not_observed"},
+			},
+		},
+	}
+
+	props := componentProps(t, GenerateComponentDefinition(evidence))
+
+	for name, want := range map[string]string{
+		"fips-status":                                "pass",
+		"fips-claim-level":                           "L1",
+		"go-fips140":                                 "GOFIPS140=latest",
+		"fips-evidence-source":                       "fips-evidence.json",
+		"fips-component:ztactl:status":               "pass",
+		"fips-component:ztactl:type":                 "owned",
+		"fips-component:ztactl:go-fips140":           "GOFIPS140=latest",
+		"fips-component:etcd:status":                 "not_observed",
+		"fips-component:etcd:type":                   "upstream",
+		"fips-check:ztactl.build.gofips140:status":   "pass",
+		"fips-check:ztactl.build.gofips140:level":    "L1",
+		"fips-check:ztactl.build.gofips140:expected": "GOFIPS140=latest",
+		"fips-check:ztactl.build.gofips140:observed": "GOFIPS140=latest",
+		"fips-check:etcd.tls.cipher:status":          "not_observed",
+		"fips-check:etcd.tls.cipher:level":           "L2",
+	} {
+		got, ok := props[name]
+		if !ok {
+			t.Errorf("expected FIPS prop %q, not found in %v", name, props)
+			continue
+		}
+		if got["value"] != want {
+			t.Errorf("prop %q = %v, want %q", name, got["value"], want)
+		}
+		if got["ns"] != "https://ztacore.io/fips-evidence" {
+			t.Errorf("prop %q ns = %v, want fips evidence namespace", name, got["ns"])
+		}
+	}
+
+	if _, ok := props["fips-check:etcd.tls.cipher:expected"]; ok {
+		t.Error("expected omitted optional expected prop to not be emitted")
+	}
+	if _, ok := props["fips-component:etcd:go-fips140"]; ok {
+		t.Error("expected omitted optional component go-fips140 prop to not be emitted")
+	}
+}
+
+func TestGenerateComponentDefinitionWithoutFIPSProps(t *testing.T) {
+	props := componentProps(t, GenerateComponentDefinition(PolicyEvidence{}))
+	for name, prop := range props {
+		if strings.HasPrefix(name, "fips-") || prop["ns"] == "https://ztacore.io/fips-evidence" {
+			t.Errorf("did not expect FIPS prop %q without FIPS evidence", name)
+		}
+	}
+
+	props = componentProps(t, GenerateOSCALComponentDefinition(nil))
+	for name, prop := range props {
+		if strings.HasPrefix(name, "fips-") || prop["ns"] == "https://ztacore.io/fips-evidence" {
+			t.Errorf("did not expect FIPS prop %q in default component definition", name)
+		}
+	}
+}

@@ -78,6 +78,15 @@ type PolicyEvidenceCollectorSpec struct {
 	// IncludeSpireEvidence whether to include SPIRE identity evidence
 	// +optional
 	IncludeSpireEvidence bool `json:"includeSpireEvidence,omitempty"`
+
+	// IncludeFipsEvidence whether to include FIPS 140-3 build/deployment/runtime evidence
+	// +optional
+	IncludeFipsEvidence bool `json:"includeFipsEvidence,omitempty"`
+
+	// FipsEvidenceSource is the name of the ConfigMap or file path containing
+	// the FIPS evidence JSON document (fips-evidence.json).
+	// +optional
+	FipsEvidenceSource string `json:"fipsEvidenceSource,omitempty"`
 }
 
 // PolicyEvidenceCollectorStatus defines the observed state of PolicyEvidenceCollector
