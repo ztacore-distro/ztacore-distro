@@ -110,6 +110,21 @@ bash scripts/fips-runtime-smoke.sh \
 
 `scripts/fips-upstream-tls-targets.kind-fips` contains chart-derived best-effort defaults. Verify service names/ports/namespaces against the deployed release before treating as authoritative.
 
+For upstream component presence checks (best-effort, no owned FIPS marker expected), add `--upstream-component name=namespace[:pod-prefix]`:
+
+```bash
+bash scripts/fips-runtime-smoke.sh \
+  --mode observe \
+  --output dist/fips-runtime-smoke.json \
+  --namespace ztacore-system \
+  --expected-version v1.26.0 \
+  --upstream-component spire-server=spire \
+  --upstream-component spire-agent=spire \
+  --upstream-component gatekeeper-controller-manager=gatekeeper-system
+```
+
+Upstream checks report `not_observed` when pods are not found and `unknown` when present (vendor/provenance/runtime validation still required).
+
 ## Merge Runtime Evidence
 
 Merge runtime smoke/probe results into the evidence report:

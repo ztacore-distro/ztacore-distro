@@ -7,6 +7,7 @@ NAMESPACE="ztacore-system"
 EXPECTED_VERSION="v1.26.0"
 TLS_TARGETS=()
 TLS_TARGETS_FILES=()
+UPSTREAM_COMPONENTS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -16,7 +17,8 @@ while [[ $# -gt 0 ]]; do
     --expected-version) EXPECTED_VERSION="$2"; shift 2 ;;
     --tls-target) TLS_TARGETS+=("$2"); shift 2 ;;
     --tls-targets-file) TLS_TARGETS_FILES+=("$2"); shift 2 ;;
-    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--tls-target [name=]host:port|[name=]pf:ns/svc:port]... [--tls-targets-file file]..."; exit 0 ;;
+    --upstream-component) UPSTREAM_COMPONENTS+=("$2"); shift 2 ;;
+    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--tls-target [name=]host:port|[name=]pf:ns/svc:port]... [--tls-targets-file file]... [--upstream-component name=namespace[:pod-prefix]]..."; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -38,7 +40,8 @@ if [[ ${#TLS_TARGETS_FILES[@]} -gt 0 ]]; then
   done
 fi
 TLS_TARGETS_CSV="$(IFS=,; echo "${TLS_TARGETS[*]-}")"
-export TLS_TARGETS_CSV ROOT_DIR
+UPSTREAM_COMPONENTS_CSV="$(IFS=,; echo "${UPSTREAM_COMPONENTS[*]-}")"
+export TLS_TARGETS_CSV UPSTREAM_COMPONENTS_CSV ROOT_DIR
 
 components=(classification-labeler policy-evidence-collector spire-trust-bundle-sync)
 tmp=$(mktemp)
@@ -75,6 +78,33 @@ for comp in components:
             observed='fips marker missing'
     checks.append({"id":f"{comp}.runtime.fips","component":comp,"level":"L2","expected":expected,"observed":observed,"status":status})
     results.append({"name":comp,"status":status})
+upstream_csv=os.environ.get('UPSTREAM_COMPONENTS_CSV','')
+upstream_specs=[u.strip() for u in upstream_csv.split(',') if u.strip()]
+for spec in upstream_specs:
+    # format: name=namespace[:pod-prefix]
+    if '=' not in spec:
+        checks.append({"id":f"upstream.{spec}.runtime","component":spec,"level":"L2","expected":"name=namespace[:pod-prefix]","observed":spec,"status":"fail","reason":"invalid --upstream-component format"})
+        results.append({"name":spec,"status":"fail"})
+        continue
+    name, rest = spec.split('=',1)
+    if ':' in rest:
+        uns, pod_prefix = rest.split(':',1)
+    else:
+        uns, pod_prefix = rest, name
+    pod_line = subprocess.run(["kubectl","get","pods","-n",uns,"-o","name"], capture_output=True, text=True)
+    raw=[p.strip() for p in pod_line.stdout.splitlines() if p.strip()]
+    pods=[]
+    for p in raw:
+        pname=p.split('/',1)[1] if p.startswith('pod/') else p.split()[0]
+        if pname.startswith(pod_prefix):
+            pods.append(pname)
+    if not pods:
+        checks.append({"id":f"{name}.runtime.presence","component":name,"level":"L2","expected":f"pod prefix {pod_prefix} in ns {uns}","observed":"pod not found","status":"not_observed","reason":"upstream component not deployed or not observable"})
+        results.append({"name":name,"status":"not_observed"})
+    else:
+        checks.append({"id":f"{name}.runtime.presence","component":name,"level":"L2","expected":f"upstream pod running with vetted FIPS-capable image/provenance","observed":f"pod present: {pods[0]}","status":"unknown","reason":"upstream component present; owned FIPS runtime marker not applicable, vendor/probe validation required"})
+        results.append({"name":name,"status":"unknown"})
+
 tls_targets_csv=os.environ.get('TLS_TARGETS_CSV','')
 tls_targets=[t.strip() for t in tls_targets_csv.split(',') if t.strip()]
 for idx, tls_target in enumerate(tls_targets):
