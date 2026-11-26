@@ -112,6 +112,7 @@ fips-runtime-smoke: ## Run best-effort FIPS runtime smoke (requires kubectl cont
 test-fips-scripts: ## Run FIPS script smoke tests
 	@bash scripts/test-values-fips.sh
 	@bash scripts/test-fips-runtime-smoke.sh
+	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py
 	@python3 scripts/test-fips-evidence-to-oscal.py

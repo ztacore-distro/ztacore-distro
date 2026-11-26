@@ -4,6 +4,7 @@ set -euo pipefail
 MODE="strict"
 OUTPUT="dist/fips-runtime-smoke.json"
 NAMESPACE="ztacore-system"
+SPIRE_NS="spire"
 EXPECTED_VERSION="v1.26.0"
 FIPS_BINARY=""
 TLS_TARGETS=()
@@ -15,12 +16,13 @@ while [[ $# -gt 0 ]]; do
     --mode) MODE="$2"; shift 2 ;;
     --output) OUTPUT="$2"; shift 2 ;;
     --namespace) NAMESPACE="$2"; shift 2 ;;
+    --spire-namespace) SPIRE_NS="$2"; shift 2 ;;
     --expected-version) EXPECTED_VERSION="$2"; shift 2 ;;
     --fips-binary) FIPS_BINARY="$2"; shift 2 ;;
     --tls-target) TLS_TARGETS+=("$2"); shift 2 ;;
     --tls-targets-file) TLS_TARGETS_FILES+=("$2"); shift 2 ;;
     --upstream-component) UPSTREAM_COMPONENTS+=("$2"); shift 2 ;;
-    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--fips-binary path] [--tls-target [name=]host:port|[name=]pf:ns/svc:port]... [--tls-targets-file file]... [--upstream-component name=namespace[:pod-prefix]]..."; exit 0 ;;
+    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--spire-namespace ns] [--expected-version v1.26.0] [--fips-binary path] [--tls-target [name=]host:port|[name=]pf:ns/svc:port]... [--tls-targets-file file]... [--upstream-component name=namespace[:pod-prefix]]..."; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -43,7 +45,7 @@ if [[ ${#TLS_TARGETS_FILES[@]} -gt 0 ]]; then
 fi
 TLS_TARGETS_CSV="$(IFS=,; echo "${TLS_TARGETS[*]-}")"
 UPSTREAM_COMPONENTS_CSV="$(IFS=,; echo "${UPSTREAM_COMPONENTS[*]-}")"
-export TLS_TARGETS_CSV UPSTREAM_COMPONENTS_CSV ROOT_DIR FIPS_BINARY
+export TLS_TARGETS_CSV UPSTREAM_COMPONENTS_CSV ROOT_DIR FIPS_BINARY SPIRE_NS
 
 components=(classification-labeler policy-evidence-collector spire-trust-bundle-sync)
 tmp=$(mktemp)
@@ -202,6 +204,26 @@ for idx, tls_target in enumerate(tls_targets):
     else:
         checks.append({'id':f'tls.invalid.{idx}','component':component_name,'level':'L2','expected':'[name=]host:port or [name=]pf:ns/svc:port','observed':tls_target,'status':'fail','reason':'invalid --tls-target format, expected [name=]host:port or [name=]pf:ns/svc:port'})
         results.append({'name':f'tls.invalid.{idx}','status':'fail'})
+
+spire_probe_out=os.path.join(os.path.dirname(out), 'fips-spire-svid-probe.json')
+spire_probe_cmd=[os.path.join(os.environ.get('ROOT_DIR','.'),'scripts/fips-spire-svid-probe.sh'),'--namespace',os.environ.get('SPIRE_NS','spire'),'--output',spire_probe_out]
+spire_probe_data=None
+try:
+    probe_proc=subprocess.run(spire_probe_cmd, capture_output=True, text=True, timeout=60)
+    if probe_proc.returncode==0:
+        with open(spire_probe_out, encoding='utf-8') as pf:
+            spire_probe_data=json.load(pf)
+except Exception:
+    spire_probe_data=None
+if spire_probe_data is not None:
+    for c in spire_probe_data.get('checks', []):
+        c.setdefault('status','not_observed')
+        checks.append(c)
+        results.append({'name':c.get('id','spire-agent.workload-api.socket'),'status':c['status']})
+else:
+    c={'id':'spire-agent.workload-api.socket','component':'spire-agent','level':'L2','expected':'SPIRE agent workload API socket','observed':'probe failed','status':'not_observed','reason':'probe unavailable'}
+    checks.append(c)
+    results.append({'name':c['id'],'status':'not_observed'})
 
 summary={"pass":0,"fail":0,"unknown":0,"not_observed":0,"not_applicable":0}
 for r in results:
