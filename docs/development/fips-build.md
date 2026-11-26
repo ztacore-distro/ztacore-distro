@@ -77,6 +77,7 @@ The CI `build-fips` job produces `fips-artifacts` containing:
 - `dist/fips-build-report.json`
 - `dist/fips-image-inventory.json`
 - `dist/fips-evidence.json`
+- `dist/fips-spire-svid-probe.json` (SPIRE workload-API probe, merged into runtime smoke)
 
 The build report includes schema version, git SHA, Go version, FIPS module version, and per-binary SHA256/GOFIPS140 values.
 
@@ -117,6 +118,7 @@ python3 scripts/fips-evidence-to-oscal.py --input dist/fips-evidence.json --outp
 - Builds FIPS binaries/images and evidence artifacts
 - Creates a kind cluster, installs chart with `charts/ztacore/values-fips.yaml`
 - Runs `scripts/fips-runtime-smoke.sh` in `strict` or `observe` mode
+- Passes `--fips-binary bin/fips/ztactl` to record the owned CLI FIPS marker check (`ztactl.runtime.fips`)
 - Uploads runtime/evidence artifacts and always deletes the kind cluster
 
 Run manually from GitHub Actions with `profile=strict` or `profile=observe`.
