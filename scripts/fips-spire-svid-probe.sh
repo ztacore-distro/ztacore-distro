@@ -74,14 +74,14 @@ if pod:
         check["status"] = "not_observed"
         check["reason"] = "kubectl unavailable"
     else:
-        stderr = (probe.stderr or "").lower()
-        denied = any(word in stderr for word in ("forbidden", "denied", "unauthorized"))
+        stderr = (probe.stderr or "").strip()
         if probe.returncode == 0:
             check["status"] = "pass"
             check["reason"] = f"agent.sock present in {pod}"
-        elif denied:
+        elif stderr:
+            # kubectl/API error (e.g. RBAC denial): socket was not observable.
             check["status"] = "not_observed"
-            check["reason"] = "kubectl exec denied"
+            check["reason"] = "kubectl exec error"
         else:
             check["status"] = "fail"
             check["reason"] = f"agent.sock missing in {pod}"

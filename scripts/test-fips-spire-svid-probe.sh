@@ -20,7 +20,7 @@ run_case() {
 }
 
 fake_kubectl() {
-  local dir="$1" pods="$2" exec_rc="$3"
+  local dir="$1" pods="$2" exec_rc="$3" exec_stderr="${4:-}"
   mkdir -p "$dir"
   cat > "$dir/kubectl" <<K
 #!/usr/bin/env bash
@@ -29,6 +29,9 @@ if [[ "\$1" == "get" && "\$2" == "pods" ]]; then
   exit 0
 fi
 if [[ "\$1" == "exec" ]]; then
+  if [[ -n '$exec_stderr' ]]; then
+    printf '%s\n' '$exec_stderr' >&2
+  fi
   exit $exec_rc
 fi
 echo "unexpected kubectl \$*" >&2
@@ -66,6 +69,13 @@ test_socket_missing() {
   assert_check "$out" "fail"
 }
 
+test_rbac_denial() {
+  local dir="$TMP/rbac-denial" out="$TMP/rbac-denial/probe.json"
+  fake_kubectl "$dir" "pod/spire-agent-abc" 1 "Error from server (Forbidden): RBAC denial on pods/exec"
+  PATH="$dir:$PATH" bash "$ROOT_DIR/scripts/fips-spire-svid-probe.sh" --namespace spire --output "$out" >/dev/null
+  assert_check "$out" "not_observed"
+}
+
 test_no_agent_pod() {
   local dir="$TMP/no-pod" out="$TMP/no-pod/probe.json"
   fake_kubectl "$dir" "" 0
@@ -85,6 +95,7 @@ test_no_kubectl() {
 
 run_case "socket present" test_socket_present
 run_case "socket missing" test_socket_missing
+run_case "RBAC denial on exec" test_rbac_denial
 run_case "no spire-agent pod" test_no_agent_pod
 run_case "kubectl absent" test_no_kubectl
 
