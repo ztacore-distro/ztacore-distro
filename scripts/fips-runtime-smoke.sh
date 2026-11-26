@@ -5,6 +5,7 @@ MODE="strict"
 OUTPUT="dist/fips-runtime-smoke.json"
 NAMESPACE="ztacore-system"
 EXPECTED_VERSION="v1.26.0"
+FIPS_BINARY=""
 TLS_TARGETS=()
 TLS_TARGETS_FILES=()
 UPSTREAM_COMPONENTS=()
@@ -15,10 +16,11 @@ while [[ $# -gt 0 ]]; do
     --output) OUTPUT="$2"; shift 2 ;;
     --namespace) NAMESPACE="$2"; shift 2 ;;
     --expected-version) EXPECTED_VERSION="$2"; shift 2 ;;
+    --fips-binary) FIPS_BINARY="$2"; shift 2 ;;
     --tls-target) TLS_TARGETS+=("$2"); shift 2 ;;
     --tls-targets-file) TLS_TARGETS_FILES+=("$2"); shift 2 ;;
     --upstream-component) UPSTREAM_COMPONENTS+=("$2"); shift 2 ;;
-    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--tls-target [name=]host:port|[name=]pf:ns/svc:port]... [--tls-targets-file file]... [--upstream-component name=namespace[:pod-prefix]]..."; exit 0 ;;
+    -h|--help) echo "usage: $0 [--mode strict|observe] [--output file] [--namespace ns] [--expected-version v1.26.0] [--fips-binary path] [--tls-target [name=]host:port|[name=]pf:ns/svc:port]... [--tls-targets-file file]... [--upstream-component name=namespace[:pod-prefix]]..."; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -41,7 +43,7 @@ if [[ ${#TLS_TARGETS_FILES[@]} -gt 0 ]]; then
 fi
 TLS_TARGETS_CSV="$(IFS=,; echo "${TLS_TARGETS[*]-}")"
 UPSTREAM_COMPONENTS_CSV="$(IFS=,; echo "${UPSTREAM_COMPONENTS[*]-}")"
-export TLS_TARGETS_CSV UPSTREAM_COMPONENTS_CSV ROOT_DIR
+export TLS_TARGETS_CSV UPSTREAM_COMPONENTS_CSV ROOT_DIR FIPS_BINARY
 
 components=(classification-labeler policy-evidence-collector spire-trust-bundle-sync)
 tmp=$(mktemp)
@@ -114,6 +116,23 @@ for comp in components:
             observed='fips marker missing'
     checks.append({"id":f"{comp}.runtime.fips","component":comp,"level":"L2","expected":expected,"observed":observed,"status":status})
     results.append({"name":comp,"status":status})
+    checks.append({"id":f"{comp}.runtime.tls-observability","component":comp,"level":"L2","expected":"explicit TLS endpoint observation","observed":"no custom TLS endpoint in operator entrypoint","status":"not_observed","reason":"Operator exposes no custom TLS server; cluster-level TLS probes are authoritative"})
+fips_status='not_observed'
+fips_observed=''
+fips_bin=os.environ.get('FIPS_BINARY','')
+if fips_bin and os.path.isfile(fips_bin):
+    try:
+        proc=subprocess.run([fips_bin,'version','--json'],capture_output=True,text=True,timeout=60)
+        data=json.loads(proc.stdout)
+        fips_enabled=data.get('fipsEnabled') is True
+        fips_version=data.get('fipsVersion')
+        fips_observed=fips_version if isinstance(fips_version,str) else json.dumps(data)
+        fips_status='pass' if (fips_enabled and fips_version==expected) else 'fail'
+    except Exception:
+        fips_status='fail'
+        fips_observed='unparseable'
+checks.append({"id":"ztactl.runtime.fips","component":"ztactl","level":"L2","expected":expected,"observed":fips_observed,"status":fips_status})
+results.append({"name":"ztactl","status":fips_status})
 upstream_csv=os.environ.get('UPSTREAM_COMPONENTS_CSV','')
 upstream_specs=[u.strip() for u in upstream_csv.split(',') if u.strip()]
 for spec in upstream_specs:

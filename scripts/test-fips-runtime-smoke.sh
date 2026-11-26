@@ -254,3 +254,43 @@ d=json.load(open(sys.argv[1]))
 assert d['summary']['fail'] > 0
 print('ok')
 PY
+
+# Owned CLI marker: pass / fail / not_observed
+TMP8=$(mktemp -d)
+trap 'rm -rf "$TMP" "$TMP2" "$TMP3" "$TMP4" "$TMP5" "$TMP6" "$TMP7" "$TMP8"' EXIT
+cat > "$TMP8/kubectl" <<'K'
+#!/usr/bin/env bash
+if [[ "$1" == "get" && "$2" == "pods" ]]; then exit 0; fi
+exit 1
+K
+cat > "$TMP8/fips-ztactl" <<'B'
+#!/usr/bin/env bash
+echo '{"fipsEnabled":true,"fipsVersion":"v1.26.0"}'
+B
+chmod +x "$TMP8/kubectl" "$TMP8/fips-ztactl"
+PATH="$TMP8:$PATH"
+out8="$TMP8/out.json"
+bash "$ROOT_DIR/scripts/fips-runtime-smoke.sh" --mode strict --output "$out8" \
+  --namespace ztacore-system --expected-version v1.26.0 \
+  --fips-binary "$TMP8/fips-ztactl" >/dev/null || true
+python3 - <<'PY' "$out8"
+import json,sys
+d=json.load(open(sys.argv[1]))
+by={c['id']:c for c in d['checks']}
+assert by['ztactl.runtime.fips']['status']=='pass', by['ztactl.runtime.fips']
+tls=[c for c in d['checks'] if c['id'].endswith('.runtime.tls-observability')]
+assert len(tls)==3, tls
+assert all(c['status']=='not_observed' for c in tls), tls
+print('ok')
+PY
+
+out9="$TMP8/out9.json"
+bash "$ROOT_DIR/scripts/fips-runtime-smoke.sh" --mode observe --output "$out9" \
+  --namespace ztacore-system --expected-version v1.26.0 >/dev/null
+python3 - <<'PY' "$out9"
+import json,sys
+d=json.load(open(sys.argv[1]))
+by={c['id']:c for c in d['checks']}
+assert by['ztactl.runtime.fips']['status']=='not_observed', by['ztactl.runtime.fips']
+print('ok')
+PY
