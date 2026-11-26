@@ -86,6 +86,48 @@ class FipsEvidenceReportTest(unittest.TestCase):
             self.assertEqual(len(tls_checks), 1)
             self.assertEqual(tls_checks[0]["status"], "fail")
 
+    def test_spire_config_check_passes_for_approved_key_type(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            build, inv = self._write_base(td)
+            inv_data = json.loads(inv.read_text())
+            next(i for i in inv_data["images"] if i["component"] == "spire-server")["config"] = {"caKeyType": "EC_P384"}
+            inv.write_text(json.dumps(inv_data))
+            out = td / "evidence.json"
+            subprocess.run(["python3", str(SCRIPT), "--build-report", str(build),
+                            "--image-inventory", str(inv), "--output", str(out)], check=True)
+            check = next(c for c in json.loads(out.read_text())["checks"]
+                         if c["id"] == "spire-server.config.caKeyType")
+            self.assertEqual(check["status"], "pass")
+            self.assertEqual(check["level"], "L1")
+
+    def test_spire_config_check_fails_for_non_fips_key_type(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            build, inv = self._write_base(td)
+            inv_data = json.loads(inv.read_text())
+            next(i for i in inv_data["images"] if i["component"] == "spire-server")["config"] = {"caKeyType": "RSA_1024"}
+            inv.write_text(json.dumps(inv_data))
+            out = td / "evidence.json"
+            subprocess.run(["python3", str(SCRIPT), "--build-report", str(build),
+                            "--image-inventory", str(inv), "--output", str(out)], check=True)
+            data = json.loads(out.read_text())
+            check = next(c for c in data["checks"] if c["id"] == "spire-server.config.caKeyType")
+            self.assertEqual(check["status"], "fail")
+            status = next(c for c in data["components"] if c["name"] == "spire-server")["status"]
+            self.assertNotEqual(status, "pass")
+
+    def test_spire_config_check_is_unknown_when_absent(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            build, inv = self._write_base(td)
+            out = td / "evidence.json"
+            subprocess.run(["python3", str(SCRIPT), "--build-report", str(build),
+                            "--image-inventory", str(inv), "--output", str(out)], check=True)
+            check = next(c for c in json.loads(out.read_text())["checks"]
+                         if c["id"] == "spire-server.config.caKeyType")
+            self.assertEqual(check["status"], "unknown")
+
 
 if __name__ == "__main__":
     unittest.main()
