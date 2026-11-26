@@ -20,3 +20,9 @@ operators:
       repository: "ghcr.io/ztacore-distro/policy-evidence-collector"
       tag: "fips"
       pullPolicy: IfNotPresent
+
+# SPIRE server CA config fact (FIPS-approved key types: EC_P256, EC_P384).
+# Mirrors the base values so the FIPS overlay alone carries the validated fact.
+spire:
+  server:
+    caKeyType: "EC_P384"
