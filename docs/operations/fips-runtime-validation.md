@@ -125,6 +125,15 @@ bash scripts/fips-runtime-smoke.sh \
 
 Upstream checks report `not_observed` when pods are not found and `unknown` when present (vendor/provenance/runtime validation still required).
 
+## Upstream SPIRE checks
+
+SPIRE is an upstream dependency and is never marked FIPS-compliant without vetted image provenance/vendor attestation. Two best-effort observations are recorded:
+
+- **`caKeyType` L1 evaluation** (image inventory): SPIRE's CA key type is evaluated at L1 against the FIPS-approved set; a non-approved key type is reported as `fail`, and an unverifiable/absent value is `unknown`/`not_observed` — never `pass`.
+- **Workload-API socket probe** (L2): `scripts/fips-spire-svid-probe.sh` checks that a `spire-agent` pod exposes the workload API socket at `/run/spire/sockets/agent.sock` via `kubectl exec ... -- test -S`. Result is `pass` only when the socket is present; otherwise `fail` (present pod, missing socket) or `not_observed` (no agent pod / no kubectl). Output: `dist/fips-spire-svid-probe.json`, merged into `dist/fips-runtime-smoke.json`.
+
+`unknown` and `not_observed` are never upgraded to `pass`; upstream checks remain honest observations.
+
 ## Merge Runtime Evidence
 
 Merge runtime smoke/probe results into the evidence report:
@@ -154,7 +163,7 @@ python3 scripts/fips-evidence-to-oscal.py --input dist/fips-evidence.json --outp
 - `tls_target`: comma-separated `[name=]host:port` or `[name=]pf:ns/svc:port`
 - `tls_targets_file`: repo path to newline-delimited targets file
 
-Artifacts uploaded: `fips-build-report.json`, `fips-image-inventory.json`, `fips-evidence.json`, `fips-evidence.oscal.json`, `fips-runtime-smoke.json`, `fips-tls-probe*.json`.
+Artifacts uploaded: `fips-build-report.json`, `fips-image-inventory.json`, `fips-evidence.json`, `fips-evidence.oscal.json`, `fips-runtime-smoke.json`, `fips-spire-svid-probe.json`, `fips-tls-probe*.json`.
 
 ## Interpreting Statuses
 
