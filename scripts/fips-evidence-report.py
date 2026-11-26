@@ -15,6 +15,7 @@ DISCLAIMER = (
 )
 STATUSES = {"pass", "fail", "unknown", "not_observed", "not_applicable"}
 SEVERITY = {"fail": 4, "unknown": 3, "not_observed": 2, "not_applicable": 1, "pass": 0}
+SPIRE_APPROVED_KEY_TYPES = ("EC_P256", "EC_P384", "RSA_2048", "RSA_4096")
 
 
 def load_json(path: Path):
@@ -54,6 +55,28 @@ def merge_status(current: str, incoming: str) -> str:
     if SEVERITY.get(incoming, 3) > SEVERITY.get(current, 3):
         return incoming
     return current
+
+
+def spire_config_check(img: dict) -> dict:
+    """Build the L1 SPIRE server config check from inventory facts; never raises."""
+    config = img.get("config")
+    if not isinstance(config, dict):
+        config = {}
+    observed = config.get("caKeyType")
+    if observed is None:
+        status = "unknown"
+    elif observed in SPIRE_APPROVED_KEY_TYPES:
+        status = "pass"
+    else:
+        status = "fail"
+    return {
+        "id": "spire-server.config.caKeyType",
+        "component": "spire-server",
+        "level": "L1",
+        "expected": ", ".join(SPIRE_APPROVED_KEY_TYPES),
+        "observed": observed,
+        "status": status,
+    }
 
 
 def merge_runtime_report(report_path: Path, components: list, checks: list):
@@ -173,6 +196,8 @@ def main() -> int:
                 "observed": digest or tag or repo,
                 "status": "unknown",
             })
+        if name == "spire-server":
+            checks.append(spire_config_check(img))
         components.append(comp)
 
     for rr in args.runtime_report:
