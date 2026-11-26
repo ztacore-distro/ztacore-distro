@@ -197,7 +197,10 @@ def main() -> int:
                 "status": "unknown",
             })
         if name == "spire-server":
-            checks.append(spire_config_check(img))
+            spire_check = spire_config_check(img)
+            checks.append(spire_check)
+            if spire_check["status"] == "fail":
+                comp["status"] = merge_status(comp["status"], "fail")
         components.append(comp)
 
     for rr in args.runtime_report:

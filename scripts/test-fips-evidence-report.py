@@ -115,7 +115,35 @@ class FipsEvidenceReportTest(unittest.TestCase):
             check = next(c for c in data["checks"] if c["id"] == "spire-server.config.caKeyType")
             self.assertEqual(check["status"], "fail")
             status = next(c for c in data["components"] if c["name"] == "spire-server")["status"]
-            self.assertNotEqual(status, "pass")
+            self.assertEqual(status, "fail")
+            self.assertGreater(data["summary"]["fail"], 0)
+
+    def test_synthetic_observability_check_does_not_downgrade_owned_component(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            build, inv = self._write_base(td)
+            runtime = td / "runtime.json"
+            runtime.write_text(json.dumps({
+                "schemaVersion": 1,
+                "checks": [
+                    {"id": "classification-labeler.runtime.tls-observability", "component": "operator-tls-observability", "level": "L2", "expected": "explicit TLS endpoint observation", "observed": "no custom TLS endpoint in operator entrypoint", "status": "not_observed", "reason": "Operator exposes no custom TLS server; cluster-level TLS probes are authoritative"},
+                    {"id": "ztactl.runtime.tls-observability", "component": "operator-tls-observability", "level": "L2", "expected": "explicit TLS endpoint observation", "observed": "no custom TLS endpoint in operator entrypoint", "status": "not_observed", "reason": "Operator exposes no custom TLS server; cluster-level TLS probes are authoritative"},
+                ],
+            }))
+            out = td / "evidence.json"
+            proc = subprocess.run([
+                "python3", str(SCRIPT),
+                "--build-report", str(build),
+                "--image-inventory", str(inv),
+                "--runtime-report", str(runtime),
+                "--output", str(out),
+            ], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            data = json.loads(out.read_text())
+            statuses = {c["name"]: c["status"] for c in data["components"]}
+            self.assertEqual(statuses["ztactl"], "pass")
+            self.assertEqual(statuses["operator-tls-observability"], "not_observed")
+            self.assertEqual(len([c for c in data["checks"] if c["id"].endswith(".runtime.tls-observability")]), 2)
 
     def test_spire_config_check_is_unknown_when_absent(self):
         with tempfile.TemporaryDirectory() as td:
