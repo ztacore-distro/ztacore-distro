@@ -35,6 +35,17 @@ class FipsImageInventoryTest(unittest.TestCase):
                          if i["component"] == "spire-server")
             self.assertIsNone(spire["config"]["caKeyType"])
 
+    def test_fips_overlay_pins_spire_ca_key_type(self):
+        overlay = ROOT / "charts" / "ztacore" / "values-fips.yaml"
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "inventory.json"
+            p = subprocess.run(["python3", str(SCRIPT), "--values", str(overlay), "--output", str(out)],
+                               capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            spire = next(i for i in json.loads(out.read_text())["images"]
+                         if i["component"] == "spire-server")
+            self.assertEqual(spire["config"]["caKeyType"], "EC_P384")
+
 
 if __name__ == "__main__":
     unittest.main()
