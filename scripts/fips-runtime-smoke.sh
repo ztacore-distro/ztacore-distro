@@ -118,18 +118,22 @@ for comp in components:
             observed='fips marker missing'
     checks.append({"id":f"{comp}.runtime.fips","component":comp,"level":"L2","expected":expected,"observed":observed,"status":status})
     results.append({"name":comp,"status":status})
-    checks.append({"id":f"{comp}.runtime.tls-observability","component":comp,"level":"L2","expected":"explicit TLS endpoint observation","observed":"no custom TLS endpoint in operator entrypoint","status":"not_observed","reason":"Operator exposes no custom TLS server; cluster-level TLS probes are authoritative"})
+    checks.append({"id":f"{comp}.runtime.tls-observability","component":"operator-tls-observability","level":"L2","expected":"explicit TLS endpoint observation","observed":"no custom TLS endpoint in operator entrypoint","status":"not_observed","reason":"Operator exposes no custom TLS server; cluster-level TLS probes are authoritative"})
 fips_status='not_observed'
 fips_observed=''
 fips_bin=os.environ.get('FIPS_BINARY','')
 if fips_bin and os.path.isfile(fips_bin):
     try:
         proc=subprocess.run([fips_bin,'version','--json'],capture_output=True,text=True,timeout=60)
-        data=json.loads(proc.stdout)
-        fips_enabled=data.get('fipsEnabled') is True
-        fips_version=data.get('fipsVersion')
-        fips_observed=fips_version if isinstance(fips_version,str) else json.dumps(data)
-        fips_status='pass' if (fips_enabled and fips_version==expected) else 'fail'
+        if proc.returncode != 0:
+            fips_status='fail'
+            fips_observed=f'CLI exit {proc.returncode}'
+        else:
+            data=json.loads(proc.stdout)
+            fips_enabled=data.get('fipsEnabled') is True
+            fips_version=data.get('fipsVersion')
+            fips_observed=fips_version if isinstance(fips_version,str) else json.dumps(data)
+            fips_status='pass' if (fips_enabled and fips_version==expected) else 'fail'
     except Exception:
         fips_status='fail'
         fips_observed='unparseable'
@@ -222,6 +226,10 @@ if spire_probe_data is not None:
         results.append({'name':c.get('id','spire-agent.workload-api.socket'),'status':c['status']})
 else:
     c={'id':'spire-agent.workload-api.socket','component':'spire-agent','level':'L2','expected':'SPIRE agent workload API socket','observed':'probe failed','status':'not_observed','reason':'probe unavailable'}
+    checks.append(c)
+    results.append({'name':c['id'],'status':'not_observed'})
+if not any(c.get('id')=='spire-agent.workload-api.socket' for c in checks):
+    c={'id':'spire-agent.workload-api.socket','component':'spire-agent','level':'L2','expected':'SPIRE agent workload API socket','observed':'probe returned no checks','status':'not_observed','reason':'probe returned no checks'}
     checks.append(c)
     results.append({'name':c['id'],'status':'not_observed'})
 

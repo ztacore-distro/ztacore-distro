@@ -281,6 +281,38 @@ assert by['ztactl.runtime.fips']['status']=='pass', by['ztactl.runtime.fips']
 tls=[c for c in d['checks'] if c['id'].endswith('.runtime.tls-observability')]
 assert len(tls)==3, tls
 assert all(c['status']=='not_observed' for c in tls), tls
+assert all(c['component']=='operator-tls-observability' for c in tls), tls
+assert all(c['level']=='L2' for c in tls), tls
+assert all(c['expected']=='explicit TLS endpoint observation' for c in tls), tls
+assert all(c['observed']=='no custom TLS endpoint in operator entrypoint' for c in tls), tls
+assert all('cluster-level TLS probes are authoritative' in c['reason'] for c in tls), tls
+print('ok')
+PY
+
+# A CLI that emits valid JSON but exits non-zero must never be recorded as pass
+cat > "$TMP8/fips-ztactl-exit1" <<'B'
+#!/usr/bin/env bash
+echo '{"fipsEnabled":true,"fipsVersion":"v1.26.0"}'
+exit 1
+B
+chmod +x "$TMP8/fips-ztactl-exit1"
+out8b="$TMP8/out8b.json"
+set +e
+bash "$ROOT_DIR/scripts/fips-runtime-smoke.sh" --mode strict --output "$out8b" \
+  --namespace ztacore-system --expected-version v1.26.0 \
+  --fips-binary "$TMP8/fips-ztactl-exit1" >/dev/null 2>&1
+rc=$?
+set -e
+if [[ $rc -eq 0 ]]; then
+  echo "expected strict mode to fail when FIPS CLI exits non-zero" >&2
+  exit 1
+fi
+python3 - <<'PY' "$out8b"
+import json,sys
+d=json.load(open(sys.argv[1]))
+c={x['id']:x for x in d['checks']}['ztactl.runtime.fips']
+assert c['status']=='fail', c
+assert 'exit' in str(c['observed']).lower(), c
 print('ok')
 PY
 
@@ -292,5 +324,57 @@ import json,sys
 d=json.load(open(sys.argv[1]))
 by={c['id']:c for c in d['checks']}
 assert by['ztactl.runtime.fips']['status']=='not_observed', by['ztactl.runtime.fips']
+print('ok')
+PY
+
+# A successful SPIRE probe with no checks must still yield exactly one socket check
+TMP9=$(mktemp -d)
+trap 'rm -rf "$TMP" "$TMP2" "$TMP3" "$TMP4" "$TMP5" "$TMP6" "$TMP7" "$TMP8" "$TMP9"' EXIT
+mkdir -p "$TMP9/scripts"
+cp "$ROOT_DIR/scripts/fips-runtime-smoke.sh" "$TMP9/scripts/fips-runtime-smoke.sh"
+cat > "$TMP9/scripts/fips-spire-svid-probe.sh" <<'P'
+#!/usr/bin/env bash
+set -euo pipefail
+out=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --output) out="$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+printf '{"schemaVersion":1,"checks":%s}\n' "${FAKE_PROBE_CHECKS:-[]}" > "$out"
+P
+cat > "$TMP9/kubectl" <<'K'
+#!/usr/bin/env bash
+if [[ "$1" == "get" && "$2" == "pods" ]]; then exit 0; fi
+exit 1
+K
+chmod +x "$TMP9/scripts/fips-spire-svid-probe.sh" "$TMP9/kubectl"
+PATH="$TMP9:$PATH"
+out10="$TMP9/out-empty.json"
+FAKE_PROBE_CHECKS='[]' bash "$TMP9/scripts/fips-runtime-smoke.sh" --mode observe --output "$out10" \
+  --namespace ztacore-system --expected-version v1.26.0 >/dev/null
+python3 - <<'PY' "$out10"
+import json,sys
+d=json.load(open(sys.argv[1]))
+socket_checks=[c for c in d['checks'] if c.get('id')=='spire-agent.workload-api.socket']
+assert len(socket_checks)==1, socket_checks
+assert socket_checks[0]['status']=='not_observed', socket_checks[0]
+reason=str(socket_checks[0].get('reason','')).lower()
+assert 'probe' in reason and 'check' in reason, socket_checks[0]
+assert d['summary']['not_observed']>0, d['summary']
+print('ok')
+PY
+
+out11="$TMP9/out-present.json"
+FAKE_PROBE_CHECKS='[{"id":"spire-agent.workload-api.socket","component":"spire-agent","level":"L2","expected":"SPIRE agent workload API socket","observed":"/run/spire/agent.sock","status":"pass"}]' \
+  bash "$TMP9/scripts/fips-runtime-smoke.sh" --mode observe --output "$out11" \
+  --namespace ztacore-system --expected-version v1.26.0 >/dev/null
+python3 - <<'PY' "$out11"
+import json,sys
+d=json.load(open(sys.argv[1]))
+socket_checks=[c for c in d['checks'] if c.get('id')=='spire-agent.workload-api.socket']
+assert len(socket_checks)==1, socket_checks
+assert socket_checks[0]['status']=='pass', socket_checks[0]
 print('ok')
 PY
