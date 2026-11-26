@@ -112,7 +112,20 @@ jobs:
             --mode "${FIPS_PROFILE}" \
             --output dist/fips-runtime-smoke.json \
             --namespace ztacore-system \
-            --expected-version v1.26.0 "${TLS_ARGS[@]}"
+            --expected-version v1.26.0 \
+            --fips-binary bin/fips/ztactl \
+            --spire-namespace spire \
+            --upstream-component spire-server=spire \
+            --upstream-component spire-agent=spire \
+            --upstream-component gatekeeper-controller-manager=gatekeeper-system \
+            "${TLS_ARGS[@]}"
+
+      - name: Run owned-CLI FIPS check
+        if: always()
+        run: |
+          if [ -f dist/fips-runtime-smoke.json ] && [ -x bin/fips/ztactl ]; then
+            bin/fips/ztactl fips check --runtime-report dist/fips-runtime-smoke.json --json
+          fi
 
       - name: Merge runtime smoke into evidence report
         if: always()
@@ -146,6 +159,7 @@ jobs:
             dist/fips-image-inventory.json
             dist/fips-evidence.json
             dist/fips-runtime-smoke.json
+            dist/fips-spire-svid-probe.json
             dist/fips-tls-probe*.json
             dist/fips-evidence.oscal.json
           retention-days: 30
