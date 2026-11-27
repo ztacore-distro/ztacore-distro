@@ -117,6 +117,7 @@ test-fips-scripts: ## Run FIPS script smoke tests
 	@python3 scripts/test-fips-image-inventory.py
 	@bash scripts/test-fips-cedar-report.sh
 	@$(MAKE) test-cedar-fips
+	@python3 scripts/test-fips-host-config-check.py
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py

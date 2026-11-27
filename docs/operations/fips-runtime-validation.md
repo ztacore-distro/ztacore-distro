@@ -23,6 +23,10 @@ Upstream/dependency components (SPIRE, Cilium, Gatekeeper, cert-manager, ESO, Ce
 - Docker/Podman for building FIPS images
 - Access to a target cluster or ability to create a kind cluster
 
+## Host-Level Configuration (Optional)
+
+For opt-in customer-host kernel and OpenSSL configuration, see [Host-Level FIPS Configuration](fips-host-configuration.md). Run `python3 scripts/fips-host-config-check.py --grub <path> --openssl-config <path> --output dist/fips-host-config-check.json` only against hosts you are authorized to inspect; it is read-only and records configuration observations, never FIPS validation.
+
 ## Build and L0/L1 Evidence
 
 Generate build report, image inventory, and evidence report:

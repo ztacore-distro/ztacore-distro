@@ -173,6 +173,12 @@ The registry at `config/fips-upstream-provenance.json` records vendor, image dig
 
 This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.
 
+### Host-level FIPS configuration
+
+For opt-in customer-host kernel (`fips=1`) and OpenSSL FIPS provider guidance, see [Host-Level FIPS Configuration](../operations/fips-host-configuration.md). It covers host configuration only and makes no system-FIPS claim for ZTA Core images or Go binaries. `python3 scripts/fips-host-config-check.py` records configuration observations read-only.
+
+This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.
+
 ## Runtime validation
 
 For in-cluster runtime smoke, TLS/cipher probes, and evidence interpretation, see [FIPS Runtime Validation Runbook](../operations/fips-runtime-validation.md).
