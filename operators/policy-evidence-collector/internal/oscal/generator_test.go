@@ -73,8 +73,8 @@ func TestOSCALGenerator_Generate(t *testing.T) {
 	if !ok {
 		t.Fatalf("expected component-definition metadata, got %v", root["metadata"])
 	}
-	if metadata["oscal-version"] != "1.1.2" {
-		t.Errorf("expected metadata 'oscal-version' of 1.1.2, got %v", metadata["oscal-version"])
+	if metadata["oscal-version"] != "1.1.3" {
+		t.Errorf("expected metadata 'oscal-version' of 1.1.3, got %v", metadata["oscal-version"])
 	}
 
 	components, ok := root["components"].([]interface{})

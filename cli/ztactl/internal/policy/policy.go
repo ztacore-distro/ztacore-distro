@@ -30,7 +30,7 @@ func GenerateEvidence() (string, error) {
 				"description":   "Production-hardened Zero Trust Architecture distribution for DoD Impact Levels 4/5.",
 				"last-modified": time.Now().UTC().Format("2006-01-02T15:04:05Z07:00"),
 				"version":       "0.1.0",
-				"oscal-version": "1.1.2",
+				"oscal-version": "1.1.3",
 				"props": []interface{}{
 					map[string]interface{}{"name": "policy-engine", "value": "OPA Gatekeeper + Cedar + Cilium + SPIRE", "ns": "https://ztacore.io/oscal"},
 					map[string]interface{}{"name": "evidence-source", "value": "ztacore-distro", "ns": "https://ztacore.io/oscal"},

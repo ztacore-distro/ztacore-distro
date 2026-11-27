@@ -60,14 +60,14 @@ func uuid5(seed string) string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
-func generateFipsOscal(inputPath, outputPath string) error {
+func fipsOscalBytes(inputPath string) ([]byte, error) {
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {
-		return fmt.Errorf("read %s: %w", inputPath, err)
+		return nil, fmt.Errorf("read %s: %w", inputPath, err)
 	}
 	var src fipsEvidenceInput
 	if err := json.Unmarshal(raw, &src); err != nil {
-		return fmt.Errorf("parse %s: %w", inputPath, err)
+		return nil, fmt.Errorf("parse %s: %w", inputPath, err)
 	}
 	if src.GitSha == "" {
 		src.GitSha = "unknown"
@@ -197,7 +197,7 @@ func generateFipsOscal(inputPath, outputPath string) error {
 				"title":         "ZTA Core FIPS Evidence",
 				"last-modified": now,
 				"version":       src.ChartVersion,
-				"oscal-version": "1.1.2",
+				"oscal-version": "1.1.3",
 				"props":         metaProps,
 			},
 			"components": oscalComps,
@@ -206,9 +206,16 @@ func generateFipsOscal(inputPath, outputPath string) error {
 
 	outBytes, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
+		return nil, err
+	}
+	return append(outBytes, '\n'), nil
+}
+
+func generateFipsOscal(inputPath, outputPath string) error {
+	outBytes, err := fipsOscalBytes(inputPath)
+	if err != nil {
 		return err
 	}
-	outBytes = append(outBytes, '\n')
 	if err := os.MkdirAll(filepath.Dir(outputPath), 0o755); err != nil {
 		return err
 	}
@@ -216,7 +223,6 @@ func generateFipsOscal(inputPath, outputPath string) error {
 		return err
 	}
 	fmt.Println(outputPath)
-	// avoid unused
 	return nil
 }
 

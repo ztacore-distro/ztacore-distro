@@ -34,10 +34,18 @@ mappings from Gatekeeper, Cedar, Cilium, and SPIRE policies.`,
 		cmd.SilenceUsage = true
 
 		outputFile, _ := cmd.Flags().GetString("output")
+		fipsInput, _ := cmd.Flags().GetString("fips-input")
 
 		evidence, err := policy.GenerateEvidence()
 		if err != nil {
 			return fmt.Errorf("failed to generate OSCAL policy evidence: %w", err)
+		}
+		if fipsInput != "" {
+			merged, err := mergeFipsEvidenceIntoOscal([]byte(evidence), fipsInput)
+			if err != nil {
+				return fmt.Errorf("failed to merge FIPS evidence: %w", err)
+			}
+			evidence = string(merged)
 		}
 
 		fmt.Println("Generating OSCAL policy evidence...")
@@ -57,4 +65,5 @@ mappings from Gatekeeper, Cedar, Cilium, and SPIRE policies.`,
 
 func init() {
 	evidenceCmd.Flags().StringP("output", "o", "", "Output file for OSCAL component definition (JSON)")
+	evidenceCmd.Flags().String("fips-input", "", "Optional fips-evidence.json to merge into the OSCAL evidence")
 }

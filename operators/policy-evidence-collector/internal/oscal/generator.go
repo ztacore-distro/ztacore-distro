@@ -152,7 +152,7 @@ type FIPSEvidenceCheck struct {
 }
 
 const (
-	oscalVersion         = "1.1.2"
+	oscalVersion         = "1.1.3"
 	componentType        = "software"
 	componentTitle       = "ZTA Core Distro"
 	componentDescription = "Zero Trust Architecture distribution for DoD Impact Levels 4/5"
