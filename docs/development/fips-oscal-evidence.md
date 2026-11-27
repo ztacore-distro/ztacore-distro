@@ -28,6 +28,7 @@ python3 scripts/fips-oscal-check.py --input dist/oscal-evidence.json --output di
 |-------|---------|
 | `oscal.shape.document` | `pass` when a component-definition object is present; `fail` when the document is empty, malformed, or missing that object; `not_observed` when no document was supplied |
 | `oscal.version.declared` | `pass` when the declared version is `1.1.3`; `fail` otherwise |
+| `oscal.disclaimer.present` | `pass` when the verbatim disclaimer is in the metadata properties; `fail` otherwise |
 | `oscal.status.vocabulary` | `pass` when all status properties use the allowed vocabulary; `fail` on an out-of-vocabulary value; `unknown` when none were observed |
 | `oscal.claims.overclaim` | `fail` when forbidden test-result or certification phrases appear; `pass` otherwise |
 

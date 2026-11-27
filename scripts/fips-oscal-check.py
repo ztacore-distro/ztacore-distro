@@ -52,6 +52,18 @@ def version_check(doc):
     return "pass", "declared OSCAL version is 1.1.3"
 
 
+def disclaimer_check(doc):
+    if doc is None:
+        return "not_observed", "no OSCAL document supplied"
+    metadata = doc["component-definition"].get("metadata")
+    props = metadata.get("props") if isinstance(metadata, dict) else None
+    if isinstance(props, list) and any(
+        isinstance(prop, dict) and prop.get("value") == DISCLAIMER for prop in props
+    ):
+        return "pass", "verbatim disclaimer present in metadata props"
+    return "fail", "verbatim disclaimer missing from metadata props"
+
+
 def status_check(doc):
     if doc is None:
         return "not_observed", "no OSCAL document supplied"
@@ -110,6 +122,11 @@ def main():
             "oscal.version.declared",
             "declared OSCAL version is 1.1.3 (structural check only)",
             *version_check(doc),
+        ),
+        (
+            "oscal.disclaimer.present",
+            "verbatim disclaimer present in metadata props",
+            *disclaimer_check(doc),
         ),
         (
             "oscal.status.vocabulary",

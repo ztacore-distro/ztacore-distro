@@ -91,6 +91,14 @@ class FipsOscalCheckTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertEqual(status_of(report, "oscal.version.declared"), "fail")
 
+    def test_missing_disclaimer_fails(self):
+        doc = valid_doc()
+        doc["component-definition"]["metadata"]["props"] = []
+        with tempfile.TemporaryDirectory() as tmp:
+            proc, report = run_check(tmp, doc=doc)
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(status_of(report, "oscal.disclaimer.present"), "fail")
+
     def test_unknown_status_fails(self):
         doc = valid_doc()
         doc["component-definition"]["components"][0]["props"][0]["value"] = "definitely-pass"
