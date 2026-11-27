@@ -77,6 +77,10 @@ The CI `build-fips` job produces `fips-artifacts` containing:
 - `dist/fips-build-report.json`
 - `dist/fips-image-inventory.json`
 - `dist/fips-evidence.json`
+- `dist/fips-image-base-check.json`
+- `dist/fips-distroless-check.json`
+- `dist/fips-cedar-report.json`
+- `dist/cedar-evaluator`
 - `dist/fips-spire-svid-probe.json` (SPIRE workload-API probe, merged into runtime smoke)
 
 The build report includes schema version, git SHA, Go version, FIPS module version, and per-binary SHA256/GOFIPS140 values.
@@ -139,6 +143,35 @@ Output is JSON with `protocol`, `cipher`, `status`, `reason`, and `policy`. Stat
 For in-cluster services, use port-forward targets: `[name=]pf:ns/svc:port` (requires `kubectl`; best-effort). See `scripts/fips-upstream-tls-targets.example` for commented examples and `scripts/fips-upstream-tls-targets.kind-fips` for chart-derived kind smoke defaults (SPIRE/Gatekeeper; Hubble Relay commented pending TLS enablement). Verify service names/ports/namespaces against deployed chart values; unreachable or non-TLS endpoints must be reported as `not_observed`/`unknown`, never `pass`.
 
 The probe is best-effort and does not constitute FIPS 140-3 certification.
+
+## Sprint 3 image and upstream evidence
+
+### Owned image bases
+
+All four owned Dockerfiles use digest-pinned `registry.access.redhat.com/ubi9/ubi-micro` as the runtime base. `bash scripts/fips-image-base-check.sh --root . --output dist/fips-image-base-check.json` enforces the registry, digest pin, and absence of forbidden Go crypto settings. FIPS capability comes from the native Go cryptographic module linked into the binary (`GOFIPS140=v1.26.0`), not from the base image. A literal `ubi9/fips` image is not published (registry returns 404), so no system-FIPS claim is made for the base.
+
+### Opt-in distroless variants
+
+```bash
+make build-fips-distroless
+```
+
+The distroless variants make no system-FIPS claim; they are not `static-fips` images. They use digest-pinned `gcr.io/distroless/static-debian13:nonroot` and are opt-in alternatives to the UBI 9 images. `bash scripts/fips-distroless-check.sh --root . --output dist/fips-distroless-check.json` verifies the pins and the absence of a system-FIPS claim.
+
+### Cedar evaluator sidecar
+
+```bash
+make test-cedar-fips
+make build-cedar-fips
+```
+
+The sidecar pins `cedar-policy` 4.15.0 and `aws-lc-rs` 1.19.0 built with the `fips` feature. `bash scripts/fips-cedar-report.sh --binary <path> --manifest cedar-evaluator/Cargo.toml --output dist/fips-cedar-report.json` records the manifest feature and binary SHA256. `cedar-evaluator.fips-capability` stays `unknown` without vendor attestation; the report does not claim FIPS validation of the evaluator or of the complete system.
+
+### Upstream provenance
+
+The registry at `config/fips-upstream-provenance.json` records vendor, image digest, attestation reference, and verification state for upstream components. Editing this file does not certify anything: provenance is copied into the inventory as an observation, and FIPS capability remains `unknown` unless a vetted vendor attestation is supplied. Cilium/Gatekeeper crypto builds are not performed in this repository.
+
+This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.
 
 ## Runtime validation
 

@@ -67,10 +67,24 @@ test_no_forbidden_crypto_settings_in_executable_files() {
     ':(exclude)scripts/fips-distroless-check.sh' ':(exclude)scripts/test-fips-distroless-check.sh'
 }
 
+test_ci_wires_all_fips_reports() {
+  for needle in \
+    'fips-image-base-check.sh --root . --output dist/fips-image-base-check.json' \
+    'fips-distroless-check.sh --root . --output dist/fips-distroless-check.json' \
+    'fips-cedar-report.sh --binary dist/cedar-evaluator --manifest cedar-evaluator/Cargo.toml --output dist/fips-cedar-report.json' \
+    '--runtime-report dist/fips-image-base-check.json' \
+    '--runtime-report dist/fips-distroless-check.json' \
+    '--runtime-report dist/fips-cedar-report.json' \
+    '--config-values charts/ztacore/values.yaml --provenance config/fips-upstream-provenance.json'; do
+    grep -qF -- "$needle" "$ROOT_DIR/.github/workflows/ci.yaml" || { echo "FAIL: CI missing: $needle" >&2; exit 1; }
+  done
+}
+
 test_real_dockerfiles_pass
 test_non_ubi_base_fails
 test_unpinned_base_fails
 test_forbidden_settings_fail
 test_no_forbidden_crypto_settings_in_executable_files
+test_ci_wires_all_fips_reports
 
 echo "fips-image-base-check test: PASS"
