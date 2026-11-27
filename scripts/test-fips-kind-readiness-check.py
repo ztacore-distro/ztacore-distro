@@ -20,7 +20,9 @@ STATUSES = ("pass", "fail", "unknown", "not_observed", "not_applicable")
 
 def run_checker(cmdline, tmp):
     cmdline_path = Path(tmp) / "cmdline"
-    if cmdline is not None:
+    if isinstance(cmdline, bytes):
+        cmdline_path.write_bytes(cmdline)
+    elif cmdline is not None:
         cmdline_path.write_text(cmdline, encoding="utf-8")
     report_path = Path(tmp) / "report.json"
     proc = subprocess.run(
@@ -43,6 +45,13 @@ class FipsKindReadinessTests(unittest.TestCase):
     def test_missing_cmdline_is_not_observed(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc, report = run_checker(None, tmp)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(report["checks"][0]["status"], "not_observed")
+        self.assertEqual(report["summary"]["not_observed"], 1)
+
+    def test_unreadable_cmdline_is_not_observed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc, report = run_checker(b"\xff\xfe\x00", tmp)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(report["checks"][0]["status"], "not_observed")
         self.assertEqual(report["summary"]["not_observed"], 1)

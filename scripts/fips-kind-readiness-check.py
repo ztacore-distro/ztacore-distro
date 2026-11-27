@@ -16,6 +16,13 @@ DISCLAIMER = (
 STATUSES = ("pass", "fail", "unknown", "not_observed", "not_applicable")
 
 
+def read_optional(path):
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+
+
 def kernel_check(text):
     if text is None:
         return "not_observed", "missing kernel command line file"
@@ -35,7 +42,7 @@ def main():
     args = parser.parse_args()
 
     path = Path(args.proc_cmdline)
-    text = path.read_text(encoding="utf-8") if path.is_file() else None
+    text = read_optional(path) if path.is_file() else None
     status, observed = kernel_check(text)
     checks = [
         {
