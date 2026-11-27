@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "disclaimer": "This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.",
+  "components": {
+    "cilium": {"vendor": null, "imageDigest": null, "attestationRef": null, "verification": "unverified"},
+    "gatekeeper": {"vendor": null, "imageDigest": null, "attestationRef": null, "verification": "unverified"},
+    "spire-server": {"vendor": null, "imageDigest": null, "attestationRef": null, "verification": "unverified"},
+    "spire-agent": {"vendor": null, "imageDigest": null, "attestationRef": null, "verification": "unverified"},
+    "cedar": {"vendor": null, "imageDigest": null, "attestationRef": null, "verification": "unverified"}
+  }
+}

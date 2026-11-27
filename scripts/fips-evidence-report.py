@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -16,6 +17,7 @@ DISCLAIMER = (
 STATUSES = {"pass", "fail", "unknown", "not_observed", "not_applicable"}
 SEVERITY = {"fail": 4, "unknown": 3, "not_observed": 2, "not_applicable": 1, "pass": 0}
 SPIRE_APPROVED_KEY_TYPES = ("EC_P256", "EC_P384", "RSA_2048", "RSA_4096")
+UPSTREAM_COMPONENTS = {"spire-server", "spire-agent", "gatekeeper", "cilium", "cedar"}
 
 
 def load_json(path: Path):
@@ -77,6 +79,78 @@ def spire_config_check(img: dict) -> dict:
         "observed": observed,
         "status": status,
     }
+
+
+def upstream_checks(img: dict) -> list:
+    """Build L1 provenance/config checks for an upstream inventory entry; never raises."""
+    name = img.get("component") or img.get("name") or "unknown"
+    provenance = img.get("provenance")
+    if not isinstance(provenance, dict):
+        provenance = None
+
+    checks = []
+    if provenance is None:
+        provenance_status = "unknown"
+    elif provenance.get("verification") == "rejected":
+        provenance_status = "fail"
+    else:
+        digest = provenance.get("imageDigest")
+        complete = all(
+            isinstance(provenance.get(field), str) and provenance[field].strip()
+            for field in ("vendor", "imageDigest", "attestationRef", "verification")
+        )
+        digest_valid = isinstance(digest, str) and bool(re.match(r"^sha256:[0-9a-f]{64}$", digest))
+        provenance_status = (
+            "pass"
+            if complete and provenance.get("verification") == "vendor-attested" and digest_valid
+            else "unknown"
+        )
+
+    checks.append({
+        "id": f"{name}.provenance",
+        "component": name,
+        "level": "L1",
+        "expected": "vendor + sha256 image digest + attestation reference + verification=vendor-attested",
+        "observed": provenance,
+        "status": provenance_status,
+    })
+    checks.append({
+        "id": f"{name}.fips-capability",
+        "component": name,
+        "level": "L1",
+        "expected": "vetted vendor FIPS validation",
+        "observed": provenance,
+        "status": "unknown",
+        "reason": "Upstream component: no in-repo FIPS validation; vendor attestation required.",
+    })
+
+    if name == "cilium":
+        config = img.get("config")
+        encryption = config.get("encryption") if isinstance(config, dict) else None
+        if not isinstance(encryption, dict):
+            encryption_facts = None
+            encryption_status = "unknown"
+        else:
+            encryption_facts = encryption
+            enabled = encryption.get("enabled")
+            cipher = encryption.get("type")
+            node_encryption = encryption.get("nodeEncryption")
+            if enabled is True and cipher in ("wireguard", "ipsec") and node_encryption is True:
+                encryption_status = "pass"
+            elif enabled is True and cipher is not None and cipher not in ("wireguard", "ipsec"):
+                encryption_status = "fail"
+            else:
+                encryption_status = "unknown"
+        checks.append({
+            "id": "cilium.config.encryption",
+            "component": "cilium",
+            "level": "L1",
+            "expected": "enabled wireguard|ipsec with nodeEncryption",
+            "observed": encryption_facts,
+            "status": encryption_status,
+        })
+
+    return checks
 
 
 def merge_runtime_report(report_path: Path, components: list, checks: list):
@@ -201,6 +275,11 @@ def main() -> int:
             checks.append(spire_check)
             if spire_check["status"] == "fail":
                 comp["status"] = merge_status(comp["status"], "fail")
+        if img.get("type") == "upstream" or name in UPSTREAM_COMPONENTS:
+            for check in upstream_checks(img):
+                checks.append(check)
+                if check["status"] == "fail":
+                    comp["status"] = merge_status(comp["status"], "fail")
         components.append(comp)
 
     for rr in args.runtime_report:

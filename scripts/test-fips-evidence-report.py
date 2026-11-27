@@ -156,6 +156,105 @@ class FipsEvidenceReportTest(unittest.TestCase):
                          if c["id"] == "spire-server.config.caKeyType")
             self.assertEqual(check["status"], "unknown")
 
+    def _run_report(self, td: Path, build: Path, inv: Path) -> dict:
+        out = td / "evidence.json"
+        proc = subprocess.run(["python3", str(SCRIPT), "--build-report", str(build),
+                               "--image-inventory", str(inv), "--output", str(out)],
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        return json.loads(out.read_text())
+
+    def test_upstream_provenance_is_unknown_when_absent(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            build, inv = self._write_base(td)
+            inv_data = json.loads(inv.read_text())
+            next(i for i in inv_data["images"] if i["component"] == "spire-server")["provenance"] = {
+                "vendor": None, "imageDigest": None, "attestationRef": None, "verification": "unverified",
+            }
+            inv.write_text(json.dumps(inv_data))
+            data = self._run_report(td, build, inv)
+            checks = {c["id"]: c for c in data["checks"]}
+            self.assertEqual(checks["spire-server.provenance"]["status"], "unknown")
+            self.assertEqual(checks["spire-server.fips-capability"]["status"], "unknown")
+            status = next(c for c in data["components"] if c["name"] == "spire-server")["status"]
+            self.assertEqual(status, "unknown")
+
+    def test_complete_provenance_does_not_upgrade_capability(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            build, inv = self._write_base(td)
+            inv_data = json.loads(inv.read_text())
+            inv_data["images"].append({
+                "component": "gatekeeper",
+                "type": "upstream",
+                "repository": "ghcr.io/gatekeeper/gatekeeper",
+                "tag": "3.19.0",
+                "provenance": {
+                    "vendor": "Vendor",
+                    "imageDigest": "sha256:" + "a" * 64,
+                    "attestationRef": "https://example.invalid/attestation",
+                    "verification": "vendor-attested",
+                },
+            })
+            inv.write_text(json.dumps(inv_data))
+            data = self._run_report(td, build, inv)
+            checks = {c["id"]: c for c in data["checks"]}
+            self.assertEqual(checks["gatekeeper.provenance"]["status"], "pass")
+            self.assertEqual(checks["gatekeeper.fips-capability"]["status"], "unknown")
+            status = next(c for c in data["components"] if c["name"] == "gatekeeper")["status"]
+            self.assertEqual(status, "unknown")
+
+    def test_cilium_encryption_config_checks(self):
+        cases = [
+            ({"enabled": True, "type": "wireguard", "nodeEncryption": True}, "pass"),
+            ({"enabled": True, "type": "not-a-cipher", "nodeEncryption": True}, "fail"),
+            (None, "unknown"),
+        ]
+        for facts, expected_status in cases:
+            with self.subTest(facts=facts):
+                with tempfile.TemporaryDirectory() as td:
+                    td = Path(td)
+                    build, inv = self._write_base(td)
+                    inv_data = json.loads(inv.read_text())
+                    cilium = {
+                        "component": "cilium",
+                        "type": "upstream",
+                        "repository": "quay.io/cilium/cilium",
+                        "tag": "v1.17.0",
+                    }
+                    if facts is not None:
+                        cilium["config"] = {"encryption": facts}
+                    inv_data["images"].append(cilium)
+                    inv.write_text(json.dumps(inv_data))
+                    data = self._run_report(td, build, inv)
+                    check = next(c for c in data["checks"] if c["id"] == "cilium.config.encryption")
+                    self.assertEqual(check["status"], expected_status)
+
+    def test_rejected_provenance_fails(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            build, inv = self._write_base(td)
+            inv_data = json.loads(inv.read_text())
+            inv_data["images"].append({
+                "component": "gatekeeper",
+                "type": "upstream",
+                "repository": "ghcr.io/gatekeeper/gatekeeper",
+                "tag": "3.19.0",
+                "provenance": {
+                    "vendor": "Vendor",
+                    "imageDigest": "sha256:" + "a" * 64,
+                    "attestationRef": "https://example.invalid/attestation",
+                    "verification": "rejected",
+                },
+            })
+            inv.write_text(json.dumps(inv_data))
+            data = self._run_report(td, build, inv)
+            checks = {c["id"]: c for c in data["checks"]}
+            self.assertEqual(checks["gatekeeper.provenance"]["status"], "fail")
+            status = next(c for c in data["components"] if c["name"] == "gatekeeper")["status"]
+            self.assertEqual(status, "fail")
+
 
 if __name__ == "__main__":
     unittest.main()

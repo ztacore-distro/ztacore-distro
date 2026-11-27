@@ -53,13 +53,60 @@ def spire_config_facts(data: dict) -> dict:
     return {"caKeyType": ca_key_type if isinstance(ca_key_type, str) else None}
 
 
+def config_facts(data: dict) -> dict:
+    """Collect Cilium encryption config facts from chart values; never raises."""
+    cilium = data.get("cilium") if isinstance(data, dict) else None
+    encryption = cilium.get("encryption") if isinstance(cilium, dict) else None
+    if not isinstance(encryption, dict):
+        encryption = {}
+    return {
+        "encryption": {
+            "enabled": encryption.get("enabled"),
+            "type": encryption.get("type"),
+            "nodeEncryption": encryption.get("nodeEncryption"),
+        }
+    }
+
+
+def load_provenance(path: Path) -> dict:
+    """Load the upstream provenance registry; never fail the inventory on bad input."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    components = data.get("components", {})
+    return components if isinstance(components, dict) else {}
+
+
+def provenance_record(registry: dict, component: str) -> dict:
+    record = registry.get(component)
+    if not isinstance(record, dict):
+        record = {}
+    defaults = {
+        "vendor": None,
+        "imageDigest": None,
+        "attestationRef": None,
+        "verification": "unverified",
+    }
+    defaults.update({key: record[key] for key in defaults if key in record})
+    return defaults
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--values", default="charts/ztacore/values-fips.yaml")
+    ap.add_argument("--config-values", default="charts/ztacore/values.yaml")
+    ap.add_argument("--provenance", default="config/fips-upstream-provenance.json")
     ap.add_argument("--output", required=True)
     args = ap.parse_args()
     data = load_yaml(Path(args.values))
     vals = data or {}
+    config_path = Path(args.config_values)
+    config_data = load_yaml(config_path) if config_path.is_file() else {}
+    config_vals = config_data or {}
+    provenance_registry = load_provenance(Path(args.provenance))
     ops = vals.get("operators", {})
     images = []
     mapping = {
@@ -93,14 +140,13 @@ def main() -> int:
         ),
         ("spire-agent", (vals.get("spire") or {}).get("spire-agent", {}).get("image") or {}, None),
         ("gatekeeper", (vals.get("gatekeeper") or {}).get("image") or {}, None),
-        ("cilium", (vals.get("cilium") or {}).get("image") or {}, None),
+        ("cilium", (vals.get("cilium") or {}).get("image") or {}, config_facts(config_vals)),
+        ("cedar", (vals.get("cedar") or {}).get("image") or {}, None),
     ]
     for component, img, config in upstream:
         repo = norm_repo(img)
         tag = img.get("tag")
         digest = img.get("digest")
-        if not any([repo, tag, digest]) and config is None:
-            continue
         entry = {
             "component": component,
             "type": "upstream",
@@ -108,9 +154,9 @@ def main() -> int:
             "tag": tag,
             "digest": digest,
             "source": "values-fips.yaml",
+            "config": config,
+            "provenance": provenance_record(provenance_registry, component),
         }
-        if config is not None:
-            entry["config"] = config
         images.append(entry)
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
