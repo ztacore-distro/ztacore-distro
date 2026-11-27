@@ -40,9 +40,9 @@ COSIGN_VERSION := v2.2.0
 SYFT_VERSION := v0.17.0
 
 # Image registries
-GHCR_REGISTRY := ghcr.io
+GHCR_REGISTRY ?= ghcr.io
 IRONBANK_REGISTRY := registry1.dso.mil/ironbank
-PROJECT_NAME := ztacore-distro
+PROJECT_NAME ?= ztacore-distro
 
 # Colors for output
 RED := \033[0;31m
@@ -94,7 +94,7 @@ fips-build-report: build-fips ## Generate machine-readable FIPS build report
 
 .PHONY: fips-image-inventory
 fips-image-inventory: ## Generate FIPS image inventory from values-fips overlay
-	@python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --output dist/fips-image-inventory.json
+	@python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --config-values charts/ztacore/values.yaml --provenance config/fips-upstream-provenance.json --output dist/fips-image-inventory.json
 
 .PHONY: fips-evidence-report
 fips-evidence-report: fips-build-report fips-image-inventory ## Generate machine-readable FIPS evidence report
@@ -111,12 +111,34 @@ fips-runtime-smoke: ## Run best-effort FIPS runtime smoke (requires kubectl cont
 .PHONY: test-fips-scripts
 test-fips-scripts: ## Run FIPS script smoke tests
 	@bash scripts/test-values-fips.sh
+	@bash scripts/test-fips-image-base-check.sh
+	@bash scripts/test-fips-distroless-check.sh
 	@bash scripts/test-fips-runtime-smoke.sh
 	@python3 scripts/test-fips-image-inventory.py
+	@bash scripts/test-fips-cedar-report.sh
+	@$(MAKE) test-cedar-fips
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py
 	@python3 scripts/test-fips-evidence-to-oscal.py
+
+.PHONY: build-fips-distroless
+build-fips-distroless: ## Build opt-in distroless-minimal FIPS-linked images
+	@for dir in $(OPERATORS_DIR)/*/; do \
+		if [ -f "$$dir/Dockerfile.distroless" ]; then \
+			name=$$(basename $$dir); \
+			docker buildx build --load --build-arg GOFIPS140=v1.26.0 -f "$$dir/Dockerfile.distroless" -t "$(GHCR_REGISTRY)/$(PROJECT_NAME)/$$name:fips-distroless" "$$dir"; \
+		fi; \
+	done
+	@docker buildx build --load --build-arg GOFIPS140=v1.26.0 -f "$(CLI_DIR)/Dockerfile.distroless" -t "$(GHCR_REGISTRY)/$(PROJECT_NAME)/ztactl:fips-distroless" "$(CLI_DIR)"
+
+.PHONY: test-cedar-fips
+test-cedar-fips: ## Run Cedar/aws-lc-rs FIPS evaluator tests
+	@cargo test --manifest-path $(ROOT_DIR)/cedar-evaluator/Cargo.toml
+
+.PHONY: build-cedar-fips
+build-cedar-fips: ## Build the opt-in Cedar FIPS evaluator image
+	@docker buildx build --load -f $(ROOT_DIR)/cedar-evaluator/Dockerfile -t "$(GHCR_REGISTRY)/$(PROJECT_NAME)/cedar-evaluator:fips" $(ROOT_DIR)/cedar-evaluator
 
 .PHONY: build-chart
 build-chart: ## Package Helm chart

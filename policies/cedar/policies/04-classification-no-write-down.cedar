@@ -1,8 +1,8 @@
-# No write down the classification hierarchy
+// No write down the classification hierarchy
 forbid(
+    principal,
     action in [Action::"Write", Action::"Deploy"],
-    workload,
     resource
 ) when {
-    workload.classification < resource.classification
-}
+    principal.classification < resource.classification
+};
