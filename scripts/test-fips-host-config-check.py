@@ -117,6 +117,41 @@ class FipsHostConfigCheckTests(unittest.TestCase):
         self.assertEqual(statuses["host.openssl.provider-activation"], "pass")
         self.assertEqual(statuses["host.kernel.fips-arg"], "not_observed")
 
+    def test_missing_openssl_conf_does_not_pass(self):
+        openssl = self.root / "openssl.cnf"
+        openssl.write_text(
+            ".include /etc/ssl/fipsmodule.cnf\n\n"
+            "[openssl_init]\n"
+            "providers = provider_sect\n\n"
+            "[provider_sect]\n"
+            "fips = fips_sect\n\n"
+            "[fips_sect]\n",
+            encoding="utf-8",
+        )
+        proc, report = self.run_check(self.root / "no-grub", openssl)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(
+            self.statuses(report)["host.openssl.provider-activation"], "fail"
+        )
+
+    def test_providers_outside_activated_section_does_not_pass(self):
+        openssl = self.root / "openssl.cnf"
+        openssl.write_text(
+            ".include /etc/ssl/fipsmodule.cnf\n"
+            "openssl_conf = openssl_init\n\n"
+            "[wrong_section]\n"
+            "providers = provider_sect\n\n"
+            "[provider_sect]\n"
+            "fips = fips_sect\n\n"
+            "[fips_sect]\n",
+            encoding="utf-8",
+        )
+        proc, report = self.run_check(self.root / "no-grub", openssl)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(
+            self.statuses(report)["host.openssl.provider-activation"], "fail"
+        )
+
     def test_docs_contain_no_system_fips_claim(self):
         path = ROOT / "docs" / "operations" / "fips-host-configuration.md"
         self.assertTrue(path.is_file(), "missing host FIPS configuration guidance")

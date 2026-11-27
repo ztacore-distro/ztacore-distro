@@ -43,20 +43,38 @@ def provider_include_check(text):
     return "fail", "no .include of a fipsmodule.cnf"
 
 
+def section_body(text, name):
+    section = re.search(r"^\s*\[" + re.escape(name) + r"\]\s*$", text, re.MULTILINE)
+    if not section:
+        return None
+    body = text[section.end() :]
+    next_section = re.search(r"^\s*\[", body, re.MULTILINE)
+    if next_section:
+        body = body[: next_section.start()]
+    return body
+
+
 def provider_activation_check(text):
     if text is None:
         return "not_observed", "missing OpenSSL configuration file"
-    providers = re.search(r"^\s*providers\s*=\s*provider_sect\s*$", text, re.MULTILINE)
-    section = re.search(r"^\s*\[provider_sect\]\s*$", text, re.MULTILINE)
-    fips_entry = False
-    if section:
-        body = text[section.end() :]
-        next_section = re.search(r"^\s*\[", body, re.MULTILINE)
-        if next_section:
-            body = body[: next_section.start()]
-        fips_entry = bool(re.search(r"^\s*fips\s*=\s*fips_sect\s*$", body, re.MULTILINE))
-    if providers and fips_entry:
-        return "pass", "providers = provider_sect; fips = fips_sect"
+    openssl_conf = re.search(
+        r"^\s*openssl_conf\s*=\s*openssl_init\s*$", text, re.MULTILINE
+    )
+    init_body = section_body(text, "openssl_init")
+    providers = bool(
+        init_body
+        and re.search(r"^\s*providers\s*=\s*provider_sect\s*$", init_body, re.MULTILINE)
+    )
+    provider_body = section_body(text, "provider_sect")
+    fips_entry = bool(
+        provider_body
+        and re.search(r"^\s*fips\s*=\s*fips_sect\s*$", provider_body, re.MULTILINE)
+    )
+    if openssl_conf and providers and fips_entry:
+        return (
+            "pass",
+            "openssl_conf = openssl_init; providers = provider_sect; fips = fips_sect",
+        )
     return "fail", "provider_sect is not activated for fips"
 
 
@@ -85,7 +103,7 @@ def main():
         ),
         (
             "host.openssl.provider-activation",
-            "providers = provider_sect with fips = fips_sect",
+            "openssl_conf = openssl_init, providers = provider_sect in that section, and fips = fips_sect",
             *provider_activation_check(openssl_text),
         ),
     ]

@@ -40,7 +40,7 @@ It reads files only; it does not enable FIPS mode or change any configuration. T
 |----------|-------------------|
 | `host.kernel.fips-arg` | `fips=1` is present on `GRUB_CMDLINE_LINUX` or `GRUB_CMDLINE_LINUX_DEFAULT` |
 | `host.openssl.provider-include` | the config includes a host-generated `fipsmodule.cnf` |
-| `host.openssl.provider-activation` | `providers = provider_sect` and `fips = fips_sect` are present |
+| `host.openssl.provider-activation` | `openssl_conf = openssl_init`, `providers = provider_sect` inside `[openssl_init]`, and `fips = fips_sect` inside `[provider_sect]` are present |
 
 Statuses are `pass`, `fail`, `unknown`, `not_observed`, or `not_applicable`. A missing input file produces `not_observed`, never `pass`. A configuration observation is not evidence of cryptographic module validation.
 
