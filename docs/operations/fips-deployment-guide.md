@@ -62,7 +62,7 @@ helm upgrade --install ztacore charts/ztacore \
   --wait --timeout 10m
 ```
 
-The full-stack deploy target is pending FP-23. Do not treat this smoke profile as a production deployment procedure.
+The full-stack deploy target is pending FP-23. Do not treat this smoke profile as a production deployment procedure. For the host-kernel precondition that kind cannot supply itself, see the [FIPS kind cluster readiness runbook](fips-kind-cluster.md).
 
 ## 5. Runtime observation
 

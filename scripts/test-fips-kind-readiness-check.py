@@ -67,6 +67,20 @@ class FipsKindReadinessTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertEqual(report["checks"][0]["status"], "fail")
 
+    def test_runbook_guards(self):
+        self.assertTrue(RUNBOOK.is_file(), "missing FIPS kind runbook")
+        text = RUNBOOK.read_text(encoding="utf-8")
+        self.assertIn(DISCLAIMER, text)
+        self.assertIn("fips=1", text)
+        self.assertIn("not_observed", text)
+        for phrase in (
+            "kind provides a FIPS kernel",
+            "kind node image provides fips=1",
+            "all images pull",
+            "cluster is FIPS validated",
+        ):
+            self.assertNotIn(phrase, text)
+
     def test_report_shape_and_status_vocabulary(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc, report = run_checker("quiet fips=1\n", tmp)
