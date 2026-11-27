@@ -1,8 +1,8 @@
 permit(
+    principal,
     action in [Action::"Deploy"],
-    workload,
     resource
 ) when {
-    workload.trustDomain == resource.trustDomain
-    workload.classification == resource.classification
-}
+    principal.trustDomain == resource.trustDomain &&
+    principal.classification == resource.classification
+};

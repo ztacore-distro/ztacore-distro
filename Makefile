@@ -115,6 +115,8 @@ test-fips-scripts: ## Run FIPS script smoke tests
 	@bash scripts/test-fips-distroless-check.sh
 	@bash scripts/test-fips-runtime-smoke.sh
 	@python3 scripts/test-fips-image-inventory.py
+	@bash scripts/test-fips-cedar-report.sh
+	@$(MAKE) test-cedar-fips
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py
@@ -129,6 +131,14 @@ build-fips-distroless: ## Build opt-in distroless-minimal FIPS-linked images
 		fi; \
 	done
 	@docker buildx build --load --build-arg GOFIPS140=v1.26.0 -f "$(CLI_DIR)/Dockerfile.distroless" -t "$(GHCR_REGISTRY)/$(PROJECT_NAME)/ztactl:fips-distroless" "$(CLI_DIR)"
+
+.PHONY: test-cedar-fips
+test-cedar-fips: ## Run Cedar/aws-lc-rs FIPS evaluator tests
+	@cargo test --manifest-path $(ROOT_DIR)/cedar-evaluator/Cargo.toml
+
+.PHONY: build-cedar-fips
+build-cedar-fips: ## Build the opt-in Cedar FIPS evaluator image
+	@docker buildx build --load -f $(ROOT_DIR)/cedar-evaluator/Dockerfile -t "$(GHCR_REGISTRY)/$(PROJECT_NAME)/cedar-evaluator:fips" $(ROOT_DIR)/cedar-evaluator
 
 .PHONY: build-chart
 build-chart: ## Package Helm chart
