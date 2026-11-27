@@ -54,6 +54,12 @@ class FipsCavpReadinessTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertEqual(status_of(report, "cavp.inputs.vector-manifest"), "fail")
 
+    def test_non_object_manifest_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc, report = run_checker(tmp, manifest="[]")
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(status_of(report, "cavp.inputs.vector-manifest"), "fail")
+
     def test_unvetted_manifest_is_unknown(self):
         manifest = json.dumps({"vetted": False, "vectors": [{"algorithm": "AES"}]})
         with tempfile.TemporaryDirectory() as tmp:

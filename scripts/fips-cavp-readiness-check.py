@@ -24,6 +24,8 @@ def manifest_check(path):
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
         return "fail", "invalid CAVP vector manifest"
+    if not isinstance(data, dict):
+        return "fail", "invalid CAVP vector manifest"
     vectors = data.get("vectors")
     if data.get("vetted") is True and isinstance(vectors, list) and vectors:
         return "pass", f"vetted manifest with {len(vectors)} vector set(s)"
