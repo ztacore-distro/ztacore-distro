@@ -99,7 +99,7 @@ Artifacts live under `dist/`: `fips-build-report.json`, `fips-image-inventory.js
 
 ## Pending work and limitations
 
-- FP-18 CAVP test automation is not available in this repository; no CAVP results are claimed here.
+- FP-18 CAVP test automation is not available in this repository; no CAVP results are claimed here. See [CAVP input readiness](../development/fips-cavp-readiness.md) for the inputs-only check and its blockers.
 - FP-20 third-party validation quote is budget-dependent.
 - Upstream FIPS capability stays `unknown` without vetted vendor attestation; no upstream component is marked FIPS-compliant by this guide.
 - Live endpoint cipher validation and full-stack verification remain outside this path.

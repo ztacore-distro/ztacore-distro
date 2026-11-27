@@ -76,6 +76,19 @@ class FipsCavpReadinessTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(status_of(report, "cavp.inputs.acvp-harness"), "pass")
 
+    def test_doc_guards(self):
+        self.assertTrue(DOC.is_file(), "missing CAVP readiness runbook")
+        text = DOC.read_text(encoding="utf-8")
+        self.assertIn(DISCLAIMER, text)
+        self.assertIn("no CAVP results", text)
+        self.assertIn("billing", text)
+        for phrase in (
+            "CAVP tests pass",
+            "CAVP vectors pass",
+            "FIPS 140-3 certified system",
+        ):
+            self.assertNotIn(phrase, text)
+
     def test_report_shape_and_no_result_claim(self):
         manifest = json.dumps({"vetted": True, "vectors": [{"algorithm": "AES"}]})
         with tempfile.TemporaryDirectory() as tmp:

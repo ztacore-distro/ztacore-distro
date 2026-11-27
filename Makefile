@@ -120,6 +120,7 @@ test-fips-scripts: ## Run FIPS script smoke tests
 	@python3 scripts/test-fips-host-config-check.py
 	@python3 scripts/test-fips-deployment-guide.py
 	@python3 scripts/test-fips-kind-readiness-check.py
+	@python3 scripts/test-fips-cavp-readiness-check.py
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py
