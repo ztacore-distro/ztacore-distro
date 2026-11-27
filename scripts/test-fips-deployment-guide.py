@@ -73,8 +73,12 @@ class FipsDeploymentGuideTests(unittest.TestCase):
             self.assertNotIn(phrase, self.text)
 
     def test_pending_items_marked_pending(self):
-        self.assertIn("FP-18", self.text)
-        self.assertTrue("pending" in self.text or "not available" in self.text)
+        fp18_lines = [line for line in self.text.splitlines() if "FP-18" in line]
+        self.assertTrue(fp18_lines, "guide does not mention FP-18")
+        self.assertTrue(
+            any("pending" in line or "not available" in line for line in fp18_lines),
+            "FP-18 must stay marked pending or unavailable",
+        )
 
 
 if __name__ == "__main__":

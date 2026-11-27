@@ -72,7 +72,7 @@ Run the smoke check against the owned operator pods in observe mode, then consul
 make fips-runtime-smoke
 ```
 
-Pass `MODE=strict` only when you are ready for `fail` statuses to stop the run. Best-effort collection leaves unobserved surfaces as `not_observed`.
+Pass `MODE=strict` only when you are ready for any `fail` status to fail the check; collection still completes. Best-effort collection leaves unobserved surfaces as `not_observed`.
 
 ## 6. Evidence and OSCAL
 
