@@ -35,6 +35,7 @@ class FipsEvidenceToOscalTest(unittest.TestCase):
             d = json.loads(out.read_text())
             self.assertIn("component-definition", d)
             cd = d["component-definition"]
+            self.assertEqual(cd["metadata"]["oscal-version"], "1.1.3")
             props = cd["metadata"]["props"]
             self.assertTrue(any(pr.get("name") == "fips-evidence-disclaimer" for pr in props))
             self.assertTrue(any(pr.get("name") == "summary:not_observed" and pr.get("value") == "1" for pr in props))

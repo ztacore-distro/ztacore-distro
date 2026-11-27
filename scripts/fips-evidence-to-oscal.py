@@ -94,7 +94,7 @@ def convert(src: dict) -> dict:
                 "title": "ZTA Core FIPS Evidence",
                 "last-modified": now,
                 "version": chart_version,
-                "oscal-version": "1.1.2",
+                "oscal-version": "1.1.3",
                 "props": meta_props,
             },
             "components": oscal_components,
