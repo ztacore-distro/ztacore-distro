@@ -318,6 +318,14 @@ jobs:
       - name: Test FIPS scripts
         run: make test-fips-scripts
 
+      - name: Generate image-base and Cedar FIPS evidence
+        run: |
+          bash scripts/fips-image-base-check.sh --root . --output dist/fips-image-base-check.json
+          bash scripts/fips-distroless-check.sh --root . --output dist/fips-distroless-check.json
+          mkdir -p dist
+          cp cedar-evaluator/target/debug/cedar-evaluator dist/cedar-evaluator
+          bash scripts/fips-cedar-report.sh --binary dist/cedar-evaluator --manifest cedar-evaluator/Cargo.toml --output dist/fips-cedar-report.json
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -335,14 +343,19 @@ jobs:
               -t "${{ env.GHCR_REGISTRY }}/${{ env.PROJECT_NAME }}/ztactl:fips" cli/ztactl
           fi
 
+      - name: Build opt-in FIPS variants
+        run: |
+          make build-fips-distroless
+          make build-cedar-fips
+
       - name: Generate FIPS build report
         run: bash scripts/fips-build-report.sh dist/fips-build-report.json
 
       - name: Generate FIPS image inventory
-        run: python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --output dist/fips-image-inventory.json
+        run: python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --config-values charts/ztacore/values.yaml --provenance config/fips-upstream-provenance.json --output dist/fips-image-inventory.json
 
       - name: Generate FIPS evidence report
-        run: python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.json --image-inventory dist/fips-image-inventory.json --output dist/fips-evidence.json --profile fips --chart-version ${{ env.CHART_VERSION || '0.0.0-dev' }}
+        run: python3 scripts/fips-evidence-report.py --build-report dist/fips-build-report.json --image-inventory dist/fips-image-inventory.json --output dist/fips-evidence.json --profile fips --chart-version ${{ env.CHART_VERSION || '0.0.0-dev' }} --runtime-report dist/fips-image-base-check.json --runtime-report dist/fips-distroless-check.json --runtime-report dist/fips-cedar-report.json
 
       - name: Upload FIPS artifacts
         uses: actions/upload-artifact@v4
@@ -354,6 +367,10 @@ jobs:
             dist/fips-build-report.json
             dist/fips-image-inventory.json
             dist/fips-evidence.json
+            dist/fips-image-base-check.json
+            dist/fips-distroless-check.json
+            dist/fips-cedar-report.json
+            dist/cedar-evaluator
           retention-days: 90
 
   scan:

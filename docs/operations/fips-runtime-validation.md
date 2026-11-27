@@ -39,6 +39,27 @@ python3 scripts/fips-evidence-report.py \
   --chart-version "$(helm show chart charts/ztacore | awk '/^version:/{print $2}')"
 ```
 
+Sprint 3 adds three support reports, merged into `dist/fips-evidence.json` with the repeatable `--runtime-report` flag:
+
+```bash
+bash scripts/fips-image-base-check.sh --root . --output dist/fips-image-base-check.json
+bash scripts/fips-distroless-check.sh --root . --output dist/fips-distroless-check.json
+bash scripts/fips-cedar-report.sh --binary cedar-evaluator/target/debug/cedar-evaluator --manifest cedar-evaluator/Cargo.toml --output dist/fips-cedar-report.json
+python3 scripts/fips-evidence-report.py \
+  --build-report dist/fips-build-report.json \
+  --image-inventory dist/fips-image-inventory.json \
+  --output dist/fips-evidence.json \
+  --profile fips \
+  --chart-version "$(helm show chart charts/ztacore | awk '/^version:/{print $2}')" \
+  --runtime-report dist/fips-image-base-check.json \
+  --runtime-report dist/fips-distroless-check.json \
+  --runtime-report dist/fips-cedar-report.json
+```
+
+The image inventory is generated with `python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --config-values charts/ztacore/values.yaml --provenance config/fips-upstream-provenance.json --output dist/fips-image-inventory.json`.
+
+Cilium and Gatekeeper crypto builds are **not** performed in this repository. Their configuration (for example `cilium.encryption`) and the entries in `config/fips-upstream-provenance.json` are recorded as config/provenance observations only; editing the provenance registry does not certify any component, and FIPS capability stays `unknown` until a vetted vendor attestation is supplied.
+
 Or use Make targets:
 
 ```bash
