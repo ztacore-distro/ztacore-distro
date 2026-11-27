@@ -1,0 +1,9 @@
+[package]
+name = "cedar-evaluator"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+cedar-policy = "=4.15.0"
+aws-lc-rs = { version = "=1.19.0", default-features = false, features = ["fips", "alloc", "ring-io", "ring-sig-verify"] }
+serde_json = "1"

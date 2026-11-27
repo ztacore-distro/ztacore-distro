@@ -1,9 +1,9 @@
 permit(
+    principal,
     action in [Action::"Read", Action::"Write", Action::"Evidence"],
-    workload,
     resource
 ) when {
-    workload.trustDomain == resource.trustDomain
-    workload.classification <= resource.classification
+    principal.trustDomain == resource.trustDomain &&
+    principal.classification <= resource.classification &&
     resource.classification == resource.classification
-}
+};
