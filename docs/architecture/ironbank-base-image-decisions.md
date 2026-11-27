@@ -22,10 +22,10 @@ digest-pinned `registry.access.redhat.com/ubi9/ubi-micro` runtime base with
 `CGO_ENABLED=0` and `USER 1001`. `ubi-micro` has no shell or package manager,
 so it satisfies the distroless-style attack-surface goal without depending on
 distroless-fips being on the Iron Bank approved list. Because the binaries are
-statically linked, FIPS 140-3 validation for these images comes from building
-the Go crypto packages with `GOEXPERIMENT=boringcrypto` (tracked in FP-02), not
-from the base image itself. The `distroless-fips` row above therefore applies
-to third-party C/BPF datapath images only.
+statically linked, the native Go FIPS module path (`GOFIPS140=v1.26.0`, Go >=
+1.26.12, FP-02, `make build-fips`) applies to their builds, not the base image
+itself. No system-FIPS claim is made for these images. The `distroless-fips`
+row above therefore applies to third-party C/BPF datapath images only.
 
 ### Explicitly rejected options
 
@@ -39,8 +39,8 @@ to third-party C/BPF datapath images only.
 
 | Image family | Base | Build changes | Verification |
 |--------------|------|---------------|--------------|
-| ztacore operators + ztactl (4) | `ubi9/ubi-micro` (already in place) | Digest-pinned base, `CGO_ENABLED=0`, non-root `USER 1001`; add `GOEXPERIMENT=boringcrypto` in FP-02 | `go version -m` shows boringcrypto; smoke test |
-| SPIRE server/agent/controller/CSI/OIDC (7) | `ubi9/fips` | Rebase upstream Dockerfiles to UBI 9; bake `GOEXPERIMENT=boringcrypto` | SPIRE mTLS handshake with FIPS ciphers |
+| ztacore operators + ztactl (4) | `ubi9/ubi-micro` (already in place) | Digest-pinned base, `CGO_ENABLED=0`, non-root `USER 1001`; native Go FIPS module via `make build-fips` | `make verify-fips` confirms module version and runtime probe |
+| SPIRE server/agent/controller/CSI/OIDC (7) | `ubi9/fips` | Rebase upstream Dockerfiles to UBI 9; native Go FIPS-linked upstream builds where available (capability unknown pending vendor attestation) | SPIRE mTLS handshake with FIPS ciphers |
 | Cilium family (cilium, operator, envoy, hubble, certgen, clustermesh, ztunnel) (9) | `distroless-fips` | Rebase Cilium build to distroless-fips; envoy needs static FIPS build | `cilium connectivity test` passes |
 | Gatekeeper / OPA (3) | `ubi9/fips` | Rebase to UBI 9 minimal; Go static binary | Admission webhook admits/denies test pods |
 | cert-manager (4) | `ubi9/fips` | Rebase to UBI 9 minimal | Certificate issuance works |

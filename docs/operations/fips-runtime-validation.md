@@ -203,6 +203,9 @@ Artifacts uploaded: `fips-build-report.json`, `fips-image-inventory.json`, `fips
 ## Limitations
 
 - **Not certification**: Artifacts record build/deploy/runtime observations only. They do not constitute FIPS 140-3 certification of the complete system.
+
+This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.
+
 - **Upstream observability**: Upstream services may be unreachable from the probe location, use non-TLS transports, or require auth/mTLS not configured for probing. These must be `not_observed`/`unknown`, never silent pass.
 - **Allowlist scope**: TLS allowlist is codified for Go Cryptographic Module / NIST SP 800-52r2-aligned suites; verify against deployment requirements and vendor guidance.
 - **Kernel FIPS**: `fips=1` kernel validation is tracked separately (FP-22+). The [FIPS kind cluster readiness runbook](fips-kind-cluster.md) records the host-kernel precondition read-only; kind nodes share the host kernel.
