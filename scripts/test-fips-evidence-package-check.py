@@ -90,6 +90,22 @@ class FipsEvidencePackageTests(unittest.TestCase):
                 if "result" in check["id"].lower():
                     self.assertIn(check["id"], ABSENT)
 
+    def test_runbook_guards(self):
+        self.assertTrue(RUNBOOK.is_file(), "missing FIPS evidence package runbook")
+        text = RUNBOOK.read_text(encoding="utf-8")
+        self.assertIn(DISCLAIMER, text)
+        self.assertIn("no CAVP results are claimed or produced here", text)
+        self.assertIn("billing", text)
+        self.assertIn("not_observed", text)
+        for phrase in (
+            "complete package",
+            "CAVP results included",
+            "STIG scan passed",
+            "customer package is ready",
+            "FIPS 140-3 certified system",
+        ):
+            self.assertNotIn(phrase, text)
+
     def test_report_shape(self):
         artifacts = {"fips-evidence.json": json.dumps({"ok": True})}
         with tempfile.TemporaryDirectory() as tmp:

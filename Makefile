@@ -110,6 +110,11 @@ fips-deploy-plan: ## Render FIPS profile manifests without deploying
 	@helm template ztacore-fips $(CHARTS_DIR) --namespace ztacore-system -f $(CHARTS_DIR)/values-fips.yaml > dist/fips-deploy-plan.yaml
 	@python3 scripts/fips-deploy-plan-check.py --manifest dist/fips-deploy-plan.yaml --values $(CHARTS_DIR)/values-fips.yaml --output dist/fips-deploy-plan.json
 
+.PHONY: fips-evidence-package
+fips-evidence-package: ## Inventory available FIPS evidence artifacts without assembling a package
+	@mkdir -p dist
+	@python3 scripts/fips-evidence-package-check.py --dist dist --output dist/fips-evidence-package.json
+
 .PHONY: fips-runtime-smoke
 fips-runtime-smoke: ## Run best-effort FIPS runtime smoke (requires kubectl context; MODE=strict|observe, TLS_TARGETS_FILE=...)
 	@bash scripts/fips-runtime-smoke.sh --mode $(or $(MODE),observe) --output dist/fips-runtime-smoke.json --namespace $(or $(NAMESPACE),ztacore-system) --expected-version $(FIPS_MODULE_VERSION) $(if $(TLS_TARGETS_FILE),--tls-targets-file $(TLS_TARGETS_FILE),)
@@ -128,6 +133,7 @@ test-fips-scripts: ## Run FIPS script smoke tests
 	@python3 scripts/test-fips-kind-readiness-check.py
 	@python3 scripts/test-fips-cavp-readiness-check.py
 	@python3 scripts/test-fips-deploy-plan.py
+	@python3 scripts/test-fips-evidence-package-check.py
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py
