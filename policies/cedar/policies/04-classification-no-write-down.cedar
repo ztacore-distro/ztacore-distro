@@ -1,4 +1,4 @@
-# No write down the classification hierarchy
+// No write down the classification hierarchy
 forbid(
     principal,
     action in [Action::"Write", Action::"Deploy"],
