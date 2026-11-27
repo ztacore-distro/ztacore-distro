@@ -94,7 +94,7 @@ fips-build-report: build-fips ## Generate machine-readable FIPS build report
 
 .PHONY: fips-image-inventory
 fips-image-inventory: ## Generate FIPS image inventory from values-fips overlay
-	@python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --output dist/fips-image-inventory.json
+	@python3 scripts/fips-image-inventory.py --values charts/ztacore/values-fips.yaml --config-values charts/ztacore/values.yaml --provenance config/fips-upstream-provenance.json --output dist/fips-image-inventory.json
 
 .PHONY: fips-evidence-report
 fips-evidence-report: fips-build-report fips-image-inventory ## Generate machine-readable FIPS evidence report
