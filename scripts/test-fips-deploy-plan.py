@@ -87,6 +87,19 @@ class FipsDeployPlanTests(unittest.TestCase):
                 for word in ("pods", "ready", "mtls", "policy"):
                     self.assertNotIn(word, check["id"].lower())
 
+    def test_runbook_guards(self):
+        self.assertTrue(RUNBOOK.is_file(), "missing FIPS deploy plan runbook")
+        text = RUNBOOK.read_text(encoding="utf-8")
+        self.assertIn(DISCLAIMER, text)
+        self.assertIn("not_observed", text)
+        for phrase in (
+            "pods are Ready",
+            "mTLS works",
+            "policies enforce",
+            "cluster is FIPS validated",
+        ):
+            self.assertNotIn(phrase, text)
+
     def test_report_shape(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc, report = run_check(tmp, manifest="apiVersion: v1\nkind: ConfigMap\n")
