@@ -64,7 +64,8 @@ EOF
 test_no_forbidden_crypto_settings_in_executable_files() {
   ! git -C "$ROOT_DIR" grep -n -E 'GOEXPERIMENT=boringcrypto|-tags=boringcrypto|GODEBUG=fips140=(on|only)' -- Makefile .github/workflows/ci.yaml ':(glob)**/Dockerfile*' scripts \
     ':(exclude)scripts/fips-image-base-check.sh' ':(exclude)scripts/test-fips-image-base-check.sh' \
-    ':(exclude)scripts/fips-distroless-check.sh' ':(exclude)scripts/test-fips-distroless-check.sh'
+    ':(exclude)scripts/fips-distroless-check.sh' ':(exclude)scripts/test-fips-distroless-check.sh' \
+    ':(exclude)scripts/fips-doc-claim-check.py' ':(exclude)scripts/test-fips-doc-claim-check.py'
 }
 
 test_ci_wires_all_fips_reports() {

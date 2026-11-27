@@ -134,6 +134,14 @@ class FipsDocClaimCheckTests(unittest.TestCase):
         for check in report["checks"]:
             self.assertEqual(set(check), {"id", "level", "expected", "observed", "status"})
 
+    def test_runbook_guards(self):
+        self.assertTrue(RUNBOOK.is_file(), "missing documentation claim audit runbook")
+        text = RUNBOOK.read_text(encoding="utf-8")
+        for phrase in (DISCLAIMER, "not_observed", "boringcrypto"):
+            self.assertIn(phrase, text)
+        for phrase in ("FIPS 140-3 certified system", "STIG scan passed"):
+            self.assertNotIn(phrase, text)
+
     def test_missing_root_is_not_observed(self):
         with tempfile.TemporaryDirectory() as tmp:
             proc, report = run_check(tmp)

@@ -135,6 +135,7 @@ test-fips-scripts: ## Run FIPS script smoke tests
 	@python3 scripts/test-fips-deploy-plan.py
 	@python3 scripts/test-fips-evidence-package-check.py
 	@python3 scripts/test-fips-oscal-check.py
+	@python3 scripts/test-fips-doc-claim-check.py
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py
