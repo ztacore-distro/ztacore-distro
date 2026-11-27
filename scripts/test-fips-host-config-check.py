@@ -108,5 +108,31 @@ class FipsHostConfigCheckTests(unittest.TestCase):
         self.assertTrue(all(c["level"] == "L1" for c in report["checks"]))
 
 
+    def test_example_config_is_recognized(self):
+        example = ROOT / "docs" / "examples" / "fips" / "openssl.cnf.example"
+        proc, report = self.run_check(self.root / "no-grub", example)
+        self.assertEqual(proc.returncode, 0)
+        statuses = self.statuses(report)
+        self.assertEqual(statuses["host.openssl.provider-include"], "pass")
+        self.assertEqual(statuses["host.openssl.provider-activation"], "pass")
+        self.assertEqual(statuses["host.kernel.fips-arg"], "not_observed")
+
+    def test_docs_contain_no_system_fips_claim(self):
+        path = ROOT / "docs" / "operations" / "fips-host-configuration.md"
+        self.assertTrue(path.is_file(), "missing host FIPS configuration guidance")
+        doc = path.read_text(encoding="utf-8")
+        self.assertIn(DISCLAIMER, doc)
+        self.assertIn("fips=1", doc)
+        self.assertIn("GRUB_CMDLINE_LINUX", doc)
+        self.assertIn("fipsmodule.cnf", doc)
+        self.assertIn("provider_sect", doc)
+        for forbidden in (
+            "system-FIPS certified",
+            "FIPS 140-3 certified system",
+            "images are FIPS validated",
+        ):
+            self.assertNotIn(forbidden, doc)
+
+
 if __name__ == "__main__":
     unittest.main()

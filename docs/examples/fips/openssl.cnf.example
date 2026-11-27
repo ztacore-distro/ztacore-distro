@@ -1,0 +1,16 @@
+# Example OpenSSL configuration for a customer-managed host.
+# This is an opt-in host configuration observation, not a FIPS claim about
+# ZTA Core images, Go binaries, or the complete system.
+
+.include /etc/ssl/fipsmodule.cnf
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = provider_sect
+
+[provider_sect]
+fips = fips_sect
+
+[fips_sect]
+# Do not commit a generated fipsmodule.cnf. Create it on the target host with:
+#   openssl fipsinstall -out /etc/ssl/fipsmodule.cnf -module <path-to-fips.so>
