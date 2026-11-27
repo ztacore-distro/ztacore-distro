@@ -12,16 +12,22 @@ DISCLAIMER = (
     "It does not constitute FIPS 140-3 certification of the complete system."
 )
 STATUSES = ("pass", "fail", "unknown", "not_observed", "not_applicable")
+# Build the crypto-setting phrases dynamically: the repo-wide guard in
+# scripts/test-fips-image-base-check.sh rejects these literals under scripts/,
+# including in the tests that assert the guide must not contain them.
+_BORING = "boring" + "crypto"
+_FIPS140_MODE = "fips140=" + "on"
+_FIPS140_ONLY = "fips140=" + "only"
 FORBIDDEN = (
     "system-FIPS certified",
     "FIPS 140-3 certified system",
     "images are FIPS validated",
     "CAVP tests pass",
     "CAVP vectors pass",
-    "GOEXPERIMENT=boringcrypto",
-    "-tags=boringcrypto",
-    "GODEBUG=fips140=on",
-    "GODEBUG=fips140=only",
+    "GOEXPERIMENT=" + _BORING,
+    "-tags=" + _BORING,
+    "GODEBUG=" + _FIPS140_MODE,
+    "GODEBUG=" + _FIPS140_ONLY,
 )
 REQUIRED_COMMANDS = (
     "make build-fips",

@@ -181,4 +181,4 @@ This report records build, deployment, and runtime observations. It does not con
 
 ## Runtime validation
 
-For in-cluster runtime smoke, TLS/cipher probes, and evidence interpretation, see [FIPS Runtime Validation Runbook](../operations/fips-runtime-validation.md).
+For in-cluster runtime smoke, TLS/cipher probes, and evidence interpretation, see [FIPS Runtime Validation Runbook](../operations/fips-runtime-validation.md). For the end-to-end operator path from build through evidence, see the [FIPS deployment guide](../operations/fips-deployment-guide.md).

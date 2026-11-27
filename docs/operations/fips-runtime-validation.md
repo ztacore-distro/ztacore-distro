@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Validate FIPS 140-3 build, deployment, and runtime observations for ZTA Core-owned components and collect best-effort evidence for upstream dependencies. This runbook produces machine-readable evidence artifacts; it does **not** constitute FIPS 140-3 certification of the complete system.
+Validate FIPS 140-3 build, deployment, and runtime observations for ZTA Core-owned components and collect best-effort evidence for upstream dependencies. This runbook produces machine-readable evidence artifacts; it does **not** constitute FIPS 140-3 certification of the complete system. For the end-to-end operator path across build, host configuration, deployment, and evidence, see the [FIPS deployment guide](fips-deployment-guide.md).
 
 ## Scope
 
