@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECKER = ROOT / "scripts" / "fips-oscal-check.py"
+RUNBOOK = ROOT / "docs" / "development" / "fips-oscal-evidence.md"
 DISCLAIMER = (
     "This report records build, deployment, and runtime observations. "
     "It does not constitute FIPS 140-3 certification of the complete system."
@@ -107,6 +108,19 @@ class FipsOscalCheckTests(unittest.TestCase):
             proc, report = run_check(tmp, doc=doc)
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertEqual(status_of(report, "oscal.claims.overclaim"), "fail")
+
+    def test_runbook_guards(self):
+        self.assertTrue(RUNBOOK.is_file(), "missing OSCAL evidence runbook")
+        text = RUNBOOK.read_text(encoding="utf-8")
+        for phrase in (DISCLAIMER, "1.1.3", "not_observed", "schema"):
+            self.assertIn(phrase, text)
+        for phrase in (
+            "FIPS 140-3 certified system",
+            "CAVP tests pass",
+            "all pods Ready",
+            "schema validated",
+        ):
+            self.assertNotIn(phrase, text)
 
     def test_report_shape(self):
         with tempfile.TemporaryDirectory() as tmp:
