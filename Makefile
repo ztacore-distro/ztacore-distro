@@ -40,9 +40,9 @@ COSIGN_VERSION := v2.2.0
 SYFT_VERSION := v0.17.0
 
 # Image registries
-GHCR_REGISTRY := ghcr.io
+GHCR_REGISTRY ?= ghcr.io
 IRONBANK_REGISTRY := registry1.dso.mil/ironbank
-PROJECT_NAME := ztacore-distro
+PROJECT_NAME ?= ztacore-distro
 
 # Colors for output
 RED := \033[0;31m
@@ -112,12 +112,23 @@ fips-runtime-smoke: ## Run best-effort FIPS runtime smoke (requires kubectl cont
 test-fips-scripts: ## Run FIPS script smoke tests
 	@bash scripts/test-values-fips.sh
 	@bash scripts/test-fips-image-base-check.sh
+	@bash scripts/test-fips-distroless-check.sh
 	@bash scripts/test-fips-runtime-smoke.sh
 	@python3 scripts/test-fips-image-inventory.py
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py
 	@python3 scripts/test-fips-evidence-to-oscal.py
+
+.PHONY: build-fips-distroless
+build-fips-distroless: ## Build opt-in distroless-minimal FIPS-linked images
+	@for dir in $(OPERATORS_DIR)/*/; do \
+		if [ -f "$$dir/Dockerfile.distroless" ]; then \
+			name=$$(basename $$dir); \
+			docker buildx build --load --build-arg GOFIPS140=v1.26.0 -f "$$dir/Dockerfile.distroless" -t "$(GHCR_REGISTRY)/$(PROJECT_NAME)/$$name:fips-distroless" "$$dir"; \
+		fi; \
+	done
+	@docker buildx build --load --build-arg GOFIPS140=v1.26.0 -f "$(CLI_DIR)/Dockerfile.distroless" -t "$(GHCR_REGISTRY)/$(PROJECT_NAME)/ztactl:fips-distroless" "$(CLI_DIR)"
 
 .PHONY: build-chart
 build-chart: ## Package Helm chart
