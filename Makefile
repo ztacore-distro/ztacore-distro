@@ -111,6 +111,7 @@ fips-runtime-smoke: ## Run best-effort FIPS runtime smoke (requires kubectl cont
 .PHONY: test-fips-scripts
 test-fips-scripts: ## Run FIPS script smoke tests
 	@bash scripts/test-values-fips.sh
+	@bash scripts/test-fips-image-base-check.sh
 	@bash scripts/test-fips-runtime-smoke.sh
 	@python3 scripts/test-fips-image-inventory.py
 	@bash scripts/test-fips-spire-svid-probe.sh

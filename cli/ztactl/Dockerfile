@@ -15,6 +15,7 @@ COPY . .
 
 RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o ztactl ./cmd/ztactl
 
+# FIPS 140-3: crypto comes from the Go module linked at build time; base is UBI 9, pinned by digest.
 FROM registry.access.redhat.com/ubi9/ubi-micro:latest@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
 
 WORKDIR /tmp
