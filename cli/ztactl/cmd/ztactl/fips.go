@@ -67,6 +67,7 @@ func newFipsCmd() *cobra.Command {
 		Long:  "Read-only FIPS 140-3 evidence and runtime observation checks. Does not constitute FIPS 140-3 certification of the complete system.",
 	}
 	cmd.AddCommand(newFipsCheckCmd())
+	cmd.AddCommand(newFipsModuleCmd())
 	return cmd
 }
 
