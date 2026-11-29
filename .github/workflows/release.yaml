@@ -386,29 +386,29 @@ jobs:
           VERSION=${RELEASE_VERSION#v}
           cat > dist/release-notes.md <<EOF
           # ZTA Core Distro ${VERSION}
-          
+
           ## Overview
           Production-hardened Zero Trust distribution for DoD IL4/IL5.
-          
+
           ## Components
           - **SPIFFE/SPIRE**: Workload identity and mTLS
           - **Cilium**: Microsegmentation, encryption, observability
           - **OPA Gatekeeper**: Admission control (Rego policies)
           - **Cedar**: Runtime ABAC authorization
           - **Operators**: Classification labeling, Trust bundle sync, Policy evidence collection
-          
+
           ## Compliance
           - STIG Kubernetes v1r12
           - STIG Container v1r8
           - NIST 800-53 Rev 5 control mappings
           - OSCAL component definitions included
-          
+
           ## Installation
           \`\`\`bash
           helm repo add ztacore oci://ghcr.io/ztacore-distro
           helm install ztacore ztacore/ztacore --version ${VERSION} -n ztacore --create-namespace
           \`\`\`
-          
+
           ## Verification
           All images and the chart are signed with cosign. Verify with:
           \`\`\`bash
@@ -424,13 +424,13 @@ jobs:
               ghcr.io/ztacore-distro/\${component}:${RELEASE_VERSION}
           done
           \`\`\`
-          
+
           ## Artifacts
           - Binaries: Linux/amd64, Linux/arm64
           - Helm Chart: OCI registry (GHCR)
           - SBOMs: SPDX + CycloneDX for all components
           - Iron Bank Package: Ready for submission
-          
+
           ## Changelog
           See [CHANGELOG.md](CHANGELOG.md)
           EOF

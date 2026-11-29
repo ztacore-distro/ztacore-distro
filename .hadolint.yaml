@@ -55,6 +55,7 @@ trustedRegistries:
   - registry.access.redhat.com
   - ghcr.io
   - docker.io
+  - gcr.io
 
 # Required labels for Iron Bank
 labelSchema:

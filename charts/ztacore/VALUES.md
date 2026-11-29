@@ -4,7 +4,7 @@ Generated from `charts/ztacore/values.yaml` and `charts/ztacore/values.schema.js
 > Draft generated reference. Verify descriptions/defaults against chart templates before release.
 
 | Key | Type | Default |
-|---|---|---|
+| --- | --- | --- |
 | `global` | object | {...} |
 | `global.classification` | string | `"CUI"` |
 | `global.trustDomain` | string | `"example.mil"` |

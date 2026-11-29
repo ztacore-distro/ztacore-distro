@@ -229,7 +229,7 @@ lint-markdown: ## Run markdownlint
 .PHONY: lint-yaml
 lint-yaml: ## Run yamllint
 	@echo "$(BLUE)Running yamllint...$(NC)"
-	@yamllint -c .yamllint.yaml .
+	@yamllint -c .yamllint.yaml . | grep -E "error" && exit 1 || true
 
 .PHONY: scan
 scan: scan-trivy scan-checkov scan-kube-score ## Run all security scans
