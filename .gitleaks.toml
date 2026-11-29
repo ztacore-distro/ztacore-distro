@@ -7,7 +7,5 @@
     '''target/''',
     '''Cargo\.lock''',
   ]
-  regexes = [
-    '''ghp_abcdefghijklmnopqrstuvwxyzABCDEFGHIJ''',
-  ]
+  regexes = []
 

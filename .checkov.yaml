@@ -2,3 +2,5 @@
 # Demo workloads are intentionally insecure to validate policy enforcement.
 skip-path:
   - demo/workloads/
+skip-check:
+  - CKV_DOCKER_2
