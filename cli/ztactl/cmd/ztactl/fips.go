@@ -140,7 +140,7 @@ func newFipsCheckCmd() *cobra.Command {
 			}
 
 			for _, rep := range result.Reports {
-				fmt.Fprintf(cmd.OutOrStdout(), "%s: pass=%d fail=%d unknown=%d not_observed=%d not_applicable=%d\n",
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%s: pass=%d fail=%d unknown=%d not_observed=%d not_applicable=%d\n",
 					rep.Source, rep.Summary.Pass, rep.Summary.Fail, rep.Summary.Unknown, rep.Summary.NotObserved, rep.Summary.NotApplicable)
 			}
 			for _, rep := range result.OSCAL {
@@ -148,14 +148,14 @@ func newFipsCheckCmd() *cobra.Command {
 				if !rep.Valid {
 					state = "invalid"
 				}
-				fmt.Fprintf(cmd.OutOrStdout(), "%s: oscal %s components=%d\n", rep.Source, state, rep.Components)
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%s: oscal %s components=%d\n", rep.Source, state, rep.Components)
 			}
 			if result.OK {
-				fmt.Fprintln(cmd.OutOrStdout(), "FIPS check: OK")
+				_, _ = fmt.Fprintln(cmd.OutOrStdout(), "FIPS check: OK")
 				return nil
 			}
 			for _, issue := range result.Issues {
-				fmt.Fprintf(cmd.OutOrStdout(), "issue: %s\n", issue)
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "issue: %s\n", issue)
 			}
 			return fmt.Errorf("FIPS check failed")
 		},

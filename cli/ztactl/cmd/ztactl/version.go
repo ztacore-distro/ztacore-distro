@@ -71,11 +71,11 @@ func newVersionCmd(version, commit, date, builtBy string) *cobra.Command {
 		if jsonOut {
 			return json.NewEncoder(cmd.OutOrStdout()).Encode(info)
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "ztactl version %s\n  commit: %s\n  date: %s\n  built by: %s\n  fips: %t", info.Version, info.Commit, info.Date, info.BuiltBy, info.FIPSEnabled)
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "ztactl version %s\n  commit: %s\n  date: %s\n  built by: %s\n  fips: %t", info.Version, info.Commit, info.Date, info.BuiltBy, info.FIPSEnabled)
 		if info.FIPSVersion != "" {
-			fmt.Fprintf(cmd.OutOrStdout(), " (%s)", info.FIPSVersion)
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), " (%s)", info.FIPSVersion)
 		}
-		fmt.Fprintln(cmd.OutOrStdout())
+		_, _ = fmt.Fprintln(cmd.OutOrStdout())
 		return nil
 	}
 	return cmd

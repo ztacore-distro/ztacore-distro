@@ -66,8 +66,8 @@ func fipsOscalBytes(inputPath string) ([]byte, error) {
 		return nil, fmt.Errorf("read %s: %w", inputPath, err)
 	}
 	var src fipsEvidenceInput
-	if err := json.Unmarshal(raw, &src); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", inputPath, err)
+	if err2 := json.Unmarshal(raw, &src); err2 != nil {
+		return nil, fmt.Errorf("parse %s: %w", inputPath, err2)
 	}
 	if src.GitSha == "" {
 		src.GitSha = "unknown"

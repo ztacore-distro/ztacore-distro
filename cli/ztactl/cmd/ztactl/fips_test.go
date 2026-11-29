@@ -166,7 +166,7 @@ func TestFipsCheckClusterMissingMarker(t *testing.T) {
 func TestFipsCheckClusterKubectlErrorNotObserved(t *testing.T) {
 	old := fipsKubectlOutput
 	defer func() { fipsKubectlOutput = old }()
-	fipsKubectlOutput = func(args ...string) (string, error) {
+	fipsKubectlOutput = func(_ ...string) (string, error) {
 		return "", fmt.Errorf("kubectl unavailable")
 	}
 	cmd := newFipsCheckCmd()
@@ -174,9 +174,7 @@ func TestFipsCheckClusterKubectlErrorNotObserved(t *testing.T) {
 	cmd.SetOut(&out)
 	cmd.SetArgs([]string{"--namespace", "ztacore-system", "--json"})
 	err := cmd.Execute()
-	if err == nil {
-		// not_observed alone should not fail in default mode
-	}
+	// not_observed alone should not fail in default mode (err may be nil)
 	var got fipsCheckResult
 	if uerr := json.Unmarshal(out.Bytes(), &got); uerr != nil {
 		t.Fatalf("json: %v\n%s\nerr=%v", uerr, out.String(), err)

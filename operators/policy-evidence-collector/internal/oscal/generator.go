@@ -108,11 +108,12 @@ func ParseFIPSEvidence(data []byte, source string) (*FIPSEvidence, error) {
 			Observed: chk.Observed,
 		})
 	}
-	if raw.Summary.Fail > 0 {
+	switch {
+	case raw.Summary.Fail > 0:
 		out.Status = "fail"
-	} else if raw.Summary.Unknown > 0 || raw.Summary.NotObserved > 0 {
+	case raw.Summary.Unknown > 0 || raw.Summary.NotObserved > 0:
 		out.Status = "partial"
-	} else {
+	default:
 		out.Status = "pass"
 	}
 	for _, c := range raw.Components {

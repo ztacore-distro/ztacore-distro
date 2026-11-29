@@ -45,8 +45,8 @@ func validateFipsEvidenceStatuses(path string) error {
 			Status string `json:"status"`
 		} `json:"checks"`
 	}
-	if err := json.Unmarshal(raw, &evidence); err != nil {
-		return fmt.Errorf("parse %s: %w", path, err)
+	if err2 := json.Unmarshal(raw, &evidence); err2 != nil {
+		return fmt.Errorf("parse %s: %w", path, err2)
 	}
 	for _, c := range evidence.Components {
 		if c.Status != "" && !validFipsStatuses[c.Status] {
@@ -73,11 +73,11 @@ func mergeFipsEvidenceIntoOscal(baseJSON []byte, fipsPath string) ([]byte, error
 	}
 
 	var base, fragment map[string]any
-	if err := json.Unmarshal(baseJSON, &base); err != nil {
-		return nil, fmt.Errorf("parse policy evidence: %w", err)
+	if err2 := json.Unmarshal(baseJSON, &base); err2 != nil {
+		return nil, fmt.Errorf("parse policy evidence: %w", err2)
 	}
-	if err := json.Unmarshal(fragmentBytes, &fragment); err != nil {
-		return nil, fmt.Errorf("parse FIPS fragment: %w", err)
+	if err2 := json.Unmarshal(fragmentBytes, &fragment); err2 != nil {
+		return nil, fmt.Errorf("parse FIPS fragment: %w", err2)
 	}
 	baseCD, ok := base["component-definition"].(map[string]any)
 	if !ok {
