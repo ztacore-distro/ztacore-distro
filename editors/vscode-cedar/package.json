@@ -1,0 +1,21 @@
+{
+  "name": "ztacore-cedar",
+  "displayName": "ZTA Core Cedar Policy",
+  "description": "Cedar policy language support for ZTA Core Distro",
+  "version": "0.1.0",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages", "Linters"],
+  "activationEvents": ["onLanguage:cedar"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [{ "id": "cedar", "aliases": ["Cedar"], "extensions": [".cedar"] }],
+    "configuration": {
+      "title": "ZTA Core Cedar",
+      "properties": {
+        "ztacore.cedar.lspPath": { "type": "string", "default": "cedar-lsp", "description": "Path to cedar-lsp binary" }
+      }
+    }
+  },
+  "scripts": { "compile": "tsc -p ./" },
+  "devDependencies": { "typescript": "^5.3.0", "@types/vscode": "^1.85.0" }
+}

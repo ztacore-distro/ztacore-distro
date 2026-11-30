@@ -5,4 +5,5 @@ use (
 	./operators/classification-labeler
 	./operators/policy-evidence-collector
 	./operators/spire-trust-bundle-sync
+	./tools/cedar-lsp
 )
