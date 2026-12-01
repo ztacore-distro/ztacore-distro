@@ -18,7 +18,7 @@ make fips-evidence-oscal
 
 The merged document declares OSCAL version `1.1.3`. Every status is copied verbatim; `unknown` and `not_observed` are never upgraded to `pass`. Inputs containing a status outside the allowed vocabulary are rejected rather than coerced.
 
-Before the merge, `ztactl evidence --fips-input` rejects check IDs that are empty, longer than 128 characters, or outside `[A-Za-z0-9][A-Za-z0-9._-]*` as not CRD-safe. Malformed IDs are rejected, not sanitized. This gate covers ID shape only; it does not establish CRD schema validation, live cluster ingestion, or live FIPS-stack evidence.
+Before OSCAL props are built, `ztactl evidence --fips-input`, `ztactl evidence fips generate`, and `scripts/fips-evidence-to-oscal.py` all reject check IDs that are empty, longer than 128 characters, or outside `[A-Za-z0-9][A-Za-z0-9._-]*` as not CRD-safe. Malformed IDs are rejected, not sanitized. This gate covers ID shape only; it does not establish CRD schema validation, live cluster ingestion, or live FIPS-stack evidence.
 
 ## Validate
 
@@ -46,7 +46,7 @@ This is a structural check only; it is not OSCAL schema validation and does not 
 
 ## Limitations
 
-- FP-27 remains in progress: live FIPS-stack evidence and full CRD-safe ingestion are still pending. Check IDs are now rejected when empty, longer than 128 characters, or outside `[A-Za-z0-9][A-Za-z0-9._-]*`; no CRD schema validation is claimed.
+- FP-27 remains in progress: live FIPS-stack evidence and full CRD-safe ingestion are still pending. All three OSCAL generation paths reject IDs that are empty, longer than 128 characters, or outside `[A-Za-z0-9][A-Za-z0-9._-]*`; no CRD schema validation is claimed.
 - No CAVP results, lab engagement, certificate, or full-system FIPS claim is made.
 - No upstream component is marked FIPS-compliant without vetted vendor attestation.
 
