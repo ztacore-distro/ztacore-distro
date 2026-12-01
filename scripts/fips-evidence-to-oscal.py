@@ -8,6 +8,8 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import re
+import sys
 import uuid
 from pathlib import Path
 
@@ -63,7 +65,16 @@ def convert(src: dict) -> dict:
         if build.get("goFips140"):
             props.append(_prop("go-fips140", build.get("goFips140")))
         for chk in comp_checks:
-            cid = chk.get("id", "check")
+            cid = chk.get("id")
+            if (
+                not isinstance(cid, str)
+                or len(cid) > 128
+                or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", cid) is None
+            ):
+                raise ValueError(
+                    f"check ID {cid!r} is not CRD-safe; "
+                    "expected [A-Za-z0-9][A-Za-z0-9._-]* with length <= 128"
+                )
             props.append(_prop(f"check:{cid}:status", chk.get("status", "unknown")))
             if chk.get("level"):
                 props.append(_prop(f"check:{cid}:level", chk.get("level")))
@@ -108,7 +119,11 @@ def main() -> int:
     ap.add_argument("--output", required=True)
     args = ap.parse_args()
     src = json.loads(Path(args.input).read_text(encoding="utf-8"))
-    doc = convert(src)
+    try:
+        doc = convert(src)
+    except ValueError as exc:
+        print(f"fips-evidence-to-oscal: {exc}", file=sys.stderr)
+        return 1
     out = Path(args.output)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
