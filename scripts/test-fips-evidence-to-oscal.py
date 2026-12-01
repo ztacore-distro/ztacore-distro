@@ -76,6 +76,40 @@ class FipsEvidenceToOscalTest(unittest.TestCase):
                 self.assertIn("not CRD-safe", p.stderr)
                 self.assertFalse(out.exists())
 
+    def test_rejects_unsafe_orphaned_check_ids(self):
+        cid = "bad id!"
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            src = td / "evidence.json"
+            out = td / "oscal.json"
+            src.write_text(json.dumps(_evidence_doc(cid)).replace(
+                '"component": "ztactl"', '"component": "missing-component"'))
+            p = subprocess.run(
+                ["python3", str(SCRIPT), "--input", str(src), "--output", str(out)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+            self.assertIn("not CRD-safe", p.stderr)
+            self.assertFalse(out.exists())
+
+    def test_rejects_non_object_checks(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            src = td / "evidence.json"
+            out = td / "oscal.json"
+            doc = _evidence_doc("valid.id")
+            doc["checks"] = ["not-an-object"]
+            src.write_text(json.dumps(doc))
+            p = subprocess.run(
+                ["python3", str(SCRIPT), "--input", str(src), "--output", str(out)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+            self.assertIn("must be an object", p.stderr)
+            self.assertFalse(out.exists())
+
     def test_accepts_128_char_check_id(self):
         cid = "a" * 128
         with tempfile.TemporaryDirectory() as td:

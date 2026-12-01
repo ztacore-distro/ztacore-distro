@@ -38,6 +38,23 @@ def convert(src: dict) -> dict:
     checks = src.get("checks", [])
     summary = src.get("summary", {})
 
+    # Validate every check ID before any OSCAL props are built, matching the
+    # Go merge path. A check that does not match a declared component or that
+    # is not an object is still rejected rather than silently dropped.
+    for chk in checks:
+        if not isinstance(chk, dict):
+            raise ValueError("FIPS evidence check must be an object")
+        cid = chk.get("id")
+        if (
+            not isinstance(cid, str)
+            or len(cid) > 128
+            or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", cid) is None
+        ):
+            raise ValueError(
+                f"check ID {cid!r} is not CRD-safe; "
+                "expected [A-Za-z0-9][A-Za-z0-9._-]* with length <= 128"
+            )
+
     checks_by_component: dict[str, list[dict]] = {}
     for c in checks:
         if isinstance(c, dict):
@@ -66,15 +83,6 @@ def convert(src: dict) -> dict:
             props.append(_prop("go-fips140", build.get("goFips140")))
         for chk in comp_checks:
             cid = chk.get("id")
-            if (
-                not isinstance(cid, str)
-                or len(cid) > 128
-                or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", cid) is None
-            ):
-                raise ValueError(
-                    f"check ID {cid!r} is not CRD-safe; "
-                    "expected [A-Za-z0-9][A-Za-z0-9._-]* with length <= 128"
-                )
             props.append(_prop(f"check:{cid}:status", chk.get("status", "unknown")))
             if chk.get("level"):
                 props.append(_prop(f"check:{cid}:level", chk.get("level")))
