@@ -18,6 +18,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"regexp"
 )
 
 const mergedOscalVersion = "1.1.3"
@@ -29,6 +30,8 @@ var validFipsStatuses = map[string]bool{
 	"not_observed":   true,
 	"not_applicable": true,
 }
+
+var crdSafeCheckID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
 func validateFipsEvidenceStatuses(path string) error {
 	raw, err := os.ReadFile(path)
@@ -56,6 +59,9 @@ func validateFipsEvidenceStatuses(path string) error {
 	for _, c := range evidence.Checks {
 		if c.Status != "" && !validFipsStatuses[c.Status] {
 			return fmt.Errorf("check %q has invalid status %q", c.ID, c.Status)
+		}
+		if c.ID == "" || len(c.ID) > 128 || !crdSafeCheckID.MatchString(c.ID) {
+			return fmt.Errorf("check ID %q is not CRD-safe; expected [A-Za-z0-9][A-Za-z0-9._-]* with length <= 128", c.ID)
 		}
 	}
 	return nil

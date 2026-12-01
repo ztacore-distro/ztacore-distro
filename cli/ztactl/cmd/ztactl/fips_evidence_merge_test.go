@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -12,6 +14,10 @@ const fipsMergeTestDisclaimer = "This report records build, deployment, and runt
 const fipsMergeBase = `{"component-definition":{"metadata":{"oscal-version":"1.1.2","props":[{"name":"policy-engine","value":"OPA"}]},"components":[{"title":"policy-base"}]}}`
 
 func writeFipsEvidenceForMerge(t *testing.T, dir, status string) string {
+	return writeFipsEvidenceForMergeWithID(t, dir, status, "tls.probe")
+}
+
+func writeFipsEvidenceForMergeWithID(t *testing.T, dir, status, id string) string {
 	t.Helper()
 	src := map[string]any{
 		"schemaVersion": 1,
@@ -21,7 +27,7 @@ func writeFipsEvidenceForMerge(t *testing.T, dir, status string) string {
 			{"name": "tls-endpoint", "type": "runtime-probe", "claimLevel": "L2", "status": status},
 		},
 		"checks": []map[string]any{
-			{"id": "tls.probe", "component": "tls-endpoint", "level": "L2", "status": status, "observed": ""},
+			{"id": id, "component": "tls-endpoint", "level": "L2", "status": status, "observed": ""},
 		},
 		"summary": map[string]any{"pass": 0, "fail": 0, "unknown": 0, "not_observed": 1, "not_applicable": 0},
 	}
@@ -126,4 +132,46 @@ func TestMergeFipsEvidenceRejectsInvalidBase(t *testing.T) {
 	if _, err := mergeFipsEvidenceIntoOscal([]byte("{}"), path); err == nil {
 		t.Fatal("expected error for invalid base document")
 	}
+}
+
+func TestMergeFipsEvidenceRejectsUnsafeCheckIDs(t *testing.T) {
+	for _, id := range []string{
+		"",
+		"tls probe",
+		"tls/probe",
+		"tls:probe",
+		".tls.probe",
+		"-tls.probe",
+		strings.Repeat("a", 129),
+	} {
+		path := writeFipsEvidenceForMergeWithID(t, t.TempDir(), "not_observed", id)
+		_, err := mergeFipsEvidenceIntoOscal([]byte(fipsMergeBase), path)
+		if err == nil {
+			t.Fatalf("expected error for check ID %q", id)
+		}
+		want := fmt.Sprintf("check ID %q is not CRD-safe", id)
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("error %q, want substring %q", err, want)
+		}
+	}
+}
+
+func TestMergeFipsEvidenceAcceptsCrdSafeCheckID(t *testing.T) {
+	id := "L2_tls-probe.1"
+	path := writeFipsEvidenceForMergeWithID(t, t.TempDir(), "unknown", id)
+	out, err := mergeFipsEvidenceIntoOscal([]byte(fipsMergeBase), path)
+	if err != nil {
+		t.Fatalf("merge: %v", err)
+	}
+	for _, item := range mergedDoc(t, out)["components"].([]any) {
+		c := item.(map[string]any)
+		if c["title"] == "tls-endpoint" {
+			got := propsByName(t, c["props"])["check:"+id+":status"]
+			if got != "unknown" {
+				t.Fatalf("check status = %v, want unknown", got)
+			}
+			return
+		}
+	}
+	t.Fatal("tls-endpoint component missing")
 }
