@@ -75,3 +75,7 @@ override.tf
 *_override.tf
 *.tfvars
 *.tfvars.json
+
+.secrets.baseline
+docs/codebase-notes.md
+docs/superpowers/
