@@ -61,6 +61,9 @@ func uuid5(seed string) string {
 }
 
 func fipsOscalBytes(inputPath string) ([]byte, error) {
+	if err := validateFipsEvidenceStatuses(inputPath); err != nil {
+		return nil, err
+	}
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", inputPath, err)
@@ -151,9 +154,6 @@ func fipsOscalBytes(inputPath string) ([]byte, error) {
 		}
 		for _, chk := range checksByComp[name] {
 			cid := chk.ID
-			if cid == "" {
-				cid = "check"
-			}
 			props = append(props, mkProp("check:"+cid+":status", chk.Status))
 			if chk.Level != "" {
 				props = append(props, mkProp("check:"+cid+":level", chk.Level))
