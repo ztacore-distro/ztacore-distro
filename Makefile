@@ -119,6 +119,10 @@ fips-evidence-package: ## Inventory available FIPS evidence artifacts without as
 fips-runtime-smoke: ## Run best-effort FIPS runtime smoke (requires kubectl context; MODE=strict|observe, TLS_TARGETS_FILE=...)
 	@bash scripts/fips-runtime-smoke.sh --mode $(or $(MODE),observe) --output dist/fips-runtime-smoke.json --namespace $(or $(NAMESPACE),ztacore-system) --expected-version $(FIPS_MODULE_VERSION) $(if $(TLS_TARGETS_FILE),--tls-targets-file $(TLS_TARGETS_FILE),)
 
+.PHONY: fips-policy-eval-check
+fips-policy-eval-check: ## Observe local Cedar/Rego policy tests without cluster claims
+	@python3 scripts/fips-policy-eval-check.py --output dist/fips-policy-eval.json
+
 .PHONY: test-fips-scripts
 test-fips-scripts: ## Run FIPS script smoke tests
 	@bash scripts/test-values-fips.sh
@@ -136,6 +140,7 @@ test-fips-scripts: ## Run FIPS script smoke tests
 	@python3 scripts/test-fips-evidence-package-check.py
 	@python3 scripts/test-fips-oscal-check.py
 	@python3 scripts/test-fips-doc-claim-check.py
+	@python3 scripts/test-fips-policy-eval-check.py
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py

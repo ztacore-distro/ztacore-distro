@@ -105,5 +105,16 @@ class RunnerAndCliTests(unittest.TestCase):
         self.assertEqual(rc, 1)
 
 
+class RunbookTests(unittest.TestCase):
+    def test_runbook_guards(self):
+        runbook = ROOT / "docs" / "development" / "fips-policy-eval-readiness.md"
+        self.assertTrue(runbook.is_file(), "missing policy eval readiness runbook")
+        text = runbook.read_text(encoding="utf-8")
+        for phrase in (mod.DISCLAIMER, "not_observed", "Gatekeeper", "Rego", "Cedar"):
+            self.assertIn(phrase, text)
+        for phrase in ("FIPS 140-3 certified system", "STIG scan passed"):
+            self.assertNotIn(phrase, text)
+
+
 if __name__ == "__main__":
     unittest.main()
