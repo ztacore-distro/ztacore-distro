@@ -3,7 +3,13 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 DISCLAIMER = (
     "This report records build, deployment, and runtime observations. "
@@ -118,6 +124,64 @@ def build_report(checks: list[dict]) -> dict:
     }
 
 
+def run_suite(
+    root: Path,
+    executable: str,
+    args: list[str],
+    parser,
+    path_dir: Path | None = None,
+) -> tuple[str, dict]:
+    found = shutil.which(executable, path=str(path_dir) if path_dir else None)
+    if not found:
+        return "not_observed", {"suite": executable, "reason": "tool unavailable"}
+    try:
+        proc = subprocess.run(
+            [found, *args],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return "not_observed", {"suite": executable, "reason": "tool unavailable"}
+    output = f"{proc.stdout}\n{proc.stderr}".strip()
+    return suite_status(proc.returncode, parser(output), executable)
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help="repository root used as the working directory for local suites",
+    )
+    parser.add_argument("--output", required=True, type=Path, help="JSON report path")
+    parser.add_argument("--skip-cedar", action="store_true", help="skip the Cargo suite")
+    parser.add_argument("--skip-rego", action="store_true", help="skip the OPA suite")
+    args = parser.parse_args(argv)
+
+    cedar = (
+        ("not_observed", {"suite": "cargo", "reason": "skipped"})
+        if args.skip_cedar
+        else run_suite(
+            args.root,
+            "cargo",
+            ["test", "--manifest-path", "cedar-evaluator/Cargo.toml"],
+            parse_cargo_summary,
+        )
+    )
+    rego = (
+        ("not_observed", {"suite": "opa", "reason": "skipped"})
+        if args.skip_rego
+        else run_suite(args.root, "opa", ["test", "policies/rego/", "-v"], parse_opa_summary)
+    )
+
+    report = build_report(build_checks(cedar, rego))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return 1 if report["summary"]["fail"] else 0
+
+
 if __name__ == "__main__":
-    print("Use --output via the CLI in the next task.", file=__import__("sys").stderr)
-    raise SystemExit(2)
+    sys.exit(main())

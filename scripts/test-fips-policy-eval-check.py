@@ -2,6 +2,8 @@
 """Tests for the local policy evaluation evidence checker."""
 
 import importlib.util
+import json
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -51,6 +53,56 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(set(report["summary"]), set(mod.STATUSES))
         for check in report["checks"]:
             self.assertIn(check["status"], mod.STATUSES)
+
+
+class RunnerAndCliTests(unittest.TestCase):
+    def test_run_suite_uses_stub_executable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bindir = Path(tmp) / "bin"
+            bindir.mkdir()
+            stub = bindir / "opa"
+            stub.write_text('#!/bin/sh\necho "PASS: 1/1"\n', encoding="utf-8")
+            stub.chmod(0o755)
+            status, observed = mod.run_suite(Path(tmp), "opa", ["test"], mod.parse_opa_summary, bindir)
+        self.assertEqual(status, "pass")
+        self.assertEqual(observed["passed"], 1)
+        self.assertEqual(observed["failed"], 0)
+
+    def test_missing_tool_is_not_observed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bindir = Path(tmp) / "empty-bin"
+            bindir.mkdir()
+            status, _ = mod.run_suite(Path(tmp), "opa", ["test"], mod.parse_opa_summary, bindir)
+        self.assertEqual(status, "not_observed")
+
+    def test_cli_keeps_boundaries_when_local_suites_pass(self):
+        original = mod.run_suite
+        mod.run_suite = lambda root, executable, args, parser, path_dir=None: ("pass", {"suite": executable})
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "report.json"
+                rc = mod.main(["--root", tmp, "--output", str(out)])
+                report = json.loads(out.read_text(encoding="utf-8"))
+        finally:
+            mod.run_suite = original
+        self.assertEqual(rc, 0)
+        by_id = {c["id"]: c["status"] for c in report["checks"]}
+        self.assertEqual(by_id["policy.eval.cedar-local"], "pass")
+        self.assertEqual(by_id["policy.eval.rego-local"], "pass")
+        self.assertEqual(by_id["policy.eval.gatekeeper-admission"], "not_observed")
+        self.assertEqual(by_id["policy.eval.fips-cluster"], "not_observed")
+        self.assertEqual(by_id["policy.eval.cedar-crypto-capability"], "unknown")
+
+    def test_cli_exits_one_on_failed_suite(self):
+        original = mod.run_suite
+        mod.run_suite = lambda root, executable, args, parser, path_dir=None: ("fail", {"suite": executable})
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "report.json"
+                rc = mod.main(["--root", tmp, "--output", str(out)])
+        finally:
+            mod.run_suite = original
+        self.assertEqual(rc, 1)
 
 
 if __name__ == "__main__":
