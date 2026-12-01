@@ -35,7 +35,7 @@ This writes `dist/fips-evidence-package.json`. The report contains:
 
 ## Limitations
 
-- FP-28 remains in progress; FP-26 FIPS-mode STIG scan and FP-27 full OSCAL integration are still pending.
+- FP-28 remains in progress; FP-26 FIPS-mode STIG scan and FP-27 full OSCAL integration are still pending. See [STIG scan readiness](fips-stig-scan-readiness.md) for the local inputs-only check; no FIPS-mode scan artifact is claimed.
 - No lab engagement, certificate, or full-system FIPS claim is made.
 - No upstream component is marked FIPS-compliant without vetted vendor attestation.
 - Nothing is packaged, published, or submitted to a customer or lab.

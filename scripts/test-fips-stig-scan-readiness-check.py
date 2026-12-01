@@ -108,5 +108,24 @@ class CliTests(unittest.TestCase):
             self.assertEqual(by_id[check_id], "not_observed")
 
 
+class WiringTests(unittest.TestCase):
+    def test_runbook_guards(self):
+        runbook = ROOT / "docs" / "development" / "fips-stig-scan-readiness.md"
+        self.assertTrue(runbook.is_file(), "missing STIG scan readiness runbook")
+        text = runbook.read_text(encoding="utf-8")
+        for phrase in (mod.DISCLAIMER, "not_observed", "FP-26", "checkov", "trivy", "kube-bench"):
+            self.assertIn(phrase, text)
+        for phrase in ("FIPS 140-3 certified system", "STIG scan passed", "all FIPS findings resolved"):
+            self.assertNotIn(phrase, text)
+
+    def test_wiring_guards(self):
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("fips-stig-scan-readiness:", makefile)
+        self.assertIn("python3 scripts/test-fips-stig-scan-readiness-check.py", makefile)
+        row = next(line for line in (ROOT / "engineering" / "P0_SPRINT_TRACKER.xlsx.md").read_text(encoding="utf-8").splitlines() if line.startswith("| FP-26 "))
+        self.assertIn("Not Started", row)
+        self.assertIn("not_observed", row)
+
+
 if __name__ == "__main__":
     unittest.main()

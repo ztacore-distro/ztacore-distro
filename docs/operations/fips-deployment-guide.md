@@ -101,6 +101,7 @@ Artifacts live under `dist/`: `fips-build-report.json`, `fips-image-inventory.js
 
 - FP-18 CAVP test automation is not available in this repository; no CAVP results are claimed here. See [CAVP input readiness](../development/fips-cavp-readiness.md) for the inputs-only check and its blockers. See [customer FIPS evidence package readiness](../development/fips-evidence-package.md) for a read-only inventory of available artifacts; no package is assembled there. See [FIPS OSCAL evidence](../development/fips-oscal-evidence.md) for additive CLI merging and structural validation; schema validation is not claimed.
 - FP-25 local Cedar/Rego test evidence is available; Gatekeeper admission and FIPS-cluster policy evaluation remain `not_observed`. See [policy eval readiness](../development/fips-policy-eval-readiness.md) for the local evidence check and its boundaries.
+- FP-26 local STIG input and tool availability evidence is available; FIPS-mode scan results and FIPS-related findings remain `not_observed`. See [STIG scan readiness](../development/fips-stig-scan-readiness.md) for the readiness check and its boundaries.
 - FP-20 third-party validation quote is budget-dependent.
 - Upstream FIPS capability stays `unknown` without vetted vendor attestation; no upstream component is marked FIPS-compliant by this guide.
 - Live endpoint cipher validation and full-stack verification remain outside this path.
