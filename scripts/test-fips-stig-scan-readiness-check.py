@@ -2,6 +2,7 @@
 """Tests for the FIPS STIG scan readiness checker."""
 
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -56,6 +57,55 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(set(report["summary"]), set(mod.STATUSES))
         for check in report["checks"]:
             self.assertIn(check["status"], mod.STATUSES)
+
+
+class CliTests(unittest.TestCase):
+    def _seed(self, tmp, empty=None):
+        root = Path(tmp)
+        for rel in mod.INPUT_FILES:
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("" if rel == empty else "rule: present\n", encoding="utf-8")
+        bindir = root / "bin"
+        bindir.mkdir()
+        for name in ("checkov", "trivy", "kube-bench"):
+            stub = bindir / name
+            stub.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            stub.chmod(0o755)
+        return root, bindir
+
+    def test_cli_writes_report_with_boundaries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, bindir = self._seed(tmp)
+            out = root / "report.json"
+            rc = mod.main(["--root", str(root), "--path-dir", str(bindir), "--output", str(out)])
+            report = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(rc, 0)
+        by_id = {c["id"]: c["status"] for c in report["checks"]}
+        self.assertEqual(by_id["stig.input.artifacts"], "pass")
+        self.assertEqual(by_id["stig.tool.kube-bench"], "pass")
+        self.assertEqual(by_id["stig.scan.fips-mode"], "not_observed")
+        self.assertEqual(by_id["stig.findings.fips-related"], "not_observed")
+
+    def test_cli_exit_one_on_empty_artifact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, bindir = self._seed(tmp, empty=mod.INPUT_FILES[0])
+            out = root / "report.json"
+            rc = mod.main(["--root", str(root), "--path-dir", str(bindir), "--output", str(out)])
+        self.assertEqual(rc, 1)
+
+    def test_cli_missing_tools_are_not_observed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, bindir = self._seed(tmp)
+            for name in ("checkov", "trivy", "kube-bench"):
+                (bindir / name).unlink()
+            out = root / "report.json"
+            rc = mod.main(["--root", str(root), "--path-dir", str(bindir), "--output", str(out)])
+            report = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(rc, 0)
+        by_id = {c["id"]: c["status"] for c in report["checks"]}
+        for check_id in ("stig.tool.checkov", "stig.tool.trivy", "stig.tool.kube-bench"):
+            self.assertEqual(by_id[check_id], "not_observed")
 
 
 if __name__ == "__main__":

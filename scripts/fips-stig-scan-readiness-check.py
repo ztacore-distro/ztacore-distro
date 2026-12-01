@@ -3,7 +3,10 @@
 
 from __future__ import annotations
 
+import argparse
+import json
 import shutil
+import sys
 from pathlib import Path
 
 DISCLAIMER = (
@@ -114,3 +117,35 @@ def build_report(checks: list[dict]) -> dict:
             for status in STATUSES
         },
     }
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent,
+        help="repository root containing the STIG input artifacts",
+    )
+    parser.add_argument("--output", required=True, type=Path, help="JSON report path")
+    parser.add_argument(
+        "--path-dir",
+        type=Path,
+        help="optional PATH directory used only for scanner availability checks",
+    )
+    args = parser.parse_args(argv)
+
+    path_dir = args.path_dir
+    inputs = inspect_inputs(args.root)
+    checkov = tool_status("checkov", path_dir)
+    trivy = tool_status("trivy", path_dir)
+    kube_bench = tool_status("kube-bench", path_dir)
+    report = build_report(build_checks(inputs, checkov, trivy, kube_bench))
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    return 1 if report["summary"]["fail"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
