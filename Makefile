@@ -127,6 +127,11 @@ fips-policy-eval-check: ## Observe local Cedar/Rego policy tests without cluster
 fips-stig-scan-readiness: ## Inspect local STIG readiness inputs without scan or FIPS claims
 	@python3 scripts/fips-stig-scan-readiness-check.py --output dist/fips-stig-scan-readiness.json
 
+.PHONY: fips-mtls-readiness
+fips-mtls-readiness: ## Inspect local mTLS readiness inputs without live FIPS cipher claims
+	@mkdir -p dist
+	@python3 scripts/fips-mtls-readiness-check.py --output dist/fips-mtls-readiness.json
+
 .PHONY: test-fips-scripts
 test-fips-scripts: ## Run FIPS script smoke tests
 	@bash scripts/test-values-fips.sh
@@ -146,6 +151,7 @@ test-fips-scripts: ## Run FIPS script smoke tests
 	@python3 scripts/test-fips-doc-claim-check.py
 	@python3 scripts/test-fips-policy-eval-check.py
 	@python3 scripts/test-fips-stig-scan-readiness-check.py
+	@python3 scripts/test-fips-mtls-readiness-check.py
 	@bash scripts/test-fips-spire-svid-probe.sh
 	@bash scripts/test-fips-tls-probe.sh
 	@python3 scripts/test-fips-evidence-report.py
