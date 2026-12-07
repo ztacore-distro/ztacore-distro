@@ -246,6 +246,7 @@ make kind-delete
 | [`docs/architecture/`](docs/architecture/) | Architecture decisions, data flows, and threat model |
 | [`docs/operations/`](docs/operations/) | Operational runbooks and troubleshooting guides |
 | [`docs/dev-port-allocation.md`](docs/dev-port-allocation.md) | Local development port allocation policy |
+| [`docs/development/fips-progress.md`](docs/development/fips-progress.md) | FIPS readiness progress summary and current status |
 | [`docs/repo-maintenance-runbook.md`](docs/repo-maintenance-runbook.md) | Repository maintenance runbook |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contribution workflow and expectations |
 | [`SECURITY.md`](SECURITY.md) | Security policy and vulnerability reporting |
