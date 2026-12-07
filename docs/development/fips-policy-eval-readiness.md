@@ -14,6 +14,7 @@ This writes `dist/fips-policy-eval.json`. The report contains:
 
 | Check | Meaning |
 |-------|---------|
+| `policy.eval.inputs` | Cedar and Rego policy files exist and are non-empty |
 | `policy.eval.cedar-local` | Local Cargo/Cedar evaluator tests ran with at least one pass and no failures |
 | `policy.eval.rego-local` | Local OPA/Rego unit tests ran with at least one pass and no failures |
 | `policy.eval.gatekeeper-admission` | Always `not_observed`: no live Gatekeeper admission decision was inspected |

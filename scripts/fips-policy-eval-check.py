@@ -66,10 +66,33 @@ def suite_status(
     return "pass", observed
 
 
+def inspect_inputs(root: Path) -> tuple[str, dict]:
+    cedar_files = sorted((root / "policies" / "cedar" / "policies").glob("*.cedar"))
+    rego_files = sorted((root / "policies" / "rego" / "policies").glob("*.rego"))
+    observed = {
+        "cedarFiles": [path.relative_to(root).as_posix() for path in cedar_files],
+        "regoFiles": [path.relative_to(root).as_posix() for path in rego_files],
+    }
+    if not cedar_files or not rego_files:
+        observed["reason"] = "at least one Cedar or Rego policy file is missing"
+        return "not_observed", observed
+    if any(path.stat().st_size == 0 for path in cedar_files + rego_files):
+        observed["reason"] = "at least one policy file is empty"
+        return "fail", observed
+    return "pass", observed
+
+
 def build_checks(
-    cedar: tuple[str, dict], rego: tuple[str, dict]
+    inputs: tuple[str, dict], cedar: tuple[str, dict], rego: tuple[str, dict]
 ) -> list[dict]:
     checks = [
+        {
+            "id": "policy.eval.inputs",
+            "level": "L0",
+            "expected": "Cedar and Rego policy files exist and are non-empty",
+            "observed": inputs[1],
+            "status": inputs[0],
+        },
         {
             "id": "policy.eval.cedar-local",
             "level": "L0",
@@ -177,7 +200,8 @@ def main(argv=None) -> int:
         else run_suite(args.root, "opa", ["test", "policies/rego/", "-v"], parse_opa_summary)
     )
 
-    report = build_report(build_checks(cedar, rego))
+    inputs = inspect_inputs(args.root)
+    report = build_report(build_checks(inputs, cedar, rego))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return 1 if report["summary"]["fail"] else 0

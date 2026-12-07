@@ -38,7 +38,7 @@ class ParserTests(unittest.TestCase):
     def test_boundary_checks_are_never_pass(self):
         cedar = ("pass", {"suite": "cedar"})
         rego = ("pass", {"suite": "rego"})
-        checks = mod.build_checks(cedar, rego)
+        checks = mod.build_checks(("pass", {"suite": "inputs"}), cedar, rego)
         by_id = {c["id"]: c for c in checks}
         self.assertEqual(by_id["policy.eval.gatekeeper-admission"]["status"], "not_observed")
         self.assertEqual(by_id["policy.eval.fips-cluster"]["status"], "not_observed")
@@ -47,7 +47,7 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(checks[1]["status"], "pass")
 
     def test_report_vocabulary_and_disclaimer(self):
-        checks = mod.build_checks(("pass", {}), ("unknown", {}))
+        checks = mod.build_checks(("pass", {}), ("pass", {}), ("unknown", {}))
         report = mod.build_report(checks)
         self.assertEqual(report["disclaimer"], mod.DISCLAIMER)
         self.assertEqual(set(report["summary"]), set(mod.STATUSES))
