@@ -20,6 +20,8 @@ This summary aligns the public documentation with the current FIPS readiness wor
 - Lab engagement No-Go decision memo.
 - Release notes draft without GA claim.
 
+See also [FIPS certification readiness](fips-certification-readiness.md).
+
 ## In progress
 
 - SPIRE runtime validation.
