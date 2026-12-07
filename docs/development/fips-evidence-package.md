@@ -2,7 +2,7 @@
 
 ## Purpose
 
-FP-28 calls for a customer-facing PDF with configuration, CAVP results, a STIG report, and OSCAL evidence. This runbook records which evidence artifacts exist in this repository and which do not. It does not assemble or publish a package. See the [FIPS deployment guide](../operations/fips-deployment-guide.md) and [CAVP input readiness](fips-cavp-readiness.md) for the related ordered paths.
+FP-28 calls for a customer-facing PDF with configuration, CAVP results, a STIG report, and OSCAL evidence. This runbook records which evidence artifacts exist in this repository and which do not. It does not assemble or publish a package. See the [FIPS evidence package manifest](fips-evidence-package-manifest.md), [FIPS deployment guide](../operations/fips-deployment-guide.md), and [CAVP input readiness](fips-cavp-readiness.md) for the related ordered paths.
 
 ## Current state
 
