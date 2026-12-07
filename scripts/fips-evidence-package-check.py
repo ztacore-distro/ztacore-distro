@@ -33,6 +33,7 @@ ABSENT = (
     ("package.cavp-results", "no CAVP results produced in this repository"),
     ("package.stig-fips-scan", "no FIPS-mode STIG scan artifact"),
     ("package.customer-pdf", "no customer package PDF assembled"),
+    ("package.assembly", "no customer package assembled or published"),
 )
 
 

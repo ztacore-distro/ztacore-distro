@@ -35,6 +35,7 @@ FP-28 calls for a customer-facing FIPS evidence package. This manifest records t
 | CAVP result set | `not_observed` | No vetted vector set or `acvp` harness |
 | FIPS-mode STIG scan report | `not_observed` | No FIPS-mode scan performed |
 | Customer package PDF | `not_observed` | No package assembled or published |
+| Package assembly | `not_observed` | No customer package assembled or published |
 | Live FIPS cluster observations | `not_observed` | No FIPS cluster or `fips=1` host observation |
 
 ## Boundaries

@@ -22,6 +22,7 @@ This writes `dist/fips-evidence-package.json`. The report contains:
 | `package.cavp-results` | Always `not_observed`: no CAVP results were produced in this repository |
 | `package.stig-fips-scan` | Always `not_observed`: no FIPS-mode STIG scan artifact exists |
 | `package.customer-pdf` | Always `not_observed`: no customer PDF was assembled |
+| `package.assembly` | Always `not_observed`: no customer package was assembled or published |
 
 | Status | Meaning |
 |--------|---------|
