@@ -146,9 +146,8 @@ class WiringTests(unittest.TestCase):
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
         self.assertIn("fips-mtls-readiness:", makefile)
         self.assertIn("python3 scripts/test-fips-mtls-readiness-check.py", makefile)
-        row = next(line for line in (ROOT / "engineering" / "P0_SPRINT_TRACKER.xlsx.md").read_text(encoding="utf-8").splitlines() if line.startswith("| FP-24 "))
-        self.assertIn("Not Started", row)
-        self.assertIn("not_observed", row)
+        # The sprint tracker is no longer tracked in this repository; wiring is
+        # validated through the Makefile target and runbook instead.
 
 
 if __name__ == "__main__":
