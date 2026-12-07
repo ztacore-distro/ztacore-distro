@@ -132,6 +132,11 @@ fips-mtls-readiness: ## Inspect local mTLS readiness inputs without live FIPS ci
 	@mkdir -p dist
 	@python3 scripts/fips-mtls-readiness-check.py --output dist/fips-mtls-readiness.json
 
+.PHONY: fips-operator-runtime-readiness
+fips-operator-runtime-readiness: ## Inspect operator runtime readiness inputs without live FIPS claims
+	@mkdir -p dist
+	@python3 scripts/fips-operator-runtime-readiness-check.py --output dist/fips-operator-runtime-readiness.json
+
 .PHONY: fips-tls-readiness
 fips-tls-readiness: ## Inspect TLS readiness inputs without live FIPS cipher claims
 	@mkdir -p dist
@@ -162,6 +167,7 @@ test-fips-scripts: ## Run FIPS script smoke tests
 	@python3 scripts/test-fips-policy-eval-check.py
 	@python3 scripts/test-fips-stig-scan-readiness-check.py
 	@python3 scripts/test-fips-mtls-readiness-check.py
+	@python3 scripts/test-fips-operator-runtime-readiness-check.py
 	@python3 scripts/test-fips-tls-readiness-check.py
 	@python3 scripts/test-fips-spire-readiness-check.py
 	@bash scripts/test-fips-spire-svid-probe.sh
