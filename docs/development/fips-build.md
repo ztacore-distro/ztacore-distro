@@ -171,6 +171,8 @@ The sidecar pins `cedar-policy` 4.15.0 and `aws-lc-rs` 1.19.0 built with the `fi
 
 The registry at `config/fips-upstream-provenance.json` records vendor, image digest, attestation reference, and verification state for upstream components. Editing this file does not certify anything: provenance is copied into the inventory as an observation, and FIPS capability remains `unknown` unless a vetted vendor attestation is supplied. Cilium/Gatekeeper crypto builds are not performed in this repository.
 
+For the current cross-cutting status, see [FIPS progress summary](fips-progress.md).
+
 This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.
 
 ### Host-level FIPS configuration

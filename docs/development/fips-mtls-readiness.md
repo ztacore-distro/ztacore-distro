@@ -38,4 +38,6 @@ This writes `dist/fips-mtls-readiness.json`. The report contains:
 - No upstream component is marked FIPS-compliant without vetted vendor attestation.
 - Nothing is packaged, published, or submitted to a customer or lab.
 
+For the current cross-cutting status, see [FIPS progress summary](fips-progress.md).
+
 This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.

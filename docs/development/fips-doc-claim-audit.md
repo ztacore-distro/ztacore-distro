@@ -34,4 +34,6 @@ Files that explicitly prohibit deprecated patterns are allowlisted, so a warning
 - FP-30 remains Not Started pending FP-28; this slice audits claims only.
 - The checker inspects plain text and fenced JSON status values; it does not validate external evidence or live systems.
 
+For the current cross-cutting status, see [FIPS progress summary](fips-progress.md).
+
 This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.

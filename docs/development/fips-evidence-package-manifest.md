@@ -45,4 +45,6 @@ FP-28 calls for a customer-facing FIPS evidence package. This manifest records t
 - No CAVP, STIG, mTLS, CAVP, lab, certificate, or complete-system FIPS claim is made.
 - No upstream component is marked FIPS-compliant without vetted vendor attestation.
 
+For the current cross-cutting status, see [FIPS progress summary](fips-progress.md).
+
 This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.

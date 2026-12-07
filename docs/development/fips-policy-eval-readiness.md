@@ -38,4 +38,6 @@ This writes `dist/fips-policy-eval.json`. The report contains:
 - Cedar's aws-lc-rs FIPS capability stays `unknown` without vetted vendor attestation; no upstream component is marked FIPS-compliant by this runbook.
 - No package is assembled, published, or submitted to a customer or lab.
 
+For the current cross-cutting status, see [FIPS progress summary](fips-progress.md).
+
 This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.

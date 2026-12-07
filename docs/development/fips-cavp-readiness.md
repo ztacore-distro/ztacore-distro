@@ -38,4 +38,6 @@ The report contains two input checks:
 - No lab engagement, certificate, or full-system FIPS claim is made.
 - No upstream component is marked FIPS-compliant without vetted vendor attestation.
 
+For the current cross-cutting status, see [FIPS progress summary](fips-progress.md).
+
 This report records build, deployment, and runtime observations. It does not constitute FIPS 140-3 certification of the complete system.
