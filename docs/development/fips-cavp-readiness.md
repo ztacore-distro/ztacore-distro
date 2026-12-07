@@ -20,6 +20,7 @@ The report contains two input checks:
 |-------|--------------|
 | `cavp.inputs.vector-manifest` | The manifest is valid, marked vetted, and lists at least one vector set |
 | `cavp.inputs.acvp-harness` | An executable harness path was supplied and found |
+| `cavp.results` | Always `not_observed`: no CAVP vectors were executed |
 
 | Status | Meaning |
 |--------|---------|

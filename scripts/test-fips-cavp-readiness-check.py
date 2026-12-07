@@ -46,7 +46,7 @@ class FipsCavpReadinessTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(status_of(report, "cavp.inputs.vector-manifest"), "not_observed")
         self.assertEqual(status_of(report, "cavp.inputs.acvp-harness"), "not_observed")
-        self.assertEqual(report["summary"]["not_observed"], 2)
+        self.assertEqual(report["summary"]["not_observed"], 3)
 
     def test_malformed_manifest_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -105,8 +105,9 @@ class FipsCavpReadinessTests(unittest.TestCase):
         self.assertEqual(set(report["summary"]), set(STATUSES))
         for check in report["checks"]:
             self.assertEqual(set(check), {"id", "level", "expected", "observed", "status"})
-            self.assertTrue(check["id"].startswith("cavp.inputs."))
-            self.assertNotIn("result", check["id"])
+            self.assertTrue(check["id"].startswith("cavp."))
+            if check["id"] != "cavp.results":
+                self.assertTrue(check["id"].startswith("cavp.inputs."))
         text = json.dumps(report)
         self.assertNotIn("CAVP tests pass", text)
         self.assertNotIn("CAVP vectors pass", text)

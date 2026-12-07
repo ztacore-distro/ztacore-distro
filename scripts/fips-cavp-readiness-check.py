@@ -63,6 +63,12 @@ def main():
             "executable acvp harness path (inputs only)",
             *harness_check(args.acvp),
         ),
+        (
+            "cavp.results",
+            "CAVP test results observed",
+            "not_observed",
+            "No CAVP vectors were executed in this repository.",
+        ),
     ]
     checks = [
         {
