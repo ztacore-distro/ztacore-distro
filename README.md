@@ -1,7 +1,7 @@
 # ZTA Core Distro
 
 <p align="center">
-  <strong>Production-hardened Zero Trust distribution for DoD IL4/IL5 — identity,
+  <strong>Production-hardened Zero Trust distribution for DoD IL4/IL5, identity,
   microsegmentation, policy, and evidence in one version-pinned stack.</strong>
 </p>
 
@@ -86,13 +86,13 @@ overlays, and evidence generation in-repo.
 <details>
 <summary><strong>Included components</strong></summary>
 
--   **SPIRE** — Workload identity and mutual TLS for services and workloads.
--   **Cilium** — eBPF-based mTLS and microsegmentation.
--   **OPA Gatekeeper** — Rego-based admission control.
--   **Cedar** — Cedar-based runtime attribute-based access control.
--   **ClassificationLabeler** — Labels Kubernetes resources by DoD classification.
--   **SPIRETrustBundleSync** — Federates SPIRE trust bundles across clusters.
--   **PolicyEvidenceCollector** — Emits OSCAL component definitions from policy state.
+-   **SPIRE**, Workload identity and mutual TLS for services and workloads.
+-   **Cilium**, eBPF-based mTLS and microsegmentation.
+-   **OPA Gatekeeper**, Rego-based admission control.
+-   **Cedar**, Cedar-based runtime attribute-based access control.
+-   **ClassificationLabeler**, Labels Kubernetes resources by DoD classification.
+-   **SPIRETrustBundleSync**, Federates SPIRE trust bundles across clusters.
+-   **PolicyEvidenceCollector**, Emits OSCAL component definitions from policy state.
 
 </details>
 
@@ -256,7 +256,7 @@ make kind-delete
 
 ## ▸ License
 
-Apache 2.0 — see [`LICENSE`](LICENSE).
+Apache 2.0, see [`LICENSE`](LICENSE).
 
 <p align="center">
   <sub>┄┄┄  ZTA Core Distro  ·  verify before trust  ·  <code>make help</code>  ┄┄┄</sub>
