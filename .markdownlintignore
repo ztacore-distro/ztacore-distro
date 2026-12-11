@@ -18,6 +18,8 @@ MARKETABILITY_DEEP_DIVE.md
 IRONBANK*.md
 # Ignore CONDUCT
 CONDUCT.md
+# Ignore MAINTAINERS
+MAINTAINERS.md
 # Ignore CHANGELOG
 CHANGELOG.md
 # Ignore CNCF application docs
@@ -28,3 +30,7 @@ node_modules/
 dist/
 # Ignore BATTLECARDS
 sales/BATTLECARDS.md
+# Ignore bigbang package docs
+bigbang/
+# Ignore fedramp package docs
+fedramp-high/

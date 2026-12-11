@@ -75,7 +75,7 @@ overlays, and evidence generation in-repo.
 All v0.2, v1.0, and post-v1.0 roadmap items are complete. See [ROADMAP.md](ROADMAP.md) for details.
 
 | Phase | Items | Status |
-|-------|-------|--------|
+| --- | --- | --- |
 | v0.2 | SPIRE federation, Cedar LSP, air-gap bundles, FIPS 140-3 | ✅ Complete |
 | v1.0 | CNCF Sandbox, Big Bang, FedRAMP High, commercial support | ✅ Complete |
 | Post-v1.0 | Compliance reporting, OSCAL refresh, IEC 62443 STIG | ✅ Complete |
@@ -91,7 +91,7 @@ All v0.2, v1.0, and post-v1.0 roadmap items are complete. See [ROADMAP.md](ROADM
 | **Classification labeling** | `ClassificationLabeler` operator support for labeling Kubernetes resources by DoD classification. |
 | **Trust bundle sync** | `SPIRETrustBundleSync` operator support for federating SPIRE trust bundles across clusters. |
 | **Policy evidence** | `PolicyEvidenceCollector` and compliance assets for OSCAL/STIG/NIST evidence generation. |
-| **Compliance reporting** | `ztactl compliance report` — aggregated DoD ZTA compliance reports (JSON/HTML) with NIST 800-53 control status. |
+| **Compliance reporting** | `ztactl compliance report` — aggregated DoD ZTA compliance reports (json/html) with NIST 800-53 control status. |
 | **Air-gap bundles** | `ztactl bundle` — oras-based OCI artifact push/pull for disconnected deployments. |
 | **FIPS 140-3** | Native Go FIPS module (`GOFIPS140=v1.26.0`), build verification, runtime status reporting. |
 | **Delivery** | Helm umbrella chart, Kustomize overlays, demo environment, CLI tooling, and Make-driven build/test/scan workflows. |
