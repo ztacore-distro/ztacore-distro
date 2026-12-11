@@ -141,8 +141,8 @@ var bundlePushCmd = &cobra.Command{
 		}
 
 		var bundle AirgapBundle
-		if err := json.Unmarshal(data, &bundle); err != nil {
-			return fmt.Errorf("invalid bundle JSON: %w", err)
+		if e := json.Unmarshal(data, &bundle); e != nil {
+			return fmt.Errorf("invalid bundle JSON: %w", e)
 		}
 
 		fmt.Printf("Pushing bundle to %s:%s ...\n", registry, tag)
@@ -165,8 +165,8 @@ var bundlePushCmd = &cobra.Command{
 		}
 
 		// Push content to memory store.
-		if err := memStore.Push(ctx, desc, bytes.NewReader(data)); err != nil {
-			return fmt.Errorf("failed to push to memory store: %w", err)
+		if e := memStore.Push(ctx, desc, bytes.NewReader(data)); e != nil {
+			return fmt.Errorf("failed to push to memory store: %w", e)
 		}
 
 		// Pack as OCI manifest.
@@ -177,8 +177,8 @@ var bundlePushCmd = &cobra.Command{
 			return fmt.Errorf("failed to pack manifest: %w", err)
 		}
 
-		if err := memStore.Tag(ctx, manifest, tag); err != nil {
-			return fmt.Errorf("failed to tag manifest: %w", err)
+		if e := memStore.Tag(ctx, manifest, tag); e != nil {
+			return fmt.Errorf("failed to tag manifest: %w", e)
 		}
 
 		// Copy to remote registry.
@@ -225,9 +225,10 @@ var bundlePullCmd = &cobra.Command{
 		}
 
 		// Write the bundle to disk.
-		if err := os.MkdirAll(outputDir, 0o755); err != nil {
-			return fmt.Errorf("failed to create output dir: %w", err)
+		if e := os.MkdirAll(outputDir, 0o755); e != nil {
+			return fmt.Errorf("failed to create output dir: %w", e)
 		}
+
 		outFile := filepath.Join(outputDir, "bundle.json")
 
 		// Fetch the manifest content from the store
@@ -240,7 +241,7 @@ var bundlePullCmd = &cobra.Command{
 		if err != nil {
 			return fmt.Errorf("failed to fetch manifest: %w", err)
 		}
-		defer rc.Close()
+		defer func() { _ = rc.Close() }()
 
 		data := make([]byte, manifestDesc.Size)
 		if _, err := rc.Read(data); err != nil {

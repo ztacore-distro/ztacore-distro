@@ -268,7 +268,7 @@ to automatically sync trust bundles across federated clusters.`,
 	},
 }
 
-func generateTrustBundleSyncCR(localTD string, cluster FederationCluster, index int) string {
+func generateTrustBundleSyncCR(localTD string, cluster FederationCluster, _ int) string {
 	return fmt.Sprintf(`apiVersion: ztacore.io/v1alpha1
 kind: SPIRETrustBundleSync
 metadata:

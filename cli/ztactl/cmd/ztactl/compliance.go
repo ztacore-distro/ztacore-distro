@@ -27,30 +27,30 @@ import (
 
 // ComplianceReport represents an aggregated DoD ZTA compliance report.
 type ComplianceReport struct {
-	GeneratedAt    time.Time              `json:"generatedAt"`
-	Cluster        string                 `json:"cluster"`
-	Namespace      string                 `json:"namespace"`
-	Classification string                 `json:"classification"`
-	TrustDomain    string                 `json:"trustDomain"`
-	Summary        ComplianceSummary      `json:"summary"`
-	Controls       []ControlStatus        `json:"controls"`
-	Evidence       []EvidenceItem         `json:"evidence"`
+	GeneratedAt    time.Time         `json:"generatedAt"`
+	Cluster        string            `json:"cluster"`
+	Namespace      string            `json:"namespace"`
+	Classification string            `json:"classification"`
+	TrustDomain    string            `json:"trustDomain"`
+	Summary        ComplianceSummary `json:"summary"`
+	Controls       []ControlStatus   `json:"controls"`
+	Evidence       []EvidenceItem    `json:"evidence"`
 }
 
 type ComplianceSummary struct {
-	TotalControls   int `json:"totalControls"`
-	PassingControls int `json:"passingControls"`
-	FailingControls int `json:"failingControls"`
-	NotAssessed     int `json:"notAssessed"`
+	TotalControls   int     `json:"totalControls"`
+	PassingControls int     `json:"passingControls"`
+	FailingControls int     `json:"failingControls"`
+	NotAssessed     int     `json:"notAssessed"`
 	ComplianceScore float64 `json:"complianceScore"`
 }
 
 type ControlStatus struct {
-	ControlID   string `json:"controlId"`
-	Family      string `json:"family"`
-	Title       string `json:"title"`
-	Status      string `json:"status"` // pass, fail, not_assessed
-	Evidence    string `json:"evidence,omitempty"`
+	ControlID   string    `json:"controlId"`
+	Family      string    `json:"family"`
+	Title       string    `json:"title"`
+	Status      string    `json:"status"` // pass, fail, not_assessed
+	Evidence    string    `json:"evidence,omitempty"`
 	LastChecked time.Time `json:"lastChecked"`
 }
 
@@ -220,13 +220,13 @@ func defaultEvidence() []EvidenceItem {
 func renderHTMLReport(report ComplianceReport) string {
 	var b strings.Builder
 	b.WriteString("<!DOCTYPE html>\n<html><head><title>ZTA Core Compliance Report</title></head><body>\n")
-	b.WriteString(fmt.Sprintf("<h1>DoD ZTA Compliance Report</h1>\n"))
-	b.WriteString(fmt.Sprintf("<p>Generated: %s</p>\n", report.GeneratedAt.Format(time.RFC3339)))
-	b.WriteString(fmt.Sprintf("<p>Cluster: %s | Namespace: %s | Classification: %s</p>\n", report.Cluster, report.Namespace, report.Classification))
-	b.WriteString(fmt.Sprintf("<p>Compliance Score: %.1f%% (%d/%d controls passing)</p>\n", report.Summary.ComplianceScore, report.Summary.PassingControls, report.Summary.TotalControls))
+	b.WriteString("<h1>DoD ZTA Compliance Report</h1>\n")
+	fmt.Fprintf(&b, "<p>Generated: %s</p>\n", report.GeneratedAt.Format(time.RFC3339))
+	fmt.Fprintf(&b, "<p>Cluster: %s | Namespace: %s | Classification: %s</p>\n", report.Cluster, report.Namespace, report.Classification)
+	fmt.Fprintf(&b, "<p>Compliance Score: %.1f%% (%d/%d controls passing)</p>\n", report.Summary.ComplianceScore, report.Summary.PassingControls, report.Summary.TotalControls)
 	b.WriteString("<table border='1'><tr><th>Control</th><th>Family</th><th>Title</th><th>Status</th><th>Evidence</th></tr>\n")
 	for _, c := range report.Controls {
-		b.WriteString(fmt.Sprintf("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n", c.ControlID, c.Family, c.Title, c.Status, c.Evidence))
+		fmt.Fprintf(&b, "<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>\n", c.ControlID, c.Family, c.Title, c.Status, c.Evidence)
 	}
 	b.WriteString("</table>\n</body></html>\n")
 	return b.String()
