@@ -1,0 +1,34 @@
+apiVersion: v2
+name: ztacore
+description: "ZTA Core Distro - DoD IL4/IL5 Zero Trust Distribution (SPIFFE/SPIRE + OPA/Cedar + Cilium) for Platform One Big Bang"
+type: application
+version: 0.1.8-gtm
+appVersion: "0.1.8-gtm"
+keywords:
+  - zero-trust
+  - spiffe
+  - spire
+  - cilium
+  - opa
+  - cedar
+  - gatekeeper
+  - dod
+  - il4
+  - il5
+  - compliance
+  - stig
+  - oscal
+  - bigbang
+  - platform-one
+maintainers:
+  - name: ZTA Core Distro Maintainers
+    email: maintainers@ztacore.io
+    url: https://github.com/ztacore-distro
+sources:
+  - https://github.com/ztacore-distro/ztacore-distro
+home: https://ztacore.io
+icon: https://raw.githubusercontent.com/ztacore-distro/art/main/logo.png
+annotations:
+  "bigbang.dev/application": "ztacore"
+  "artifacthub.io/category": "security"
+  "artifacthub.io/license": "Apache-2.0"

@@ -1,0 +1,63 @@
+# Big Bang values for ZTA Core Distro
+# See: https://repo1.dso.mil/big-bang/bigbang
+
+# Big Bang global settings
+global:
+  domain: bigbang.dev
+  istio:
+    enabled: true
+  networkPolicies:
+    enabled: true
+  monitoring:
+    enabled: true
+
+# ZTA Core Distro package
+ztacore:
+  enabled: true
+  git:
+    repo: https://github.com/ztacore-distro/ztacore-distro
+    branch: main
+    path: charts/ztacore
+  values:
+    global:
+      classification: "CUI"
+      trustDomain: "example.mil"
+      ironBank: true
+      stigProfile: "k8s-v1r12"
+    operators:
+      classificationLabeler:
+        enabled: true
+      spireTrustBundleSync:
+        enabled: true
+      policyEvidenceCollector:
+        enabled: true
+    spire:
+      enabled: true
+      server:
+        caKeyType: "EC_P384"
+    cilium:
+      enabled: true
+    gatekeeper:
+      enabled: true
+    external-secrets:
+      enabled: true
+    cert-manager:
+      enabled: true
+
+# Istio virtual service for ZTA Core
+istio:
+  virtualService:
+    enabled: true
+    gateways:
+      - istio-system/public
+    hosts:
+      - ztacore.{{ .Values.global.domain }}
+    http:
+      - match:
+          - uri:
+              prefix: /
+        route:
+          - destination:
+              host: ztacore
+              port:
+                number: 8080
