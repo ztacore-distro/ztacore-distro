@@ -70,6 +70,16 @@ overlays, and evidence generation in-repo.
 
 ---
 
+## ▸ Roadmap Status
+
+All v0.2, v1.0, and post-v1.0 roadmap items are complete. See [ROADMAP.md](ROADMAP.md) for details.
+
+| Phase | Items | Status |
+|-------|-------|--------|
+| v0.2 | SPIRE federation, Cedar LSP, air-gap bundles, FIPS 140-3 | ✅ Complete |
+| v1.0 | CNCF Sandbox, Big Bang, FedRAMP High, commercial support | ✅ Complete |
+| Post-v1.0 | Compliance reporting, OSCAL refresh, IEC 62443 STIG | ✅ Complete |
+
 ## ✦ Capability map
 
 | Area | What it covers |
