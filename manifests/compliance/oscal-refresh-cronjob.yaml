@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: oscal-evidence-refresh
+  namespace: ztacore-system
+  labels:
+    app.kubernetes.io/name: ztacore
+    app.kubernetes.io/component: compliance
+spec:
+  schedule: "0 * * * *"  # Every hour
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: ztacore-evidence
+          restartPolicy: OnFailure
+          containers:
+            - name: oscal-refresh
+              image: ghcr.io/ztacore-distro/ztactl:latest
+              command: ["ztactl", "evidence", "generate", "--output", "/data/oscal-evidence.json"]
+              volumeMounts:
+                - name: evidence-data
+                  mountPath: /data
+              resources:
+                limits:
+                  cpu: "200m"
+                  memory: "256Mi"
+                requests:
+                  cpu: "50m"
+                  memory: "64Mi"
+          volumes:
+            - name: evidence-data
+              persistentVolumeClaim:
+                claimName: oscal-evidence-pvc
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: oscal-evidence-pvc
+  namespace: ztacore-system
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ztacore-evidence
+  namespace: ztacore-system
