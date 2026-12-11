@@ -91,6 +91,9 @@ All v0.2, v1.0, and post-v1.0 roadmap items are complete. See [ROADMAP.md](ROADM
 | **Classification labeling** | `ClassificationLabeler` operator support for labeling Kubernetes resources by DoD classification. |
 | **Trust bundle sync** | `SPIRETrustBundleSync` operator support for federating SPIRE trust bundles across clusters. |
 | **Policy evidence** | `PolicyEvidenceCollector` and compliance assets for OSCAL/STIG/NIST evidence generation. |
+| **Compliance reporting** | `ztactl compliance report` — aggregated DoD ZTA compliance reports (JSON/HTML) with NIST 800-53 control status. |
+| **Air-gap bundles** | `ztactl bundle` — oras-based OCI artifact push/pull for disconnected deployments. |
+| **FIPS 140-3** | Native Go FIPS module (`GOFIPS140=v1.26.0`), build verification, runtime status reporting. |
 | **Delivery** | Helm umbrella chart, Kustomize overlays, demo environment, CLI tooling, and Make-driven build/test/scan workflows. |
 
 <details>
@@ -103,6 +106,8 @@ All v0.2, v1.0, and post-v1.0 roadmap items are complete. See [ROADMAP.md](ROADM
 -   **ClassificationLabeler**, Labels Kubernetes resources by DoD classification.
 -   **SPIRETrustBundleSync**, Federates SPIRE trust bundles across clusters.
 -   **PolicyEvidenceCollector**, Emits OSCAL component definitions from policy state.
+-   **ztactl CLI**, Demo, deploy, evidence, FIPS, bundle, SPIRE federation, compliance reporting.
+-   **Cedar LSP**, VS Code extension with Cedar policy language support.
 
 </details>
 
@@ -194,8 +199,12 @@ make scan
 
 ```text
 ztacore/
-├── charts/ztacore/             # Umbrella Helm chart with pinned dependencies
-├── cli/ztactl/                 # ztactl CLI source and build assets
+├── bigbang/                    # Platform One Big Bang integration package
+├── cedar-evaluator/            # Cedar runtime ABAC evaluator
+├── editors/vscode-cedar/       # VS Code Cedar language extension
+├── fedramp-high/               # FedRAMP High configuration overlay
+├── manifests/                  # Kubernetes manifests (compliance CronJobs, etc.)
+├── tools/cedar-lsp/            # Cedar language server (LSP)
 ├── cilium/                     # Cilium configs and network policies
 ├── compliance/                 # STIG, SCAP, OSCAL mappings/templates
 ├── demo/                       # kind demo config, workloads, and demo Makefile
