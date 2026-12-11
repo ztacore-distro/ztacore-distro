@@ -45,6 +45,7 @@ Examples:
 	rootCmd.AddCommand(demoCmd)
 	rootCmd.AddCommand(deployCmd)
 	rootCmd.AddCommand(evidenceCmd)
+	rootCmd.AddCommand(complianceCmd)
 	rootCmd.AddCommand(spireCmd)
 	rootCmd.AddCommand(bundleCmd)
 	rootCmd.AddCommand(newFipsCmd())
