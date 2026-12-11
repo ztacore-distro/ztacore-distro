@@ -1,0 +1,88 @@
+# ZTA Core Distro — FedRAMP High Configuration Overlay
+# NIST 800-53 Rev 5 High Baseline
+# Use with: helm install ztacore ./charts/ztacore -f charts/ztacore/values.yaml -f fedramp-high/values-fedramp-high.yaml
+
+global:
+  classification: "CUI"
+  trustDomain: "fedramp-high.mil"
+  ironBank: true
+  stigProfile: "k8s-v1r12"
+
+  # FedRAMP High requires FIPS 140-3 validated cryptography
+  fipsEnabled: true
+
+  # Enhanced audit logging for FedRAMP High (AU-2, AU-3, AU-6)
+  audit:
+    enabled: true
+    retentionDays: 365
+    logLevel: "info"
+
+  # FedRAMP High requires encryption at rest and in transit
+  encryption:
+    atRest: true
+    inTransit: true
+    algorithm: "AES-256-GCM"
+
+  # Network isolation (SC-7, SC-8)
+  networkPolicy:
+    defaultDeny: true
+    allowEgress: false
+
+  # Pod security standards (restricted for FedRAMP High)
+  podSecurityStandards: "restricted"
+
+# Operators
+operators:
+  classificationLabeler:
+    enabled: true
+    replicas: 2
+  spireTrustBundleSync:
+    enabled: true
+    replicas: 2
+  policyEvidenceCollector:
+    enabled: true
+    replicas: 2
+    # OSCAL evidence generation for continuous monitoring (CA-7)
+    oscal:
+      enabled: true
+      outputFormat: "json"
+      refreshInterval: "1h"
+
+# SPIRE with FIPS-approved key types (SC-13)
+spire:
+  enabled: true
+  server:
+    caKeyType: "EC_P384"
+    # FedRAMP requires HSM-backed CA (SC-12)
+    hsm:
+      enabled: false  # Enable when HSM is available
+      provider: "pkcs11"
+
+# Cilium with WireGuard encryption (SC-8, SC-13)
+cilium:
+  enabled: true
+  encryption:
+    enabled: true
+    type: "wireguard"
+
+# Gatekeeper with FedRAMP High policies (CM-6, CM-7)
+gatekeeper:
+  enabled: true
+  auditInterval: 60
+  constraintViolationsLimit: 100
+
+# External Secrets (SC-12, SC-28)
+external-secrets:
+  enabled: true
+
+# Cert-Manager (SC-17)
+cert-manager:
+  enabled: true
+
+# FedRAMP-specific monitoring (SI-4, AU-6)
+monitoring:
+  enabled: true
+  prometheus:
+    retention: "365d"
+  grafana:
+    enabled: true
