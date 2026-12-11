@@ -25,7 +25,7 @@ func TestSpireFederationWritesConfig(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(dir, "fed.json")
 	cmd := spireCmd
-	cmd.SetArgs([]string{"federation", "--output", out, "--local-trust-domain", "a.mil", "--remote", "b.mil=https://b/bundle"})
+	cmd.SetArgs([]string{"federation", "create", "--output", out, "--local-trust-domain", "a.mil", "--remote", "b.mil=https://b/bundle"})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("execute: %v", err)
 	}

@@ -26,7 +26,7 @@ func TestAirgapBundleWritesManifest(t *testing.T) {
 	dir := t.TempDir()
 	out := filepath.Join(dir, "bundle.json")
 	cmd := bundleCmd
-	cmd.SetArgs([]string{"--output", out, "--version", "1.2.3"})
+	cmd.SetArgs([]string{"create", "--output", out, "--version", "1.2.3"})
 	var buf bytes.Buffer
 	_ = buf
 	// capture stdout
