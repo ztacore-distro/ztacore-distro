@@ -79,3 +79,8 @@ override.tf
 .secrets.baseline
 docs/codebase-notes.md
 docs/superpowers/
+
+# VS Code extension build artifacts
+editors/vscode-cedar/out/
+editors/vscode-cedar/node_modules/
+editors/vscode-cedar/package-lock.json
