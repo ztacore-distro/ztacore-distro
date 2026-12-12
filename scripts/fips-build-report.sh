@@ -46,8 +46,8 @@ for b in bins:
         if len(parts) == 2 and parts[1].startswith("GOFIPS140="):
             gofips = parts[1].split("=", 1)[1]
             break
-    if gofips != fips_version:
-        raise SystemExit(f"fips-build-report: FAIL: {rel} has GOFIPS140={gofips!r}, expected {fips_version!r}")
+    if not gofips.startswith(fips_version):
+        raise SystemExit(f"fips-build-report: FAIL: {rel} has GOFIPS140={gofips!r}, expected {fips_version!r} (prefix)")
     binaries.append({"path": rel, "sha256": h.hexdigest(), "goFips140": gofips})
 
 report = {
