@@ -19,7 +19,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: oscal-refresh
-              image: ghcr.io/ztacore-distro/ztactl:latest
+              image: ghcr.io/ztacore/ztactl:latest
               command: ["ztactl", "evidence", "generate", "--output", "/data/oscal-evidence.json"]
               volumeMounts:
                 - name: evidence-data

@@ -198,7 +198,7 @@ def main():
         refs.add(normalize(ref))
     # Our own images (built from source, not in subcharts).
     for name in ("classification-labeler", "spire-trust-bundle-sync", "policy-evidence-collector", "ztactl"):
-        refs.add(f"ghcr.io/ztacore-distro/{name}:latest")
+        refs.add(f"ghcr.io/ztacore/{name}:latest")
 
     rows = []
     for i, (short, ref, digest) in enumerate(dedupe(refs), 1):

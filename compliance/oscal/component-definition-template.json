@@ -218,7 +218,7 @@
         "props": [
           {
             "name": "repo",
-            "value": "https://github.com/ztacore-distro/ztacore-distro",
+            "value": "https://github.com/ztacore/ztacore-distro",
             "ns": "https://ztacore.io/oscal"
           },
           {

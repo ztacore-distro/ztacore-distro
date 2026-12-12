@@ -5,19 +5,19 @@
 operators:
   classificationLabeler:
     image:
-      repository: "ghcr.io/ztacore-distro/classification-labeler"
+      repository: "ghcr.io/ztacore/classification-labeler"
       tag: "fips"
       pullPolicy: IfNotPresent
 
   spireTrustBundleSync:
     image:
-      repository: "ghcr.io/ztacore-distro/spire-trust-bundle-sync"
+      repository: "ghcr.io/ztacore/spire-trust-bundle-sync"
       tag: "fips"
       pullPolicy: IfNotPresent
 
   policyEvidenceCollector:
     image:
-      repository: "ghcr.io/ztacore-distro/policy-evidence-collector"
+      repository: "ghcr.io/ztacore/policy-evidence-collector"
       tag: "fips"
       pullPolicy: IfNotPresent
 

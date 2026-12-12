@@ -2,7 +2,7 @@
 # Simplified operator Makefile for the spire-trust-bundle-sync
 
 # Image URL to use all building/pushing image targets
-IMG ?= ghcr.io/ztacore-distro/spire-trust-bundle-sync:latest
+IMG ?= ghcr.io/ztacore/spire-trust-bundle-sync:latest
 
 # Get the currently used golang install path (in GOPATH/bin, unless GOBIN is set)
 GOBIN ?= $(shell go env GOPATH)/bin

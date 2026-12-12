@@ -29,9 +29,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/classification-labeler/api/v1alpha1"
-	"github.com/ztacore-distro/ztacore-distro/operators/classification-labeler/internal/controller"
-	"github.com/ztacore-distro/ztacore-distro/operators/classification-labeler/internal/fipsstatus"
+	v1alpha1 "github.com/ztacore/ztacore-distro/operators/classification-labeler/api/v1alpha1"
+	"github.com/ztacore/ztacore-distro/operators/classification-labeler/internal/controller"
+	"github.com/ztacore/ztacore-distro/operators/classification-labeler/internal/fipsstatus"
 )
 
 var (

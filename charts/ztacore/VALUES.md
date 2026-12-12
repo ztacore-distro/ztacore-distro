@@ -174,7 +174,7 @@ Generated from `charts/ztacore/values.yaml` and `charts/ztacore/values.schema.js
 | `operators.classificationLabeler.enabled` | bool | `true` |
 | `operators.classificationLabeler.namespace` | string | `"ztacore-system"` |
 | `operators.classificationLabeler.image` | object | {...} |
-| `operators.classificationLabeler.image.repository` | string | `"ghcr.io/ztacore-distro/classification-labeler"` |
+| `operators.classificationLabeler.image.repository` | string | `"ghcr.io/ztacore/classification-labeler"` |
 | `operators.classificationLabeler.image.tag` | string | `"latest"` |
 | `operators.classificationLabeler.image.pullPolicy` | string | `"IfNotPresent"` |
 | `operators.classificationLabeler.resources` | object | {...} |
@@ -192,7 +192,7 @@ Generated from `charts/ztacore/values.yaml` and `charts/ztacore/values.schema.js
 | `operators.spireTrustBundleSync.enabled` | bool | `true` |
 | `operators.spireTrustBundleSync.namespace` | string | `"ztacore-system"` |
 | `operators.spireTrustBundleSync.image` | object | {...} |
-| `operators.spireTrustBundleSync.image.repository` | string | `"ghcr.io/ztacore-distro/spire-trust-bundle-sync"` |
+| `operators.spireTrustBundleSync.image.repository` | string | `"ghcr.io/ztacore/spire-trust-bundle-sync"` |
 | `operators.spireTrustBundleSync.image.tag` | string | `"latest"` |
 | `operators.spireTrustBundleSync.image.pullPolicy` | string | `"IfNotPresent"` |
 | `operators.spireTrustBundleSync.resources` | object | {...} |
@@ -207,7 +207,7 @@ Generated from `charts/ztacore/values.yaml` and `charts/ztacore/values.schema.js
 | `operators.policyEvidenceCollector.enabled` | bool | `true` |
 | `operators.policyEvidenceCollector.namespace` | string | `"ztacore-system"` |
 | `operators.policyEvidenceCollector.image` | object | {...} |
-| `operators.policyEvidenceCollector.image.repository` | string | `"ghcr.io/ztacore-distro/policy-evidence-collector"` |
+| `operators.policyEvidenceCollector.image.repository` | string | `"ghcr.io/ztacore/policy-evidence-collector"` |
 | `operators.policyEvidenceCollector.image.tag` | string | `"latest"` |
 | `operators.policyEvidenceCollector.image.pullPolicy` | string | `"IfNotPresent"` |
 | `operators.policyEvidenceCollector.resources` | object | {...} |

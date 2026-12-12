@@ -1,4 +1,4 @@
-module github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector
+module github.com/ztacore/ztacore-distro/operators/policy-evidence-collector
 
 go 1.26.12
 

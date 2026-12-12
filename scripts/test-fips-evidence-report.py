@@ -25,7 +25,7 @@ class FipsEvidenceReportTest(unittest.TestCase):
         }))
         inv.write_text(json.dumps({
             "images": [
-                {"component": "ztactl", "repository": "ghcr.io/ztacore-distro/ztactl", "tag": "fips"},
+                {"component": "ztactl", "repository": "ghcr.io/ztacore/ztactl", "tag": "fips"},
                 {"component": "spire-server", "repository": "ghcr.io/spiffe/spire-server", "tag": "1.11.0"},
             ]
         }))

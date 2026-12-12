@@ -32,8 +32,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
-	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector/api/v1alpha1"
-	generator "github.com/ztacore-distro/ztacore-distro/operators/policy-evidence-collector/internal/oscal"
+	v1alpha1 "github.com/ztacore/ztacore-distro/operators/policy-evidence-collector/api/v1alpha1"
+	generator "github.com/ztacore/ztacore-distro/operators/policy-evidence-collector/internal/oscal"
 )
 
 // PolicyEvidenceCollectorReconciler reconciles a PolicyEvidenceCollector object

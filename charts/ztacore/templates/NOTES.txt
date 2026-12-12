@@ -106,15 +106,15 @@ Generate evidence:
 DOCUMENTATION
 =============================================================================
 
-- Architecture: https://github.com/ztacore-distro/ztacore-distro/tree/main/docs/architecture
-- Operations: https://github.com/ztacore-distro/ztacore-distro/tree/main/docs/operations
-- Compliance: https://github.com/ztacore-distro/ztacore-distro/tree/main/docs/compliance
+- Architecture: https://github.com/ztacore/ztacore-distro/tree/main/docs/architecture
+- Operations: https://github.com/ztacore/ztacore-distro/tree/main/docs/operations
+- Compliance: https://github.com/ztacore/ztacore-distro/tree/main/docs/compliance
 
 =============================================================================
 SUPPORT
 =============================================================================
 
-- Issues: https://github.com/ztacore-distro/ztacore-distro/issues
-- Discussions: https://github.com/ztacore-distro/ztacore-distro/discussions
+- Issues: https://github.com/ztacore/ztacore-distro/issues
+- Discussions: https://github.com/ztacore/ztacore-distro/discussions
 - Slack: #ztacore on CNCF Slack
 - Email: support@ztacore.io

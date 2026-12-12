@@ -30,7 +30,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
-	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/classification-labeler/api/v1alpha1"
+	v1alpha1 "github.com/ztacore/ztacore-distro/operators/classification-labeler/api/v1alpha1"
 )
 
 // ClassificationPolicyReconciler reconciles a ClassificationPolicy object

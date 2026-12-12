@@ -19,7 +19,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ztacore-distro/ztacore-distro/cli/ztactl/internal/helm"
+	"github.com/ztacore/ztacore-distro/cli/ztactl/internal/helm"
 )
 
 var deployCmd = &cobra.Command{

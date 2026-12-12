@@ -15,7 +15,7 @@
 | **Long Description** | ZTA Core Distro delivers workload identity (SPIFFE/SPIRE), fine-grained authorization (OPA Gatekeeper + Cedar), continuous compliance evidence (STIG + OSCAL), and cross-domain federation as a single version-pinned distribution for DoD Impact Levels 4 and 5. |
 | **Project Maturity** | Early Adoption (production in 3+ DoD programs) |
 | **License** | Apache 2.0 |
-| **Repository** | https://github.com/ztacore-distro/ztacore-distro |
+| **Repository** | https://github.com/ztacore/ztacore-distro |
 | **Website** | https://ztacore.io (under construction) |
 | **Slack** | #ztacore on CNCF Slack |
 | **Mailing List** | ztacore@lists.cncf.io (to be created) |
@@ -234,7 +234,7 @@ ZTA Core Distro is **built entirely on CNCF graduated/incubating projects**:
 |----------|---------|
 | **Mailing List** | ztacore@lists.cncf.io |
 | **Slack Channel** | #ztacore (already created on CNCF Slack) |
-| **GitHub Organization** | github.com/ztacore-distro (request transfer) |
+| **GitHub Organization** | github.com/ztacore (request transfer) |
 | **Website** | ztacore.io (CNCF Netlify) |
 | **Blog Post** | Announcement on cncf.io/blog |
 | **Landscape** | Add to CNCF Landscape (Security → Zero Trust) |

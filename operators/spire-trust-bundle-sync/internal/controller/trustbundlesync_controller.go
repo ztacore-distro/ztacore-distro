@@ -31,7 +31,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
-	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/spire-trust-bundle-sync/api/v1alpha1"
+	v1alpha1 "github.com/ztacore/ztacore-distro/operators/spire-trust-bundle-sync/api/v1alpha1"
 )
 
 // TrustBundleSyncReconciler reconciles a TrustBundleSync object

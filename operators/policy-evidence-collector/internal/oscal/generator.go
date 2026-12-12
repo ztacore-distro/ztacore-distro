@@ -259,7 +259,7 @@ func buildMetadata(lastModified, version string) oscalMetadata {
 // buildComponent assembles the software component within the component definition
 func buildComponent(uuid, lastAssessed string, fips *FIPSEvidence) oscalComponent {
 	props := []oscalProp{
-		{Name: "repo", Value: "https://github.com/ztacore-distro/ztacore-distro", NS: "https://ztacore.io/oscal"},
+		{Name: "repo", Value: "https://github.com/ztacore/ztacore-distro", NS: "https://ztacore.io/oscal"},
 		{Name: "license", Value: "Apache-2.0", NS: "https://ztacore.io/oscal"},
 	}
 	if fips != nil {

@@ -126,7 +126,7 @@ All v0.2, v1.0, and post-v1.0 roadmap items are complete. See [ROADMAP.md](ROADM
 Prerequisites: Docker, kubectl, Helm, and kind.
 
 ```bash
-git clone https://github.com/ztacore-distro/ztacore-distro.git
+git clone https://github.com/ztacore/ztacore-distro.git
 cd ztacore-distro
 make demo
 ```

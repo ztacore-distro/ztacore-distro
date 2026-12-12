@@ -6,11 +6,11 @@ metadata:
   createdAt: "2026-11-23T00:00:00Z"
   description: Example ZTA Core air-gapped bundle manifest (AG-05 template)
   source:
-    repository: https://github.com/ztacore-distro/ztacore-distro
+    repository: https://github.com/ztacore/ztacore-distro
     tag: v0.2.0
 images:
   - name: classification-labeler
-    source: ghcr.io/ztacore-distro/classification-labeler:v0.2.0
+    source: ghcr.io/ztacore/classification-labeler:v0.2.0
     target: registry.local/ztacore/classification-labeler:v0.2.0
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000001
     platforms: [linux/amd64, linux/arm64]

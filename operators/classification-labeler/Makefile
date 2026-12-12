@@ -2,7 +2,7 @@
 # Simplified operator Makefile for the classification-labeler
 
 # Image URL to use all building/pushing image targets
-IMG ?= ghcr.io/ztacore-distro/classification-labeler:latest
+IMG ?= ghcr.io/ztacore/classification-labeler:latest
 
 # Get the currently used golang install path (in GOPATH/bin, unless GOBIN is set)
 GOBIN ?= $(shell go env GOPATH)/bin

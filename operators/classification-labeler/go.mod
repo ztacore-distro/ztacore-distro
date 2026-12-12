@@ -1,4 +1,4 @@
-module github.com/ztacore-distro/ztacore-distro/operators/classification-labeler
+module github.com/ztacore/ztacore-distro/operators/classification-labeler
 
 go 1.26.12
 

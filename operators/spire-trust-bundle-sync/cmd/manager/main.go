@@ -29,9 +29,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics/server"
 
-	v1alpha1 "github.com/ztacore-distro/ztacore-distro/operators/spire-trust-bundle-sync/api/v1alpha1"
-	"github.com/ztacore-distro/ztacore-distro/operators/spire-trust-bundle-sync/internal/controller"
-	"github.com/ztacore-distro/ztacore-distro/operators/spire-trust-bundle-sync/internal/fipsstatus"
+	v1alpha1 "github.com/ztacore/ztacore-distro/operators/spire-trust-bundle-sync/api/v1alpha1"
+	"github.com/ztacore/ztacore-distro/operators/spire-trust-bundle-sync/internal/controller"
+	"github.com/ztacore/ztacore-distro/operators/spire-trust-bundle-sync/internal/fipsstatus"
 )
 
 var (

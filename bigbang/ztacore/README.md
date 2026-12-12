@@ -21,7 +21,7 @@ packages:
   ztacore:
     enabled: true
     git:
-      repo: https://github.com/ztacore-distro/ztacore-distro
+      repo: https://github.com/ztacore/ztacore-distro
       branch: main
       path: bigbang/ztacore
 ```

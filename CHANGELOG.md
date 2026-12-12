@@ -37,4 +37,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Air-gap bundle tooling.
 - FIPS 140-3 validated module integration.
 
-[0.1.0]: https://github.com/ztacore-distro/ztacore-distro/releases/tag/v0.1.0
+[0.1.0]: https://github.com/ztacore/ztacore-distro/releases/tag/v0.1.0

@@ -56,7 +56,7 @@ and automated validation.
 | 8 | certgen | `quay.io/cilium/certgen:v0.4.14` | `sha256:2f899` | ubi9-minimal/fips | `registry1.dso.mil/ironbank/ztacore/certgen` |
 | 9 | cilium | `quay.io/cilium/cilium:v1.20.5` | `aa72499f075ad729947ea91b026218aceba24f1a8e4534bf36b8368c7c561526` | distroless-fips | `registry1.dso.mil/ironbank/ztacore/cilium` |
 | 10 | cilium-envoy | `quay.io/cilium/cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359` | `bdef13043ebaa7b9dcd8e3a86be41080bb5369e017cd759a12daf89e2b8fafe7` | distroless-fips | `registry1.dso.mil/ironbank/ztacore/cilium-envoy` |
-| 11 | classification-labeler | `ghcr.io/ztacore-distro/classification-labeler:latest` | `sha256:13e39` | ubi9/ubi-micro | `registry1.dso.mil/ironbank/ztacore/classification-labeler` |
+| 11 | classification-labeler | `ghcr.io/ztacore/classification-labeler:latest` | `sha256:13e39` | ubi9/ubi-micro | `registry1.dso.mil/ironbank/ztacore/classification-labeler` |
 | 12 | clustermesh-apiserver | `quay.io/cilium/clustermesh-apiserver:v1.20.5` | `sha256:2c569` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/clustermesh-apiserver` |
 | 13 | csi-node-driver-registrar | `registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.8.0` | `sha256:f6717` | ubi9-minimal/fips | `registry1.dso.mil/ironbank/ztacore/csi-node-driver-registrar` |
 | 14 | curl | `docker.io/curlimages/curl:8.20.0` | `sha256:b3f1f` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/curl` |
@@ -73,18 +73,18 @@ and automated validation.
 | 25 | oidc-discovery-provider | `ghcr.io/spiffe/oidc-discovery-provider` | `—` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/oidc-discovery-provider` |
 | 26 | operator | `quay.io/cilium/operator:v1.20.5` | `sha256:15637` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/operator` |
 | 27 | operator-generic | `quay.io/cilium/operator-generic:v1.20.5` | `c6e7de6665aa9701db86c4fe46828a75a0d167afe084a9ffb5bce34b2c4fa8c4` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/operator-generic` |
-| 28 | policy-evidence-collector | `ghcr.io/ztacore-distro/policy-evidence-collector:latest` | `sha256:9179b` | ubi9/ubi-micro | `registry1.dso.mil/ironbank/ztacore/policy-evidence-collector` |
+| 28 | policy-evidence-collector | `ghcr.io/ztacore/policy-evidence-collector:latest` | `sha256:9179b` | ubi9/ubi-micro | `registry1.dso.mil/ironbank/ztacore/policy-evidence-collector` |
 | 29 | slim-toolkit-debug | `cgr.dev/chainguard/slim-toolkit-debug:latest` | `d717d0a2c88518f8e36d9cfe1571639a40617e8c4291e34876d46bdeefb1ab5a` | ubi9-minimal/fips | `registry1.dso.mil/ironbank/ztacore/slim-toolkit-debug` |
 | 30 | spiffe-csi-driver | `ghcr.io/spiffe/spiffe-csi-driver:0.2.3` | `sha256:41441` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/spiffe-csi-driver` |
 | 31 | spire-agent | `ghcr.io/spiffe/spire-agent:1.15.5` | `sha256:3652c` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/spire-agent` |
 | 32 | spire-controller-manager | `ghcr.io/spiffe/spire-controller-manager:0.2.3` | `sha256:9d2b6` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/spire-controller-manager` |
 | 33 | spire-server | `ghcr.io/spiffe/spire-server:1.15.5` | `sha256:584a9` | ubi9/fips | `registry1.dso.mil/ironbank/ztacore/spire-server` |
-| 34 | spire-trust-bundle-sync | `ghcr.io/ztacore-distro/spire-trust-bundle-sync:latest` | `sha256:08b16` | ubi9/ubi-micro | `registry1.dso.mil/ironbank/ztacore/spire-trust-bundle-sync` |
+| 34 | spire-trust-bundle-sync | `ghcr.io/ztacore/spire-trust-bundle-sync:latest` | `sha256:08b16` | ubi9/ubi-micro | `registry1.dso.mil/ironbank/ztacore/spire-trust-bundle-sync` |
 | 35 | startup-script | `quay.io/cilium/startup-script:1782916218-36ae25f` | `sha256:f99e2` | ubi9-minimal/fips | `registry1.dso.mil/ironbank/ztacore/startup-script` |
 | 36 | tornjak-backend | `ghcr.io/spiffe/tornjak-backend:v1.2.2` | `sha256:26510` | ubi9-minimal/fips | `registry1.dso.mil/ironbank/ztacore/tornjak-backend` |
 | 37 | tornjak-frontend | `ghcr.io/spiffe/tornjak-frontend` | `sha256:0d1e0` | ubi9-minimal/fips | `registry1.dso.mil/ironbank/ztacore/tornjak-frontend` |
 | 38 | wait-for-it | `cgr.dev/chainguard/wait-for-it:latest` | `deeaccb164a67a4d7f585c4d416641b1f422c029911a29d72beae28221f823df` | ubi9-minimal/fips | `registry1.dso.mil/ironbank/ztacore/wait-for-it` |
-| 39 | ztactl | `ghcr.io/ztacore-distro/ztactl:latest` | `sha256:4a8c2` | ubi9/ubi-micro | `registry1.dso.mil/ironbank/ztacore/ztactl` |
+| 39 | ztactl | `ghcr.io/ztacore/ztactl:latest` | `sha256:4a8c2` | ubi9/ubi-micro | `registry1.dso.mil/ironbank/ztacore/ztactl` |
 | 40 | ztunnel | `quay.io/cilium/ztunnel:v1.0.0` | `sha256:884de` | distroless-fips | `registry1.dso.mil/ironbank/ztacore/ztunnel` |
 <!-- END INVENTORY TABLE -->
 

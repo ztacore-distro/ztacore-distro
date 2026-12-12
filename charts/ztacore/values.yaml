@@ -260,7 +260,7 @@ operators:
     enabled: true
     namespace: ztacore-system
     image:
-      repository: "ghcr.io/ztacore-distro/classification-labeler"
+      repository: "ghcr.io/ztacore/classification-labeler"
       tag: "latest"
       pullPolicy: IfNotPresent
     resources:
@@ -281,7 +281,7 @@ operators:
     enabled: true
     namespace: ztacore-system
     image:
-      repository: "ghcr.io/ztacore-distro/spire-trust-bundle-sync"
+      repository: "ghcr.io/ztacore/spire-trust-bundle-sync"
       tag: "latest"
       pullPolicy: IfNotPresent
     resources:
@@ -299,7 +299,7 @@ operators:
     enabled: true
     namespace: ztacore-system
     image:
-      repository: "ghcr.io/ztacore-distro/policy-evidence-collector"
+      repository: "ghcr.io/ztacore/policy-evidence-collector"
       tag: "latest"
       pullPolicy: IfNotPresent
     resources:

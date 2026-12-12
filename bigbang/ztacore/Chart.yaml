@@ -23,11 +23,11 @@ keywords:
 maintainers:
   - name: ZTA Core Distro Maintainers
     email: maintainers@ztacore.io
-    url: https://github.com/ztacore-distro
+    url: https://github.com/ztacore
 sources:
-  - https://github.com/ztacore-distro/ztacore-distro
+  - https://github.com/ztacore/ztacore-distro
 home: https://ztacore.io
-icon: https://raw.githubusercontent.com/ztacore-distro/art/main/logo.png
+icon: https://raw.githubusercontent.com/ztacore/art/main/logo.png
 annotations:
   "bigbang.dev/application": "ztacore"
   "artifacthub.io/category": "security"

@@ -1,4 +1,4 @@
-module github.com/ztacore-distro/ztacore-distro/cli/ztactl
+module github.com/ztacore/ztacore-distro/cli/ztactl
 
 go 1.26.12
 
