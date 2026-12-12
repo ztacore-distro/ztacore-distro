@@ -24,7 +24,7 @@ env:
   HELM_VERSION: 'v3.14.0'
   GHCR_REGISTRY: 'ghcr.io'
   IRONBANK_REGISTRY: 'registry1.dso.mil/ironbank'
-  PROJECT_NAME: 'ztacore-distro'
+  PROJECT_NAME: 'ztacore'
   IMAGES: 'classification-labeler spire-trust-bundle-sync policy-evidence-collector'
 
 jobs:
