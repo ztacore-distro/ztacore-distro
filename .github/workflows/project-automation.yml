@@ -29,10 +29,10 @@ jobs:
           # the fallback lets the workflow still parse and log a clear result.
           github-token: ${{ secrets.ZTA_PROJECT_TOKEN || github.token }}
           script: |
-            const org = 'ztacore-distro';
+            const org = 'ztacore';
             const projectNumber = 1;
 
-            // IDs from: gh api orgs/ztacore-distro/projectsV2/1/fields
+            // IDs from: gh api orgs/ztacore/projectsV2/1/fields
             const statusFieldId = 447959544;
             const statusOptions = {
               'Todo': 'f75ad846',
