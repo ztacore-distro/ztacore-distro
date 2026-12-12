@@ -1,0 +1,7 @@
+# Base-image (UBI 9 micro) CVEs with no available fix as of this digest.
+# Tracked for remediation when Red Hat publishes patched UBI 9 micro images.
+CVE-2026-56391
+CVE-2026-115819
+CVE-2026-121757
+CVE-2026-121758
+CVE-2026-125709
